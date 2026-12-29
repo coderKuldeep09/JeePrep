@@ -374,7 +374,7 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
             {[
               {
                 q: "Do I need to sign in or create an account to use the app?",
-                a: "No! All 12,252+ questions, custom Practice Studio, NTA Mock Tests, Reports, and 173 PYQ PDFs are directly accessible without any login wall.",
+                a: "No! All 13,444+ questions, custom Practice Studio, NTA Mock Tests, Reports, and 173 PYQ PDFs are directly accessible without any login wall.",
               },
               {
                 q: "Do Mock Tests repeat the same questions every time?",

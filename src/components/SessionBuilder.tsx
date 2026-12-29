@@ -771,6 +771,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   );
                 })}
               </div>
+              {!questionTypes.includes("NUMERICAL") && (
+                <p className="text-[11px] text-slate-500 mt-1.5">
+                  Numerical is OFF by default (+{meta?.byType.NUMERICAL ?? 3114} more Qs when ON ·
+                  Full DB: {meta?.totalQuestions ?? 13444} Qs)
+                </p>
+              )}
             </div>
           </div>
 
@@ -781,7 +787,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </label>
             <div className="flex flex-wrap items-center gap-2.5">
               {[
-                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 12252})` },
+                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 13444})` },
                 { id: "2025", label: `2025 PYQs (${meta?.year2025Count ?? 554})` },
                 { id: "PRE_2025", label: "2002–2024 PYQs" },
               ].map((opt) => {

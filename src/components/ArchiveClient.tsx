@@ -233,12 +233,12 @@ export function ArchiveClient() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
-                <span className="gradient-text-brand">173 PYQ Papers</span>, 39 Notes &amp; 12,252+
+                <span className="gradient-text-brand">173 PYQ Papers</span>, 39 Notes &amp; 13,444+
                 Questions
               </h1>
               <p className="text-slate-600 text-sm mt-1">
                 All 173 JEE Main &amp; AIEEE PDF papers, 39 Physics/Chemistry/Maths chapter notes,
-                and 12,252+ solved PYQs stored cleanly inside your repository.
+                and 13,444+ solved PYQs stored cleanly inside your repository.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

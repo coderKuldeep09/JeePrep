@@ -68,11 +68,15 @@ export function MathText({ text, className = "" }: MathTextProps) {
         if (tok.type === "inline") {
           return renderTexSegment(tok.content, false);
         }
-        // Simple bold **text** and newlines in plain text
+        // Simple bold **text**, markdown images (https:// only), and newlines in plain text
         const escaped = tok.content
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
+          .replace(
+            /!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,
+            '<img src="$2" alt="$1" loading="lazy" class="my-2 max-h-72 max-w-full rounded-xl border border-slate-200 bg-white p-1" />'
+          )
           .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
           .replace(/\n/g, "<br />");
         return escaped;

@@ -56,7 +56,9 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
       defaultSource: "JEE Main PYQ Bank",
       dedupeTableFirst: true,
     });
+  }
 
+  if (currentTotal < 13000) {
     const corpusPath = path.join(process.cwd(), "src", "db", "pyq-corpus.json.gz");
     if (fs.existsSync(corpusPath)) {
       try {
@@ -67,7 +69,7 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
             replaceExisting: false,
             createdBy: null,
             defaultSource: "JEE Main PYQ Corpus",
-            dedupeTableFirst: false,
+            dedupeTableFirst: currentTotal > 0,
           });
         }
       } catch (err) {

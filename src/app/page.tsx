@@ -1,8 +1,9 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/db";
+import { ensureSeeded } from "@/db/seed";
 import { AppShell } from "@/components/AppShell";
+import { LandingPage } from "@/components/LandingPage";
 import {
   BookOpenCheck,
   Timer,
@@ -21,15 +22,24 @@ function formatDateDisplay(raw: string): string {
   return new Date(normalized).toLocaleDateString();
 }
 
-export default async function DashboardPage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ landing?: string }>;
+}) {
+  await ensureSeeded();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const params = await searchParams;
 
   const db = await getDb();
   const qCountRow = await db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions");
   const pCountRow = await db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM pyq_papers");
   const qCount = Number(qCountRow?.c ?? 0);
   const pCount = Number(pCountRow?.c ?? 0);
+
+  if (!user || params.landing === "1") {
+    return <LandingPage qCount={qCount} pCount={pCount} isLoggedIn={Boolean(user)} />;
+  }
 
   const recentSessions = await db.queryAll<{
     id: number;

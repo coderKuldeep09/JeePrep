@@ -56,7 +56,7 @@ export async function POST(req: Request) {
 
     const token = createSessionToken(user.id, user.email);
     const res = NextResponse.json({ user }, { status: 201 });
-    res.cookies.set(SESSION_COOKIE_NAME, token, setSessionCookieOptions());
+    res.cookies.set(SESSION_COOKIE_NAME, token, setSessionCookieOptions(req));
     return res;
   } catch (err) {
     console.error("Register error:", err);

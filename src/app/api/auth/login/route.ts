@@ -53,7 +53,7 @@ export async function POST(req: Request) {
         created_at: row.created_at,
       },
     });
-    res.cookies.set(SESSION_COOKIE_NAME, token, setSessionCookieOptions());
+    res.cookies.set(SESSION_COOKIE_NAME, token, setSessionCookieOptions(req));
     return res;
   } catch (err) {
     console.error("Login error:", err);

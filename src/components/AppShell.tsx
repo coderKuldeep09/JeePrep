@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   BookOpenCheck,
@@ -12,7 +12,8 @@ import {
   Menu,
   X,
   Sparkles,
-  User as UserIcon,
+  LogOut,
+  Globe,
 } from "lucide-react";
 import type { User } from "@/types";
 
@@ -31,7 +32,20 @@ const NAV_ITEMS = [
 
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -76,19 +90,29 @@ export function AppShell({ user, children }: AppShellProps) {
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50/60 border border-rose-100 text-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               <span className="font-semibold text-[#14141F]">{user.name}</span>
               <span className="text-slate-500">· {user.target_exam}</span>
             </div>
             <Link
-              href="/practice"
+              href="/?landing=1"
               className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700"
-              title="Quick Practice"
+              title="View Landing Page"
             >
-              <UserIcon className="w-4 h-4" />
+              <Globe className="w-4 h-4" />
             </Link>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="px-3 h-9 rounded-full border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 flex items-center gap-1.5 text-xs font-semibold text-slate-700 transition-colors"
+              title="Sign Out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">{signingOut ? "..." : "Sign Out"}</span>
+            </button>
           </div>
         </div>
 

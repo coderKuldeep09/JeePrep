@@ -94,7 +94,13 @@ function parseBulkAnswerKeys(rawText: string): Record<number, string> {
   return result;
 }
 
-export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
+export function PaperOmsWorkspace({
+  paper,
+  initialOmrView = "SINGLE",
+}: {
+  paper: PyqPaper;
+  initialOmrView?: "SINGLE" | "SHEET";
+}) {
   const storageKey = `jee_pdf_omr_v1_${paper.id}`;
   const defaultPreset = getDefaultPattern(paper.year);
 
@@ -107,6 +113,7 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
   const [currentQ, setCurrentQ] = useState(1);
+  const [omrViewMode, setOmrViewMode] = useState<"SINGLE" | "SHEET">(initialOmrView);
   const [subjectFilter, setSubjectFilter] = useState<"ALL" | Subject>("ALL");
   const [layoutMode, setLayoutMode] = useState<"SPLIT" | "PDF" | "OMR">("SPLIT");
   const [iframeVersion, setIframeVersion] = useState(0);
@@ -223,14 +230,27 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
     return { answered, marked, unattempted: totalQuestions - answered };
   }, [responses, totalQuestions]);
 
-  // Compute live score using either parsed/typed officialKeys OR quick manual Correct/Wrong clicks
+  // Compute live score + per-subject breakdown using officialKeys OR quick manual Correct/Wrong clicks
   const gradingStats = useMemo(() => {
     let correct = 0;
     let wrong = 0;
     let ungradedAttempted = 0;
     let unattempted = 0;
 
+    const subjectBreakdown: Record<
+      Subject,
+      { total: number; attempted: number; correct: number; wrong: number; marks: number }
+    > = {
+      Physics: { total: 0, attempted: 0, correct: 0, wrong: 0, marks: 0 },
+      Chemistry: { total: 0, attempted: 0, correct: 0, wrong: 0, marks: 0 },
+      Mathematics: { total: 0, attempted: 0, correct: 0, wrong: 0, marks: 0 },
+    };
+
     for (let i = 1; i <= totalQuestions; i++) {
+      const subj = getSubjectForQuestion(i, totalQuestions);
+      const sb = subjectBreakdown[subj];
+      sb.total++;
+
       const userAns = (responses[i]?.answer ?? "").trim();
       if (!userAns) {
         unattempted++;
@@ -238,27 +258,36 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
       }
 
       const key = (officialKeys[i] ?? "").trim();
+      let outcome: "correct" | "wrong" | "ungraded" = "ungraded";
       if (key) {
         const kind = responses[i]?.kindOverride ?? getDefaultKind(i, pattern, paper.year);
         if (kind === "NUMERICAL") {
           const uNum = Number(userAns);
           const kNum = Number(key);
-          if (!Number.isNaN(uNum) && !Number.isNaN(kNum) && Math.abs(uNum - kNum) < 0.01) {
-            correct++;
-          } else {
-            wrong++;
-          }
+          outcome =
+            !Number.isNaN(uNum) && !Number.isNaN(kNum) && Math.abs(uNum - kNum) < 0.01
+              ? "correct"
+              : "wrong";
         } else {
-          if (normalizeAnswerValue(userAns) === normalizeAnswerValue(key)) {
-            correct++;
-          } else {
-            wrong++;
-          }
+          outcome =
+            normalizeAnswerValue(userAns) === normalizeAnswerValue(key) ? "correct" : "wrong";
         }
       } else if (manualGrades[i] === "correct") {
-        correct++;
+        outcome = "correct";
       } else if (manualGrades[i] === "wrong") {
+        outcome = "wrong";
+      }
+
+      if (outcome === "correct") {
+        correct++;
+        sb.attempted++;
+        sb.correct++;
+        sb.marks += 4;
+      } else if (outcome === "wrong") {
         wrong++;
+        sb.attempted++;
+        sb.wrong++;
+        sb.marks -= 1;
       } else {
         ungradedAttempted++;
       }
@@ -269,7 +298,16 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
     const checkedTotal = correct + wrong;
     const accuracy = checkedTotal > 0 ? Number(((correct / checkedTotal) * 100).toFixed(1)) : 0;
 
-    return { correct, wrong, ungradedAttempted, unattempted, score, maxScore, accuracy };
+    return {
+      correct,
+      wrong,
+      ungradedAttempted,
+      unattempted,
+      score,
+      maxScore,
+      accuracy,
+      subjectBreakdown,
+    };
   }, [responses, officialKeys, manualGrades, totalQuestions, pattern, paper.year]);
 
   function applyBulkKeys() {
@@ -303,6 +341,7 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
           unattemptedCount: gradingStats.unattempted + gradingStats.ungradedAttempted,
           score: gradingStats.score,
           maxScore: gradingStats.maxScore,
+          subjectBreakdown: gradingStats.subjectBreakdown,
         }),
       });
       const data = await res.json();
@@ -508,7 +547,34 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
                   </button>
                 </div>
 
-                {/* Subject Filter Tabs */}
+                {/* View Switcher + Subject Filter Tabs */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setOmrViewMode("SINGLE")}
+                      className={`px-3 py-1.5 rounded-lg transition-colors ${
+                        omrViewMode === "SINGLE"
+                          ? "bg-white text-indigo-600 shadow-sm"
+                          : "text-slate-600"
+                      }`}
+                    >
+                      Single Question
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOmrViewMode("SHEET")}
+                      className={`px-3 py-1.5 rounded-lg transition-colors ${
+                        omrViewMode === "SHEET"
+                          ? "bg-white text-indigo-600 shadow-sm"
+                          : "text-slate-600"
+                      }`}
+                    >
+                      Full OMR Sheet (1–{totalQuestions})
+                    </button>
+                  </div>
+                </div>
+
                 {pattern !== "CUSTOM" && (
                   <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
                     {(["ALL", "Physics", "Chemistry", "Mathematics"] as const).map((sub) => (
@@ -537,6 +603,83 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
                   </div>
                 )}
 
+                {omrViewMode === "SHEET" ? (
+                  /* FULL OMR BUBBLE SHEET VIEW */
+                  <div className="border border-slate-200 rounded-2xl overflow-hidden flex flex-col">
+                    <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-600">
+                      <span>Full OMR Answer Sheet ({questionNumbers.length} Qs)</span>
+                      <span>
+                        Attempted: <strong className="text-emerald-600">{stats.answered}</strong>
+                      </span>
+                    </div>
+                    <div className="max-h-[460px] overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
+                      {questionNumbers.map((num) => {
+                        const r = responses[num] ?? { answer: "", marked: false, visited: false };
+                        const qKind = r.kindOverride ?? getDefaultKind(num, pattern, paper.year);
+                        return (
+                          <div
+                            key={num}
+                            className="py-2 px-2 rounded-xl hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-[78px]">
+                              <span className="font-extrabold text-slate-900 w-9">Q{num}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateResponse(num, {
+                                    kindOverride: qKind === "MCQ" ? "NUMERICAL" : "MCQ",
+                                    answer: "",
+                                  })
+                                }
+                                className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                                title="Switch MCQ / Numerical"
+                              >
+                                {qKind === "MCQ" ? "MCQ" : "NUM"}
+                              </button>
+                            </div>
+
+                            {qKind === "MCQ" ? (
+                              <div className="flex items-center gap-2">
+                                {OPTION_BUTTONS.map((opt) => {
+                                  const selected = r.answer === opt.value;
+                                  return (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      onClick={() =>
+                                        updateResponse(num, {
+                                          answer: selected ? "" : opt.value,
+                                        })
+                                      }
+                                      className={`w-9 h-8 rounded-lg border font-bold text-xs transition-colors ${
+                                        selected
+                                          ? "bg-indigo-600 border-indigo-600 text-white"
+                                          : "bg-white border-slate-200 text-slate-700 hover:border-indigo-300"
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <input
+                                type="text"
+                                value={r.answer}
+                                onChange={(e) =>
+                                  updateResponse(num, { answer: e.target.value })
+                                }
+                                placeholder="Value"
+                                className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold"
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 {/* Active Question Controls */}
                 <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -663,17 +806,17 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
                       <strong>{stats.unattempted}</strong>
                     </span>
                   </div>
-                  <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5 max-h-[290px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-5 gap-2.5 p-2.5 mt-1 border-t border-slate-100 max-h-[300px] overflow-y-auto">
                     {questionNumbers.map((num) => {
                       const r = responses[num];
                       const hasAns = Boolean(r?.answer?.trim());
                       const isCurrent = num === currentQ;
 
-                      let cls = "bg-slate-100 text-slate-700 border-slate-200";
+                      let cls = "bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-400";
                       if (hasAns && r?.marked) {
-                        cls = "bg-purple-600 text-white border-purple-600";
+                        cls = "bg-purple-600 text-white border-purple-700";
                       } else if (hasAns) {
-                        cls = "bg-emerald-600 text-white border-emerald-600";
+                        cls = "bg-emerald-600 text-white border-emerald-700";
                       } else if (r?.marked) {
                         cls = "bg-amber-400 text-slate-900 border-amber-500";
                       }
@@ -683,17 +826,23 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
                           key={num}
                           type="button"
                           onClick={() => handleSelectQ(num)}
-                          className={`py-1.5 px-1 rounded-lg border text-xs font-bold transition-all ${cls} ${
-                            isCurrent ? "ring-2 ring-slate-900 ring-offset-1" : ""
+                          className={`min-h-[42px] py-1.5 px-1.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center leading-tight transition-colors ${cls} ${
+                            isCurrent ? "ring-2 ring-slate-900 ring-offset-2" : ""
                           }`}
                         >
-                          {num}
-                          {hasAns ? `·${r.answer}` : ""}
+                          <span>{num}</span>
+                          {hasAns && (
+                            <span className="text-[10px] opacity-90 truncate max-w-full">
+                              {r.answer}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
                 </div>
+                  </>
+                )}
               </>
             ) : (
               /* ANSWER KEY & SCORING VIEW */

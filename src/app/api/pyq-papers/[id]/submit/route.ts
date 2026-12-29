@@ -4,6 +4,14 @@ import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
 
+const SubjectBreakdownEntrySchema = z.object({
+  total: z.number().int().min(0).default(0),
+  attempted: z.number().int().min(0).default(0),
+  correct: z.number().int().min(0).default(0),
+  wrong: z.number().int().min(0).default(0),
+  marks: z.number().default(0),
+});
+
 const SubmitPaperOmrSchema = z.object({
   title: z.string().trim().min(2).max(160).optional(),
   subjects: z
@@ -20,6 +28,9 @@ const SubmitPaperOmrSchema = z.object({
   unattemptedCount: z.number().int().min(0).max(150),
   score: z.number(),
   maxScore: z.number().min(0),
+  subjectBreakdown: z
+    .record(z.enum(["Physics", "Chemistry", "Mathematics"]), SubjectBreakdownEntrySchema)
+    .optional(),
 });
 
 export async function POST(
@@ -63,6 +74,12 @@ export async function POST(
       attempted > 0 ? Number(((d.correctCount / attempted) * 100).toFixed(1)) : 0;
     const now = new Date().toISOString();
 
+    const chaptersMetadata = JSON.stringify({
+      label: `PYQ ${paper.year}`,
+      paperId: paper.id,
+      subjectBreakdown: d.subjectBreakdown ?? null,
+    });
+
     const sessionId = await db.insertAndGetId(
       `INSERT INTO test_sessions (
         user_id, mode, title, subjects_json, difficulties_json, chapters_json,
@@ -75,7 +92,7 @@ export async function POST(
         d.title || `PDF OMR: ${paper.title}`,
         JSON.stringify(d.subjects),
         JSON.stringify(["Easy", "Medium", "Hard"]),
-        JSON.stringify([`PYQ ${paper.year}`]),
+        chaptersMetadata,
         JSON.stringify(["MCQ", "NUMERICAL"]),
         d.totalQuestions,
         Math.round(d.timeLimitMinutes * 60),

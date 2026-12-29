@@ -10,14 +10,17 @@ export const dynamic = "force-dynamic";
 
 export default async function PaperWorkspacePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
   await ensureSeeded();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const { id } = await params;
+  const query = await searchParams;
   const paperId = Number(id);
   if (!Number.isInteger(paperId) || paperId <= 0) notFound();
 
@@ -25,9 +28,11 @@ export default async function PaperWorkspacePage({
   const paper = await db.queryOne<PyqPaper>("SELECT * FROM pyq_papers WHERE id = ?", [paperId]);
   if (!paper) notFound();
 
+  const initialOmrView = query.view === "sheet" ? "SHEET" : "SINGLE";
+
   return (
     <AppShell user={user}>
-      <PaperOmsWorkspace paper={paper} />
+      <PaperOmsWorkspace paper={paper} initialOmrView={initialOmrView} />
     </AppShell>
   );
 }

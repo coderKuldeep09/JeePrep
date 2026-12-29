@@ -36,6 +36,7 @@ export async function GET(req: Request) {
     id: number;
     mode: string;
     title: string;
+    total_questions: number;
     score: number;
     max_score: number;
     correct_count: number;
@@ -47,9 +48,10 @@ export async function GET(req: Request) {
     completed_at: string;
     subjects_json: string;
     difficulties_json: string;
+    chapters_json: string;
   }>(
-    `SELECT id, mode, title, score, max_score, correct_count, wrong_count, unattempted_count,
-            accuracy, time_taken_sec, started_at, completed_at, subjects_json, difficulties_json
+    `SELECT id, mode, title, total_questions, score, max_score, correct_count, wrong_count, unattempted_count,
+            accuracy, time_taken_sec, started_at, completed_at, subjects_json, difficulties_json, chapters_json
      FROM test_sessions
      WHERE ${sessionWhere.join(" AND ")}
      ORDER BY id ASC`,
@@ -77,6 +79,7 @@ export async function GET(req: Request) {
   }
 
   const attempts = await db.queryAll<{
+    session_id: number;
     user_answer: string | null;
     is_correct: number | null;
     marks_awarded: number;
@@ -86,7 +89,7 @@ export async function GET(req: Request) {
     difficulty: string;
     type: string;
   }>(
-    `SELECT sa.user_answer, sa.is_correct, sa.marks_awarded, sa.time_spent_sec,
+    `SELECT sa.session_id, sa.user_answer, sa.is_correct, sa.marks_awarded, sa.time_spent_sec,
             q.subject, q.chapter, q.difficulty, q.type
      FROM session_attempts sa
      JOIN test_sessions ts ON ts.id = sa.session_id
@@ -94,6 +97,11 @@ export async function GET(req: Request) {
      WHERE ${attemptWhere.join(" AND ")}`,
     attemptParams
   );
+
+  const sessionsWithAttemptRows = new Set<number>();
+  for (const a of attempts) {
+    sessionsWithAttemptRows.add(Number(a.session_id));
+  }
 
   let totalSolved = 0;
   let totalCorrect = 0;
@@ -178,6 +186,95 @@ export async function GET(req: Request) {
     return true;
   });
 
+  // Include PDF CBT OMR sessions (which store summary counts in test_sessions without session_attempts rows)
+  let omrQuestionsSeen = 0;
+  for (const s of filteredSessions) {
+    if (sessionsWithAttemptRows.has(s.id)) continue;
+
+    let parsedMeta: {
+      subjectBreakdown?: Record<
+        string,
+        { total?: number; attempted?: number; correct?: number; wrong?: number; marks?: number }
+      > | null;
+    } | null = null;
+    try {
+      const rawMeta = JSON.parse(s.chapters_json);
+      if (rawMeta && typeof rawMeta === "object" && !Array.isArray(rawMeta)) {
+        parsedMeta = rawMeta;
+      }
+    } catch {
+      parsedMeta = null;
+    }
+
+    const breakdown = parsedMeta?.subjectBreakdown ?? null;
+    if (breakdown) {
+      const targetSubjects =
+        subject !== "All" ? [subject] : Object.keys(breakdown);
+      let sessionSeenForFilter = 0;
+      for (const subjName of targetSubjects) {
+        const entry = breakdown[subjName];
+        const sTarget = bySubject[subjName];
+        if (!entry || !sTarget) continue;
+        const t = Number(entry.total ?? 0);
+        const att = Number(entry.attempted ?? 0);
+        const cor = Number(entry.correct ?? 0);
+        const wrg = Number(entry.wrong ?? 0);
+        const mrk = Number(entry.marks ?? 0);
+
+        sTarget.total += t;
+        sTarget.attempted += att;
+        sTarget.correct += cor;
+        sTarget.wrong += wrg;
+        sTarget.marks += mrk;
+
+        sessionSeenForFilter += t;
+        totalSolved += att;
+        totalCorrect += cor;
+        totalWrong += wrg;
+        totalUnattempted += Math.max(0, t - att);
+      }
+      omrQuestionsSeen += sessionSeenForFilter;
+      totalTimeSec +=
+        subject === "All"
+          ? Number(s.time_taken_sec)
+          : Math.round(
+              Number(s.time_taken_sec) *
+                (s.total_questions > 0 ? sessionSeenForFilter / s.total_questions : 0)
+            );
+    } else {
+      const cor = Number(s.correct_count ?? 0);
+      const wrg = Number(s.wrong_count ?? 0);
+      const unatt = Number(s.unattempted_count ?? 0);
+      const solved = cor + wrg;
+      omrQuestionsSeen += Number(s.total_questions ?? solved + unatt);
+      totalSolved += solved;
+      totalCorrect += cor;
+      totalWrong += wrg;
+      totalUnattempted += unatt;
+      totalTimeSec += Number(s.time_taken_sec ?? 0);
+
+      let subjs: string[] = [];
+      try {
+        const parsedSubjs = JSON.parse(s.subjects_json);
+        if (Array.isArray(parsedSubjs)) subjs = parsedSubjs;
+      } catch {
+        subjs = [];
+      }
+      if (subjs.length > 0 && (subject === "All" || subjs.includes(subject))) {
+        const firstSubj = subject !== "All" ? subject : subjs[0];
+        const sEntry = bySubject[firstSubj];
+        if (sEntry) {
+          sEntry.total += Number(s.total_questions ?? solved + unatt);
+          sEntry.attempted += solved;
+          sEntry.correct += cor;
+          sEntry.wrong += wrg;
+          sEntry.marks += Number(s.score ?? 0);
+          sEntry.timeSec += Number(s.time_taken_sec ?? 0);
+        }
+      }
+    }
+  }
+
   const overallAccuracy =
     totalSolved > 0 ? Number(((totalCorrect / totalSolved) * 100).toFixed(1)) : 0;
 
@@ -216,7 +313,7 @@ export async function GET(req: Request) {
       totalSessions: filteredSessions.length,
       practiceSessions: filteredSessions.filter((s) => s.mode === "PRACTICE").length,
       mockSessions: filteredSessions.filter((s) => s.mode === "MOCK").length,
-      totalQuestionsSeen: attempts.length,
+      totalQuestionsSeen: attempts.length + omrQuestionsSeen,
       totalSolved,
       totalCorrect,
       totalWrong,

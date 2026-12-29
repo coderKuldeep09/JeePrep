@@ -385,13 +385,21 @@ export function ArchiveClient() {
                   <h3 className="text-sm font-semibold text-slate-900 leading-snug">{p.title}</h3>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                   <Link
                     href={`/papers/${p.id}`}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
                   >
                     <PlayCircle className="w-3.5 h-3.5" />
-                    Solve CBT OMR
+                    CBT OMR
+                  </Link>
+                  <Link
+                    href={`/papers/${p.id}?view=sheet`}
+                    className="py-1.5 px-2.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    title="Open Question Paper + Full Answer Sheet"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Sheet
                   </Link>
                   <button
                     type="button"
@@ -405,7 +413,7 @@ export function ArchiveClient() {
                     href={p.pdf_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
+                    className="py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
                     title="Open Google Drive PDF"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -603,6 +611,12 @@ export function ArchiveClient() {
                   className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
                   <PlayCircle className="w-3.5 h-3.5" /> Solve CBT OMR
+                </Link>
+                <Link
+                  href={`/papers/${previewPaper.id}?view=sheet`}
+                  className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Answer Sheet
                 </Link>
                 <a
                   href={previewPaper.pdf_url}

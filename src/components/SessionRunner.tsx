@@ -421,6 +421,23 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
 
         {/* Question-by-Question Solutions */}
         <div className="space-y-4">
+          {attempts.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm text-sm text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="font-bold text-slate-900">PDF CBT OMR Paper Record</div>
+                <p className="text-xs text-slate-500 mt-1">
+                  This test was scored from an official PYQ PDF OMR sheet. Your score, correct/wrong
+                  counts, accuracy, and subject breakdown are saved above and reflected in Reports.
+                </p>
+              </div>
+              <Link
+                href="/archive"
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0"
+              >
+                Open PYQ Archive
+              </Link>
+            </div>
+          ) : null}
           {filteredReview.map((a) => {
             const q = a.question!;
             const isBookmarked = bookmarkedIds.has(q.id);
@@ -939,10 +956,10 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2 pt-2 border-t border-slate-100 max-h-80 overflow-y-auto">
+          <div className="grid grid-cols-5 gap-2.5 p-2.5 mt-1 border-t border-slate-100 max-h-80 overflow-y-auto">
             {visibleIndices.map(({ a, idx }) => {
               const hasAns = a.user_answer !== null && a.user_answer.trim() !== "";
-              let btnStyle = "bg-slate-100 text-slate-700 border-slate-200";
+              let btnStyle = "bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-400";
               if (a.is_marked_review && hasAns) {
                 btnStyle = "bg-purple-600 text-white border-purple-700 ring-2 ring-emerald-400";
               } else if (a.is_marked_review) {
@@ -959,8 +976,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   key={a.id}
                   type="button"
                   onClick={() => jumpToQuestion(idx)}
-                  className={`h-9 rounded-lg border text-xs font-bold transition-all ${btnStyle} ${
-                    isCurrent ? "ring-2 ring-offset-1 ring-slate-900 scale-105" : ""
+                  className={`h-10 rounded-xl border-2 text-xs font-bold flex items-center justify-center transition-colors ${btnStyle} ${
+                    isCurrent ? "ring-2 ring-offset-2 ring-slate-900" : ""
                   }`}
                 >
                   {idx + 1}

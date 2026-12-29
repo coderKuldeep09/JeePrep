@@ -50,7 +50,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [difficulties, setDifficulties] = useState<Difficulty[]>(["Easy", "Medium", "Hard"]);
   const [chapters, setChapters] = useState<string[]>([]);
   const [chapterSearch, setChapterSearch] = useState("");
-  const [questionTypes, setQuestionTypes] = useState<QuestionType[]>(["MCQ", "NUMERICAL"]);
+  const [questionTypes, setQuestionTypes] = useState<QuestionType[]>(["MCQ"]);
   const [numQuestions, setNumQuestions] = useState<number>(isMock ? 30 : 15);
   const [numQuestionsInput, setNumQuestionsInput] = useState<string>(String(isMock ? 30 : 15));
   const [timeLimitMinutes, setTimeLimitMinutes] = useState<number>(isMock ? 60 : 0);
@@ -1145,13 +1145,22 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   </div>
                 </div>
 
-                <Link
-                  href={`/papers/${p.id}`}
-                  className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                >
-                  <PlayCircle className="w-3.5 h-3.5" />
-                  Start Full CBT Mock ({p.year >= 2025 ? "75Q" : "90Q"} · 180m)
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/papers/${p.id}`}
+                    className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <PlayCircle className="w-3.5 h-3.5" />
+                    Start CBT ({p.year >= 2025 ? "75Q" : "90Q"})
+                  </Link>
+                  <Link
+                    href={`/papers/${p.id}?view=sheet`}
+                    className="py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold inline-flex items-center justify-center gap-1"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Sheet
+                  </Link>
+                </div>
               </div>
             ))}
           </div>

@@ -655,10 +655,10 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   )}
                   {omrDetails?.paperId && (
                     <Link
-                      href={`/papers/${omrDetails.paperId}?view=sheet`}
+                      href={`/papers/${omrDetails.paperId}`}
                       className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
                     >
-                      Re-open CBT Sheet
+                      Re-open CBT OMR
                     </Link>
                   )}
                 </div>

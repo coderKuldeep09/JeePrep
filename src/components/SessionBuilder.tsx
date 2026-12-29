@@ -1153,13 +1153,6 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     <PlayCircle className="w-3.5 h-3.5" />
                     Start CBT ({p.year >= 2025 ? "75Q" : "90Q"})
                   </Link>
-                  <Link
-                    href={`/papers/${p.id}?view=sheet`}
-                    className="py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold inline-flex items-center justify-center gap-1"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    Sheet
-                  </Link>
                 </div>
               </div>
             ))}

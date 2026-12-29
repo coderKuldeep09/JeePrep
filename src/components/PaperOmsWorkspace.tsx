@@ -95,7 +95,7 @@ function parseBulkAnswerKeys(rawText: string): Record<number, string> {
 
 export function PaperOmsWorkspace({
   paper,
-  initialOmrView = "SINGLE",
+  initialOmrView: _initialOmrView = "SINGLE",
   initialSessionId = null,
 }: {
   paper: PyqPaper;
@@ -115,7 +115,6 @@ export function PaperOmsWorkspace({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
   const [currentQ, setCurrentQ] = useState(1);
-  const [omrViewMode, setOmrViewMode] = useState<"SINGLE" | "SHEET">(initialOmrView);
   const [subjectFilter, setSubjectFilter] = useState<"ALL" | Subject>("ALL");
   const [layoutMode, setLayoutMode] = useState<"SPLIT" | "PDF" | "OMR">("SPLIT");
   const [iframeVersion, setIframeVersion] = useState(0);
@@ -712,34 +711,6 @@ export function PaperOmsWorkspace({
                   </div>
                 </div>
 
-                {/* View Switcher + Subject Filter Tabs */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
-                    <button
-                      type="button"
-                      onClick={() => setOmrViewMode("SINGLE")}
-                      className={`px-3 py-1.5 rounded-lg transition-colors ${
-                        omrViewMode === "SINGLE"
-                          ? "bg-white text-indigo-600 shadow-sm"
-                          : "text-slate-600"
-                      }`}
-                    >
-                      Single Question
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setOmrViewMode("SHEET")}
-                      className={`px-3 py-1.5 rounded-lg transition-colors ${
-                        omrViewMode === "SHEET"
-                          ? "bg-white text-indigo-600 shadow-sm"
-                          : "text-slate-600"
-                      }`}
-                    >
-                      Full OMR Sheet (1–{totalQuestions})
-                    </button>
-                  </div>
-                </div>
-
                 {pattern !== "CUSTOM" && (
                   <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
                     {(["ALL", "Physics", "Chemistry", "Mathematics"] as const).map((sub) => (
@@ -768,83 +739,6 @@ export function PaperOmsWorkspace({
                   </div>
                 )}
 
-                {omrViewMode === "SHEET" ? (
-                  /* FULL OMR BUBBLE SHEET VIEW */
-                  <div className="border border-slate-200 rounded-2xl overflow-hidden flex flex-col">
-                    <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-600">
-                      <span>Full OMR Answer Sheet ({questionNumbers.length} Qs)</span>
-                      <span>
-                        Attempted: <strong className="text-emerald-600">{stats.answered}</strong>
-                      </span>
-                    </div>
-                    <div className="max-h-[460px] overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
-                      {questionNumbers.map((num) => {
-                        const r = responses[num] ?? { answer: "", marked: false, visited: false };
-                        const qKind = r.kindOverride ?? getDefaultKind(num, pattern, paper.year);
-                        return (
-                          <div
-                            key={num}
-                            className="py-2 px-2 rounded-xl hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs"
-                          >
-                            <div className="flex items-center gap-2 min-w-[78px]">
-                              <span className="font-extrabold text-slate-900 w-9">Q{num}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateResponse(num, {
-                                    kindOverride: qKind === "MCQ" ? "NUMERICAL" : "MCQ",
-                                    answer: "",
-                                  })
-                                }
-                                className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600 hover:bg-slate-200"
-                                title="Switch MCQ / Numerical"
-                              >
-                                {qKind === "MCQ" ? "MCQ" : "NUM"}
-                              </button>
-                            </div>
-
-                            {qKind === "MCQ" ? (
-                              <div className="flex items-center gap-2">
-                                {OPTION_BUTTONS.map((opt) => {
-                                  const selected = r.answer === opt.value;
-                                  return (
-                                    <button
-                                      key={opt.value}
-                                      type="button"
-                                      onClick={() =>
-                                        updateResponse(num, {
-                                          answer: selected ? "" : opt.value,
-                                        })
-                                      }
-                                      className={`w-9 h-8 rounded-lg border font-bold text-xs transition-colors ${
-                                        selected
-                                          ? "bg-indigo-600 border-indigo-600 text-white"
-                                          : "bg-white border-slate-200 text-slate-700 hover:border-indigo-300"
-                                      }`}
-                                    >
-                                      {opt.label}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <input
-                                type="text"
-                                value={r.answer}
-                                onChange={(e) =>
-                                  updateResponse(num, { answer: e.target.value })
-                                }
-                                placeholder="Value"
-                                className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold"
-                              />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <>
                 {/* Active Question Controls */}
                 <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -1006,8 +900,6 @@ export function PaperOmsWorkspace({
                     })}
                   </div>
                 </div>
-                  </>
-                )}
               </>
             ) : (
               /* ANSWER KEY & SCORING VIEW */

@@ -417,14 +417,6 @@ export function ArchiveClient() {
                     <PlayCircle className="w-3.5 h-3.5" />
                     CBT OMR
                   </Link>
-                  <Link
-                    href={`/papers/${p.id}?view=sheet`}
-                    className="py-1.5 px-2.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold inline-flex items-center justify-center gap-1"
-                    title="Open Question Paper + Full Answer Sheet"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    Sheet
-                  </Link>
                   <button
                     type="button"
                     onClick={() => setPreviewPaper(p)}
@@ -726,12 +718,6 @@ export function ArchiveClient() {
                   className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
                   <PlayCircle className="w-3.5 h-3.5" /> Solve CBT OMR
-                </Link>
-                <Link
-                  href={`/papers/${previewPaper.id}?view=sheet`}
-                  className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold inline-flex items-center gap-1"
-                >
-                  <FileText className="w-3.5 h-3.5" /> Answer Sheet
                 </Link>
                 <a
                   href={`/api/pyq-papers/${previewPaper.id}/pdf?part=answer-key`}

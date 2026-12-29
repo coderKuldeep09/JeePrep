@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   BookOpenCheck,
@@ -12,7 +12,6 @@ import {
   Menu,
   X,
   Sparkles,
-  LogOut,
   Globe,
 } from "lucide-react";
 import type { User } from "@/types";
@@ -23,7 +22,7 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/practice", label: "Practice", icon: BookOpenCheck },
   { href: "/mock-test", label: "Mock Tests", icon: Timer },
   { href: "/reports", label: "Reports", icon: BarChart3 },
@@ -32,20 +31,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/");
-      router.refresh();
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -72,8 +58,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
           <nav className="hidden lg:flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
-              const active =
-                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const active = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
@@ -97,22 +82,12 @@ export function AppShell({ user, children }: AppShellProps) {
               <span className="text-slate-500">· {user.target_exam}</span>
             </div>
             <Link
-              href="/?landing=1"
+              href="/"
               className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700"
-              title="View Landing Page"
+              title="Home / Landing Page"
             >
               <Globe className="w-4 h-4" />
             </Link>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="px-3 h-9 rounded-full border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 flex items-center gap-1.5 text-xs font-semibold text-slate-700 transition-colors"
-              title="Sign Out"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{signingOut ? "..." : "Sign Out"}</span>
-            </button>
           </div>
         </div>
 
@@ -120,8 +95,7 @@ export function AppShell({ user, children }: AppShellProps) {
           <div className="lg:hidden mt-2 max-w-7xl mx-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-3 space-y-1 shadow-lg">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
-              const active =
-                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const active = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}

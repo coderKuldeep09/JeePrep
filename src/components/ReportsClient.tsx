@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   BarChart3,
@@ -13,8 +13,16 @@ import {
   Clock,
   CheckCircle2,
   Layers,
+  Download,
+  Upload,
 } from "lucide-react";
 import type { TestSession } from "@/types";
+import {
+  readBrowserBackup,
+  restoreBackupToServer,
+  syncBackupToBrowser,
+  type PersonalBackupPayload,
+} from "@/lib/local-backup";
 
 interface AnalyticsData {
   overview: {
@@ -82,6 +90,18 @@ export function ReportsClient() {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [sessions, setSessions] = useState<TestSession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const autoRestoredRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isUnfiltered =
+    mode === "ALL" &&
+    status === "ALL" &&
+    subject === "All" &&
+    difficulty === "All" &&
+    !search.trim() &&
+    !fromDate &&
+    !toDate;
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -98,12 +118,40 @@ export function ReportsClient() {
       ]);
       const aData = await aRes.json();
       const sData = await sRes.json();
+      let fetchedSessions: TestSession[] = sData.sessions ?? [];
+
+      // If ephemeral server DB started fresh but this browser has saved tests, restore them automatically
+      if (isUnfiltered && fetchedSessions.length === 0 && !autoRestoredRef.current) {
+        autoRestoredRef.current = true;
+        const cached = readBrowserBackup();
+        if (cached && cached.sessions.length > 0) {
+          const restored = await restoreBackupToServer(cached);
+          if (restored && restored.restoredSessions > 0) {
+            const [aRes2, sRes2] = await Promise.all([
+              fetch(`/api/reports/analytics?${aParams.toString()}`),
+              fetch(`/api/sessions?${sParams.toString()}`),
+            ]);
+            setAnalytics(await aRes2.json());
+            const sData2 = await sRes2.json();
+            fetchedSessions = sData2.sessions ?? [];
+            setSessions(fetchedSessions);
+            setBackupNotice(
+              `Restored ${restored.restoredSessions} saved test record(s) from your browser backup.`
+            );
+            return;
+          }
+        }
+      }
+
       setAnalytics(aData);
-      setSessions(sData.sessions ?? []);
+      setSessions(fetchedSessions);
+      if (isUnfiltered && fetchedSessions.length > 0) {
+        void syncBackupToBrowser();
+      }
     } finally {
       setLoading(false);
     }
-  }, [mode, status, subject, difficulty, days, search, fromDate, toDate]);
+  }, [mode, status, subject, difficulty, days, search, fromDate, toDate, isUnfiltered]);
 
   useEffect(() => {
     fetchData();
@@ -112,7 +160,48 @@ export function ReportsClient() {
   async function handleDelete(id: number) {
     if (!confirm("Delete this session record permanently?")) return;
     const res = await fetch(`/api/sessions/${id}`, { method: "DELETE" });
-    if (res.ok) fetchData();
+    if (res.ok) {
+      await fetchData();
+      await syncBackupToBrowser();
+    }
+  }
+
+  async function handleExportBackup() {
+    const data = await syncBackupToBrowser();
+    if (!data) return;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `jee-prep-my-records-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupNotice(
+      `Exported ${data.sessions.length} test session(s) cleanly to your device.`
+    );
+  }
+
+  async function handleImportBackup(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as PersonalBackupPayload;
+      const result = await restoreBackupToServer(parsed);
+      if (result) {
+        setBackupNotice(
+          `Restored ${result.restoredSessions} new session(s) (${result.skippedSessions} already present).`
+        );
+        await fetchData();
+        await syncBackupToBrowser();
+      } else {
+        setBackupNotice("Could not restore backup file. Check that it is a valid JSON export.");
+      }
+    } catch {
+      setBackupNotice("Invalid backup JSON file.");
+    } finally {
+      e.target.value = "";
+    }
   }
 
   const ov = analytics?.overview;
@@ -133,12 +222,35 @@ export function ReportsClient() {
                   <span className="gradient-text-brand">Reports</span> & Performance Analytics
                 </h1>
                 <p className="text-slate-600 text-sm mt-1">
-                  Filter all past Practice & Mock Test records, inspect subject/chapter/difficulty
-                  breakdowns, and review every question with step-by-step solutions.
+                  Your private browser profile keeps your mock tests separate from other students and
+                  auto-syncs to browser storage. Download a backup file anytime to move devices.
                 </p>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleExportBackup}
+                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F] inline-flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5 text-indigo-600" />
+                Save Backup (.json)
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F] inline-flex items-center gap-1.5"
+              >
+                <Upload className="w-3.5 h-3.5 text-emerald-600" />
+                Restore Backup
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportBackup}
+                className="hidden"
+              />
               <Link
                 href="/practice"
                 className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F]"
@@ -153,6 +265,11 @@ export function ReportsClient() {
               </Link>
             </div>
           </div>
+          {backupNotice && (
+            <div className="mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+              {backupNotice}
+            </div>
+          )}
         </div>
       </div>
 

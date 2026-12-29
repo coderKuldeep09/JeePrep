@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { PyqPaper, Subject } from "@/types";
+import { syncBackupToBrowser } from "@/lib/local-backup";
 
 type PatternPreset = "2025_75" | "LEGACY_90" | "CUSTOM";
 type QKind = "MCQ" | "NUMERICAL";
@@ -309,6 +310,7 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
         setSaveError(data.error || "Failed to save OMR attempt");
       } else {
         setSavedSessionId(data.sessionId);
+        void syncBackupToBrowser();
       }
     } catch {
       setSaveError("Network error while saving OMR score");

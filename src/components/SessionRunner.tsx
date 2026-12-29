@@ -18,6 +18,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { MathText } from "./MathText";
+import { syncBackupToBrowser } from "@/lib/local-backup";
 import type { SessionAttempt, Subject, TestSession } from "@/types";
 
 interface SessionRunnerProps {
@@ -97,6 +98,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       });
       setShowSubmitModal(false);
       await loadSession();
+      void syncBackupToBrowser();
     } catch {
       setError("Failed to submit session");
     } finally {

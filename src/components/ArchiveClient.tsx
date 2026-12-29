@@ -16,10 +16,16 @@ import {
   PlayCircle,
 } from "lucide-react";
 import { MathText } from "./MathText";
+import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
 import type { Difficulty, PyqPaper, Question, QuestionType, Subject } from "@/types";
 
 export function ArchiveClient() {
-  const [tab, setTab] = useState<"papers" | "bank" | "bookmarks">("papers");
+  const [tab, setTab] = useState<"papers" | "notes" | "bank" | "bookmarks">("papers");
+
+  // Notes state
+  const [noteSubject, setNoteSubject] = useState<"All" | Subject>("All");
+  const [noteSearch, setNoteSearch] = useState("");
+  const [previewNote, setPreviewNote] = useState<StudyNoteItem | null>(null);
 
   // Papers state
   const [papers, setPapers] = useState<PyqPaper[]>([]);
@@ -226,39 +232,45 @@ export function ArchiveClient() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
-                <span className="gradient-text-brand">173 PYQ Papers</span> (2002–2025) & Question
-                Bank
+                <span className="gradient-text-brand">173 PYQ Papers</span>, 39 Notes &amp; 12,252+
+                Questions
               </h1>
               <p className="text-slate-600 text-sm mt-1">
-                All 173 JEE Main & AIEEE PDF papers imported from the GitHub Gist, plus interactive
-                question bank with solutions & custom question creator.
+                All 173 JEE Main &amp; AIEEE PDF papers, 39 Physics/Chemistry/Maths chapter notes,
+                and 12,252+ solved PYQs stored cleanly inside your repository.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a
-                href="https://gist.github.com/Alimammiya/e43d183e0b819f730355a5088845f42b"
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("notes");
+                  setNoteSubject("Physics");
+                }}
                 className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#14141F] text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                Physics Notes <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <a
-                href="https://gist.github.com/Alimammiya/a14a02ac6953761ae8018fa8df9704e6"
-                target="_blank"
-                rel="noreferrer"
+                Physics Notes (7)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("notes");
+                  setNoteSubject("Chemistry");
+                }}
                 className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#14141F] text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                Chemistry Notes <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <a
-                href="https://gist.github.com/Alimammiya/d4279f7660aa6eca1fc873d81a4fdeaf"
-                target="_blank"
-                rel="noreferrer"
+                Chemistry Notes (6)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("notes");
+                  setNoteSubject("Mathematics");
+                }}
                 className="gradient-btn-brand px-3.5 py-2 rounded-xl text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                Source Gist <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+                Maths Notes (26)
+              </button>
             </div>
           </div>
         </div>
@@ -277,6 +289,17 @@ export function ArchiveClient() {
             }`}
           >
             Official PYQ PDFs (173)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("notes")}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
+              tab === "notes"
+                ? "bg-indigo-600 text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Study Notes PDFs ({STUDY_NOTES_DATA.length})
           </button>
           <button
             type="button"
@@ -548,6 +571,87 @@ export function ArchiveClient() {
         </div>
       )}
 
+      {/* TAB: STUDY NOTES PDFs (39) */}
+      {tab === "notes" && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap gap-3 items-center">
+            <select
+              value={noteSubject}
+              onChange={(e) => setNoteSubject(e.target.value as "All" | Subject)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+            >
+              <option value="All">All Subjects ({STUDY_NOTES_DATA.length})</option>
+              <option value="Physics">Physics (7)</option>
+              <option value="Chemistry">Chemistry (6)</option>
+              <option value="Mathematics">Mathematics (26)</option>
+            </select>
+
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={noteSearch}
+                onChange={(e) => setNoteSearch(e.target.value)}
+                placeholder="Search chapter, unit, Organic, Calculus, Electrostatics..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {STUDY_NOTES_DATA.filter((n) => {
+              if (noteSubject !== "All" && n.subject !== noteSubject) return false;
+              const q = noteSearch.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                n.title.toLowerCase().includes(q) ||
+                n.chapters.toLowerCase().includes(q) ||
+                n.unit.toLowerCase().includes(q)
+              );
+            }).map((n) => (
+              <div
+                key={n.id}
+                className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-indigo-300 transition-all"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                      {n.subject} · {n.unit}
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {n.pages} pages
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900 leading-snug">{n.title}</h3>
+                  {n.chapters !== n.title && (
+                    <p className="text-xs text-slate-600 mt-1 line-clamp-3">{n.chapters}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewNote(n)}
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Preview PDF
+                  </button>
+                  <a
+                    href={n.pdf_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
+                  >
+                    Open Drive <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* TAB 3: BOOKMARKS */}
       {tab === "bookmarks" && (
         <div className="space-y-4">
@@ -639,6 +743,44 @@ export function ArchiveClient() {
               src={`https://drive.google.com/file/d/${previewPaper.drive_file_id}/preview`}
               className="flex-1 w-full border-0"
               title={previewPaper.title}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Note PDF Preview Modal */}
+      {previewNote && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <div className="font-bold text-sm text-slate-900">{previewNote.title}</div>
+                <div className="text-xs text-slate-500">
+                  {previewNote.subject} · {previewNote.unit} · {previewNote.pages} pages
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewNote.pdf_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  Open in New Tab <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewNote(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <iframe
+              src={`https://drive.google.com/file/d/${previewNote.drive_file_id}/preview`}
+              className="flex-1 w-full border-0"
+              title={previewNote.title}
             />
           </div>
         </div>

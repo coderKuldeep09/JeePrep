@@ -14,6 +14,7 @@ import {
   Lightbulb,
   Upload,
   PlayCircle,
+  KeyRound,
 } from "lucide-react";
 import { MathText } from "./MathText";
 import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
@@ -433,11 +434,21 @@ export function ArchiveClient() {
                     Preview
                   </button>
                   <a
+                    href={`/api/pyq-papers/${p.id}/pdf?part=answer-key`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="py-1.5 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    title="Open Official Answer Key Only (Last Page)"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    Ans Key
+                  </a>
+                  <a
                     href={p.pdf_url}
                     target="_blank"
                     rel="noreferrer"
                     className="py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
-                    title="Open Google Drive PDF"
+                    title="Open Full Google Drive PDF"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -723,12 +734,20 @@ export function ArchiveClient() {
                   <FileText className="w-3.5 h-3.5" /> Answer Sheet
                 </Link>
                 <a
+                  href={`/api/pyq-papers/${previewPaper.id}/pdf?part=answer-key`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  <KeyRound className="w-3.5 h-3.5" /> Answer Key PDF
+                </a>
+                <a
                   href={previewPaper.pdf_url}
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
-                  Open in New Tab <ExternalLink className="w-3.5 h-3.5" />
+                  Full Drive PDF <ExternalLink className="w-3.5 h-3.5" />
                 </a>
                 <button
                   type="button"

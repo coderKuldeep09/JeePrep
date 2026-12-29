@@ -33,6 +33,7 @@ interface OmrDetails {
   label?: string;
   paperId?: number;
   pdfUrl?: string;
+  answerKeyPdfUrl?: string;
   subjectBreakdown?: Record<
     Subject,
     { total: number; attempted: number; correct: number; wrong: number; marks: number }
@@ -42,9 +43,36 @@ interface OmrDetails {
     subject: Subject;
     userAnswer: string | null;
     officialKey: string | null;
-    status: "correct" | "wrong" | "skipped";
+    status: "correct" | "wrong" | "attempted" | "skipped";
     marks: number;
   }> | null;
+}
+
+interface OmrSolvedPayload {
+  qNum: number;
+  pageNum: number;
+  pdfQuestionText: string;
+  officialKey: string | null;
+  matchedQuestion: Question | null;
+  hasRichSolution: boolean;
+  questionsPdfUrl?: string;
+  answerKeyPdfUrl?: string;
+}
+
+function hasFullSolutionSteps(sol?: string | null): boolean {
+  if (!sol) return false;
+  const trimmed = sol.trim();
+  return trimmed.length >= 35 && !/^\s*Official\s+.*Answer\s+Key:/i.test(trimmed);
+}
+
+function formatKeyLabel(rawKey?: string | null): string {
+  if (!rawKey) return "Check Official Key";
+  const k = rawKey.trim().toUpperCase();
+  if (k === "1" || k === "A") return "A (1)";
+  if (k === "2" || k === "B") return "B (2)";
+  if (k === "3" || k === "C") return "C (3)";
+  if (k === "4" || k === "D") return "D (4)";
+  return k;
 }
 
 interface SessionRunnerProps {
@@ -89,6 +117,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   const [reviewDifficultyFilter, setReviewDifficultyFilter] = useState<string>("All");
   const [openAttemptSolIds, setOpenAttemptSolIds] = useState<Set<number>>(new Set());
   const [openOmrSolQNum, setOpenOmrSolQNum] = useState<number | null>(null);
+  const [omrSolByQNum, setOmrSolByQNum] = useState<Record<number, OmrSolvedPayload>>({});
+  const [omrSolAutoLoading, setOmrSolAutoLoading] = useState(false);
   const [omrSolSearch, setOmrSolSearch] = useState("");
   const [omrSolMatches, setOmrSolMatches] = useState<Question[]>([]);
   const [omrSolLoading, setOmrSolLoading] = useState(false);
@@ -178,7 +208,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     }
   }
 
-  function handleToggleOmrSol(qNum: number) {
+  async function handleToggleOmrSol(qNum: number, subject: Subject) {
     if (openOmrSolQNum === qNum) {
       setOpenOmrSolQNum(null);
       return;
@@ -186,7 +216,31 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     setOpenOmrSolQNum(qNum);
     setOmrSolSearch("");
     setOmrSolMatches([]);
-    setOmrPdfInline(Boolean(omrDetails?.pdfUrl));
+    setOmrPdfInline(false);
+
+    if (!omrSolByQNum[qNum] && omrDetails?.paperId) {
+      setOmrSolAutoLoading(true);
+      try {
+        const res = await fetch(
+          `/api/pyq-papers/${omrDetails.paperId}/question-solution?qNum=${qNum}&subject=${encodeURIComponent(
+            subject
+          )}`
+        );
+        if (res.ok) {
+          const data = (await res.json()) as OmrSolvedPayload;
+          setOmrSolByQNum((prev) => ({ ...prev, [qNum]: data }));
+          if (!data.hasRichSolution && omrDetails.paperId) {
+            setOmrPdfInline(true);
+          }
+        }
+      } catch {
+        // Ignore network errors cleanly
+      } finally {
+        setOmrSolAutoLoading(false);
+      }
+    } else if (omrSolByQNum[qNum] && !omrSolByQNum[qNum].hasRichSolution) {
+      setOmrPdfInline(true);
+    }
   }
 
   async function handleHoldSession() {
@@ -579,6 +633,16 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
+                  {omrDetails?.paperId && (
+                    <a
+                      href={`/api/pyq-papers/${omrDetails.paperId}/pdf?part=answer-key`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      Official Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                   {omrDetails?.pdfUrl && (
                     <a
                       href={omrDetails.pdfUrl}
@@ -586,7 +650,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       rel="noreferrer"
                       className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
                     >
-                      Official Paper &amp; Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                      Full Question Paper PDF <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   )}
                   {omrDetails?.paperId && (
@@ -620,9 +684,23 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     <tbody className="divide-y divide-slate-100">
                       {filteredOmrSheet.map((row) => {
                         const isSolOpen = openOmrSolQNum === row.qNum;
-                        const previewDriveUrl = omrDetails?.pdfUrl
-                          ? omrDetails.pdfUrl.replace("/view", "/preview")
-                          : null;
+                        const solData = omrSolByQNum[row.qNum];
+                        const effectiveKey = row.officialKey || solData?.officialKey || null;
+                        const questionsPdfPageUrl = omrDetails?.paperId
+                          ? `/api/pyq-papers/${omrDetails.paperId}/pdf?part=questions#page=${
+                              solData?.pageNum ?? 1
+                            }&view=FitH`
+                          : omrDetails?.pdfUrl?.replace("/view", "/preview") ?? null;
+                        const answerKeyLink = omrDetails?.paperId
+                          ? `/api/pyq-papers/${omrDetails.paperId}/pdf?part=answer-key`
+                          : omrDetails?.pdfUrl;
+
+                        const mq = solData?.matchedQuestion ?? null;
+                        const qDisplay = mq ?? (omrSolMatches.length === 1 ? omrSolMatches[0] : null);
+                        const hasRealSteps = qDisplay
+                          ? hasFullSolutionSteps(qDisplay.solution_steps)
+                          : false;
+
                         return (
                           <React.Fragment key={row.qNum}>
                             <tr className="hover:bg-slate-50/70">
@@ -630,7 +708,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                               <td className="py-2.5 px-3 text-slate-700 font-medium">{row.subject}</td>
                               <td className="py-2.5 px-3 font-bold">{row.userAnswer || "—"}</td>
                               <td className="py-2.5 px-3 font-bold text-indigo-700">
-                                {row.officialKey || "—"}
+                                {effectiveKey ? formatKeyLabel(effectiveKey) : "—"}
                               </td>
                               <td className="py-2.5 px-3">
                                 {row.status === "correct" ? (
@@ -640,6 +718,10 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                 ) : row.status === "wrong" ? (
                                   <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">
                                     Wrong
+                                  </span>
+                                ) : row.status === "attempted" ? (
+                                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">
+                                    Attempted
                                   </span>
                                 ) : (
                                   <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">
@@ -653,7 +735,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                               <td className="py-2.5 pl-3 text-right">
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleOmrSol(row.qNum)}
+                                  onClick={() => void handleToggleOmrSol(row.qNum, row.subject)}
                                   className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition-colors ${
                                     isSolOpen
                                       ? "bg-slate-900 text-white"
@@ -669,12 +751,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                               <tr className="bg-indigo-50/40">
                                 <td colSpan={7} className="p-4 space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5">
-                                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                                    <div className="flex flex-wrap items-center gap-2 text-xs">
                                       <span className="font-bold text-slate-900">
-                                        Q{row.qNum} ({row.subject}) Solution &amp; Official Answer:
+                                        Q{row.qNum} ({qDisplay?.subject ?? row.subject}
+                                        {qDisplay?.chapter ? ` · ${qDisplay.chapter}` : ""})
                                       </span>
                                       <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">
-                                        Correct Answer: {row.officialKey || "Check Official Key"}
+                                        Official Answer: {formatKeyLabel(effectiveKey)}
                                       </span>
                                       <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold">
                                         Your Answer: {row.userAnswer || "Skipped"} (
@@ -682,91 +765,169 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                       </span>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
-                                      {previewDriveUrl && (
+                                      {questionsPdfPageUrl && (
                                         <button
                                           type="button"
                                           onClick={() => setOmrPdfInline((v) => !v)}
-                                          className="px-3 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold"
+                                          className="px-3 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold text-xs"
                                         >
-                                          {omrPdfInline ? "Hide Paper PDF" : "View Q in Paper PDF"}
+                                          {omrPdfInline
+                                            ? "Hide Paper Page"
+                                            : `View Q${row.qNum} in Paper PDF (Page ${
+                                                solData?.pageNum ?? 1
+                                              })`}
                                         </button>
                                       )}
-                                      {omrDetails?.pdfUrl && (
+                                      {answerKeyLink && (
                                         <a
-                                          href={omrDetails.pdfUrl}
+                                          href={answerKeyLink}
                                           target="_blank"
                                           rel="noreferrer"
-                                          className="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold inline-flex items-center gap-1"
+                                          className="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-xs inline-flex items-center gap-1"
                                         >
-                                          Open Answer Key PDF <ExternalLink className="w-3 h-3" />
+                                          Answer Key PDF <ExternalLink className="w-3 h-3" />
                                         </a>
                                       )}
                                     </div>
                                   </div>
 
-                                  {omrPdfInline && previewDriveUrl && (
+                                  {omrSolAutoLoading && !solData ? (
+                                    <div className="p-4 rounded-xl bg-white border border-indigo-100 text-xs text-slate-600">
+                                      Extracting Q{row.qNum} &amp; step-by-step solution from paper...
+                                    </div>
+                                  ) : qDisplay ? (
+                                    <div className="p-4 rounded-xl bg-white border border-indigo-100 space-y-3">
+                                      <div className="text-sm text-slate-900 leading-relaxed font-medium">
+                                        <MathText text={qDisplay.question_text} />
+                                      </div>
+
+                                      {qDisplay.type === "MCQ" && qDisplay.options && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                          {qDisplay.options.map((opt, idx) => {
+                                            const isCorr =
+                                              String(idx) === String(qDisplay.correct_answer);
+                                            return (
+                                              <div
+                                                key={idx}
+                                                className={`px-3 py-2 rounded-lg border text-xs flex items-start gap-2 ${
+                                                  isCorr
+                                                    ? "border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold"
+                                                    : "border-slate-200 bg-slate-50 text-slate-700"
+                                                }`}
+                                              >
+                                                <span className="font-bold">
+                                                  ({String.fromCharCode(65 + idx)})
+                                                </span>
+                                                <div className="flex-1">
+                                                  <MathText text={opt} />
+                                                </div>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+
+                                      {qDisplay.formula_hint && (
+                                        <div className="flex items-start gap-2 text-xs text-indigo-900 bg-indigo-50/70 px-3 py-2 rounded-lg border border-indigo-100">
+                                          <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                                          <div>
+                                            <span className="font-bold">Key Formula: </span>
+                                            <MathText text={qDisplay.formula_hint} />
+                                          </div>
+                                        </div>
+                                      )}
+
+                                      {hasRealSteps ? (
+                                        <div className="rounded-xl bg-emerald-50/50 border border-emerald-200 p-3.5 space-y-1.5">
+                                          <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                                            <BookOpen className="w-3.5 h-3.5" />
+                                            Step-by-Step Solution
+                                          </div>
+                                          <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                                            <MathText text={qDisplay.solution_steps} />
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2 text-xs">
+                                          <div className="font-bold text-amber-900">
+                                            Official Answer: {formatKeyLabel(effectiveKey)}
+                                          </div>
+                                          <p className="text-amber-800">
+                                            Detailed worked steps for this question are not yet
+                                            in the offline bank. Open the page preview below or look
+                                            up the complete worked derivation:
+                                          </p>
+                                          <a
+                                            href={`https://www.google.com/search?q=${encodeURIComponent(
+                                              `${qDisplay.question_text.slice(0, 140)} JEE Main solution`
+                                            )}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                                          >
+                                            Lookup Full Worked Solution <ExternalLink className="w-3 h-3" />
+                                          </a>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <div className="p-4 rounded-xl bg-white border border-indigo-100 space-y-2.5 text-xs">
+                                      {solData?.pdfQuestionText ? (
+                                        <div className="text-sm text-slate-900 leading-relaxed whitespace-pre-line bg-slate-50 p-3 rounded-lg border border-slate-200">
+                                          {solData.pdfQuestionText}
+                                        </div>
+                                      ) : (
+                                        <div className="text-slate-600">
+                                          This PDF question uses diagram/math glyphs. Check Page{" "}
+                                          <strong>{solData?.pageNum ?? 1}</strong> below or search
+                                          the question bank by keyword.
+                                        </div>
+                                      )}
+
+                                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                        {solData?.pdfQuestionText && (
+                                          <a
+                                            href={`https://www.google.com/search?q=${encodeURIComponent(
+                                              `${solData.pdfQuestionText.slice(0, 130)} JEE Main solution`
+                                            )}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                                          >
+                                            Lookup Detailed Worked Solution{" "}
+                                            <ExternalLink className="w-3 h-3" />
+                                          </a>
+                                        )}
+
+                                        <div className="flex items-center gap-1.5">
+                                          <input
+                                            type="text"
+                                            value={omrSolSearch}
+                                            onChange={(e) => setOmrSolSearch(e.target.value)}
+                                            placeholder={`Search DB by keyword for Q${row.qNum}...`}
+                                            className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-52"
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              void fetchOmrSolvedMatch(row.subject, omrSolSearch)
+                                            }
+                                            className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold text-xs"
+                                          >
+                                            {omrSolLoading ? "..." : "Match DB"}
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {omrPdfInline && questionsPdfPageUrl && (
                                     <iframe
-                                      src={previewDriveUrl}
-                                      title="Shift Question Paper PDF"
+                                      src={questionsPdfPageUrl}
+                                      title={`Q${row.qNum} Paper PDF`}
                                       className="w-full h-[380px] rounded-xl border border-slate-200 bg-white"
                                     />
                                   )}
-
-                                  {/* Exact Single Question Lookup by Keyword */}
-                                  <div className="bg-white rounded-xl border border-indigo-100 p-3 space-y-2.5">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <span className="font-bold text-indigo-900 text-xs">
-                                        Find Step-by-Step Solution for Q{row.qNum} ({row.subject})
-                                      </span>
-                                      <div className="flex items-center gap-1.5">
-                                        <input
-                                          type="text"
-                                          value={omrSolSearch}
-                                          onChange={(e) => setOmrSolSearch(e.target.value)}
-                                          placeholder={`Type 2-3 words from Q${row.qNum}...`}
-                                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-56"
-                                        />
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            void fetchOmrSolvedMatch(row.subject, omrSolSearch)
-                                          }
-                                          className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold text-xs"
-                                        >
-                                          Find Exact Q{row.qNum}
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {omrSolLoading ? (
-                                      <div className="text-xs text-slate-500 py-1">
-                                        Searching exact question...
-                                      </div>
-                                    ) : omrSolMatches.length === 1 ? (
-                                      (() => {
-                                        const mq = omrSolMatches[0];
-                                        const ansLabel =
-                                          mq.type === "MCQ" && mq.options
-                                            ? `(${String.fromCharCode(
-                                                65 + Number(mq.correct_answer)
-                                              )}) ${mq.options[Number(mq.correct_answer)] ?? ""}`
-                                            : mq.correct_answer;
-                                        return (
-                                          <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/40 space-y-1.5">
-                                            <div className="text-xs font-semibold text-slate-900">
-                                              <MathText text={mq.question_text} />
-                                            </div>
-                                            <div className="text-[11px] font-bold text-emerald-700">
-                                              Correct Answer: <MathText text={ansLabel} />
-                                            </div>
-                                            <div className="text-xs text-slate-700 leading-relaxed">
-                                              <MathText text={mq.solution_steps} />
-                                            </div>
-                                          </div>
-                                        );
-                                      })()
-                                    ) : null}
-                                  </div>
                                 </td>
                               </tr>
                             )}
@@ -943,9 +1104,24 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       <BookOpen className="w-3.5 h-3.5" />
                       Step-by-Step Solution
                     </div>
-                    <div className="text-sm text-slate-800 leading-relaxed">
+                    <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
                       <MathText text={q.solution_steps} />
                     </div>
+                    {!hasFullSolutionSteps(q.solution_steps) && (
+                      <div className="pt-1 flex flex-wrap items-center gap-2 text-xs">
+                        <a
+                          href={`https://www.google.com/search?q=${encodeURIComponent(
+                            `${q.question_text.slice(0, 140)} JEE Main solution`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                        >
+                          Search Full Worked Derivation{" "}
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

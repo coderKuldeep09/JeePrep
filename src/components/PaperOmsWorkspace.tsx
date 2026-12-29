@@ -8,13 +8,16 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  EyeOff,
   Flag,
+  KeyRound,
   Maximize2,
   Pause,
   Play,
   RotateCcw,
   Sparkles,
   Trophy,
+  X,
   XCircle,
 } from "lucide-react";
 import type { PyqPaper, Subject } from "@/types";
@@ -130,6 +133,10 @@ export function PaperOmsWorkspace({
   const [holdingTest, setHoldingTest] = useState(false);
   const [savedSessionId, setSavedSessionId] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [answerKeyModalOpen, setAnswerKeyModalOpen] = useState(false);
+  const [answerKeyLoading, setAnswerKeyLoading] = useState(false);
+  const [extractedKeysModal, setExtractedKeysModal] = useState<Record<number, string> | null>(null);
+  const [answerKeyModalError, setAnswerKeyModalError] = useState<string | null>(null);
 
   const totalQuestions =
     pattern === "2025_75" ? 75 : pattern === "LEGACY_90" ? 90 : Math.min(150, Math.max(1, customTotal));
@@ -282,8 +289,9 @@ export function PaperOmsWorkspace({
       subject: Subject;
       userAnswer: string | null;
       officialKey: string | null;
-      status: "correct" | "wrong" | "skipped";
+      status: "correct" | "wrong" | "attempted" | "skipped";
       marks: number;
+      kind: QKind;
     }> = [];
 
     for (let i = 1; i <= totalQuestions; i++) {
@@ -291,6 +299,7 @@ export function PaperOmsWorkspace({
       const sb = subjectBreakdown[subj];
       sb.total++;
 
+      const kind = responses[i]?.kindOverride ?? getDefaultKind(i, pattern, paper.year);
       const userAns = (responses[i]?.answer ?? "").trim();
       const key = (officialKeys[i] ?? "").trim();
       if (!userAns) {
@@ -302,23 +311,23 @@ export function PaperOmsWorkspace({
           officialKey: key || null,
           status: "skipped",
           marks: 0,
+          kind,
         });
         continue;
       }
 
       let outcome: "correct" | "wrong" | "ungraded" = "ungraded";
       if (key) {
-        const kind = responses[i]?.kindOverride ?? getDefaultKind(i, pattern, paper.year);
-        if (kind === "NUMERICAL") {
-          const uNum = Number(userAns);
-          const kNum = Number(key);
-          outcome =
-            !Number.isNaN(uNum) && !Number.isNaN(kNum) && Math.abs(uNum - kNum) < 0.01
-              ? "correct"
-              : "wrong";
-        } else {
+        const uNum = Number(userAns);
+        const kNum = Number(key);
+        const hasLetters = /^[A-D]$/i.test(userAns) || /^[A-D]$/i.test(key);
+        if (hasLetters || kind === "MCQ") {
           outcome =
             normalizeAnswerValue(userAns) === normalizeAnswerValue(key) ? "correct" : "wrong";
+        } else if (!Number.isNaN(uNum) && !Number.isNaN(kNum)) {
+          outcome = Math.abs(uNum - kNum) <= 0.01 ? "correct" : "wrong";
+        } else {
+          outcome = userAns.toUpperCase() === key.toUpperCase() ? "correct" : "wrong";
         }
       } else if (manualGrades[i] === "correct") {
         outcome = "correct";
@@ -338,6 +347,7 @@ export function PaperOmsWorkspace({
           officialKey: key || null,
           status: "correct",
           marks: 4,
+          kind,
         });
       } else if (outcome === "wrong") {
         wrong++;
@@ -351,16 +361,19 @@ export function PaperOmsWorkspace({
           officialKey: key || null,
           status: "wrong",
           marks: -1,
+          kind,
         });
       } else {
         ungradedAttempted++;
+        sb.attempted++;
         omrSheet.push({
           qNum: i,
           subject: subj,
           userAnswer: userAns,
           officialKey: key || null,
-          status: "skipped",
+          status: "attempted",
           marks: 0,
+          kind,
         });
       }
     }
@@ -415,7 +428,7 @@ export function PaperOmsWorkspace({
           negativeMarks: 1,
           correctCount: gradingStats.correct,
           wrongCount: gradingStats.wrong,
-          unattemptedCount: gradingStats.unattempted + gradingStats.ungradedAttempted,
+          unattemptedCount: gradingStats.unattempted,
           score: gradingStats.score,
           maxScore: gradingStats.maxScore,
           subjectBreakdown: gradingStats.subjectBreakdown,
@@ -454,19 +467,33 @@ export function PaperOmsWorkspace({
   }
 
   function handleTopFinalSubmitClick() {
-    if (gradingOpen) {
-      setGradingOpen(false);
-      return;
+    // Always submit directly & auto-grade against the paper's Official Answer Key
+    void submitOmrPaper("COMPLETED");
+  }
+
+  async function handleOpenAnswerKeyModal() {
+    setAnswerKeyModalOpen(true);
+    if (extractedKeysModal) return;
+    setAnswerKeyLoading(true);
+    setAnswerKeyModalError(null);
+    try {
+      const res = await fetch(`/api/pyq-papers/${paper.id}/answer-key`);
+      const data = await res.json();
+      if (!res.ok) {
+        setAnswerKeyModalError(data.error || "Could not load answer key table");
+      } else {
+        setExtractedKeysModal(data.keys ?? {});
+      }
+    } catch {
+      setAnswerKeyModalError("Network error loading answer key");
+    } finally {
+      setAnswerKeyLoading(false);
     }
-    if (stats.answered > 0 && gradingStats.ungradedAttempted === 0) {
-      void submitOmrPaper("COMPLETED");
-      return;
-    }
-    setGradingOpen(true);
   }
 
   const remainingSec = Math.max(0, timeLimitMins * 60 - elapsedSec);
-  const drivePreviewUrl = `https://drive.google.com/file/d/${paper.drive_file_id}/preview`;
+  const questionsPdfUrl = `/api/pyq-papers/${paper.id}/pdf?part=questions#toolbar=1&view=FitH`;
+  const answerKeyPdfUrl = `/api/pyq-papers/${paper.id}/pdf?part=answer-key`;
 
   const questionsToGrade = useMemo(() => {
     const all = Array.from({ length: totalQuestions }, (_, idx) => idx + 1);
@@ -551,13 +578,17 @@ export function PaperOmsWorkspace({
           >
             <Trophy className="w-3.5 h-3.5" />
             {savingResult
-              ? "Submitting..."
-              : gradingOpen
-              ? "Back to OMR"
+              ? "Generating Report..."
               : `Final Submit (${stats.answered}/${totalQuestions})`}
           </button>
         </div>
       </div>
+
+      {saveError && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          {saveError}
+        </div>
+      )}
 
       {/* Main Split Workspace */}
       <div
@@ -565,7 +596,7 @@ export function PaperOmsWorkspace({
           layoutMode === "SPLIT" ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1"
         }`}
       >
-        {/* LEFT: REAL GOOGLE DRIVE SHIFT PDF */}
+        {/* LEFT: QUESTION PAPER ONLY (LAST ANSWER KEY PAGE HIDDEN DURING CBT) */}
         {layoutMode !== "OMR" && (
           <div
             className={`bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col ${
@@ -573,8 +604,11 @@ export function PaperOmsWorkspace({
             }`}
           >
             <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="text-slate-600 font-medium">
-                Original Shift Paper · Tip: Official Answer Key is on the last page of this PDF.
+              <div className="text-slate-700 font-medium inline-flex items-center gap-1.5">
+                <EyeOff className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>
+                  Question Paper Only · Answer Key last page hidden while solving CBT
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -585,7 +619,7 @@ export function PaperOmsWorkspace({
                   <RotateCcw className="w-3 h-3" /> Reload
                 </button>
                 <a
-                  href={paper.pdf_url}
+                  href={questionsPdfUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold inline-flex items-center gap-1"
@@ -596,10 +630,9 @@ export function PaperOmsWorkspace({
             </div>
             <iframe
               key={`${paper.id}-${iframeVersion}`}
-              src={drivePreviewUrl}
+              src={questionsPdfUrl}
               title={paper.title}
               className="w-full h-[65vh] lg:h-[calc(100vh-14rem)] bg-slate-100"
-              allow="autoplay"
             />
           </div>
         )}
@@ -661,13 +694,22 @@ export function PaperOmsWorkspace({
                     </select>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleClearAll}
-                    className="text-xs font-semibold text-rose-600 hover:text-rose-700"
-                  >
-                    Reset OMR
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setGradingOpen(true)}
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                      Manual Key Check
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearAll}
+                      className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                    >
+                      Reset OMR
+                    </button>
+                  </div>
                 </div>
 
                 {/* View Switcher + Subject Filter Tabs */}
@@ -996,14 +1038,23 @@ export function PaperOmsWorkspace({
                     <label className="block text-xs font-bold text-slate-800">
                       Official Answer Key &amp; Solutions Sheet
                     </label>
-                    <a
-                      href={paper.pdf_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[11px] font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
-                    >
-                      Open Shift PDF (Answer Key on Last Page) <ExternalLink className="w-3 h-3" />
-                    </a>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setGradingOpen(false)}
+                        className="text-[11px] font-bold text-slate-600 hover:underline"
+                      >
+                        Back to OMR
+                      </button>
+                      <a
+                        href={answerKeyPdfUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
+                      >
+                        Open Official Answer Key PDF <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
                   </div>
                   <div className="flex gap-2">
                     <textarea
@@ -1198,6 +1249,137 @@ export function PaperOmsWorkspace({
           </div>
         )}
       </div>
+
+      {/* Bottom Separate Link for Hidden Answer Key (niche last mein anskey ek alag link se) */}
+      <div className="bg-white rounded-2xl border border-amber-200/80 bg-amber-50/30 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+            <KeyRound className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-xs font-extrabold text-slate-900">
+              Official Answer Key (Hidden from Question Paper Above)
+            </div>
+            <p className="text-xs text-slate-600 mt-0.5">
+              The last page containing the Answer Key is removed during CBT solving. Open it
+              anytime via its separate link below or just click Final Submit for automatic grading.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => void handleOpenAnswerKeyModal()}
+            className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <KeyRound className="w-3.5 h-3.5" /> View Answer Key Table
+          </button>
+          <a
+            href={answerKeyPdfUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            Open Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </div>
+
+      {/* Answer Key Table Modal */}
+      {answerKeyModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-sm text-slate-900">
+                  Official Answer Key · {paper.title}
+                </div>
+                <div className="text-xs text-slate-500">
+                  Extracted from the last page of the official paper PDF
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={answerKeyPdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1"
+                >
+                  Open Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setAnswerKeyModalOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 overflow-y-auto flex-1">
+              {answerKeyLoading ? (
+                <div className="py-10 text-center text-xs text-slate-500">
+                  Extracting official answer key from PDF...
+                </div>
+              ) : answerKeyModalError ? (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 space-y-2">
+                  <div>{answerKeyModalError}</div>
+                  <a
+                    href={answerKeyPdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-bold underline"
+                  >
+                    Open Answer Key PDF directly <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              ) : extractedKeysModal && Object.keys(extractedKeysModal).length > 0 ? (
+                <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                  {Object.entries(extractedKeysModal)
+                    .sort((a, b) => Number(a[0]) - Number(b[0]))
+                    .map(([qNum, keyVal]) => {
+                      const disp =
+                        keyVal === "1"
+                          ? "A (1)"
+                          : keyVal === "2"
+                          ? "B (2)"
+                          : keyVal === "3"
+                          ? "C (3)"
+                          : keyVal === "4"
+                          ? "D (4)"
+                          : keyVal;
+                      return (
+                        <div
+                          key={qNum}
+                          className="p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs flex items-center justify-between"
+                        >
+                          <span className="font-bold text-slate-500">Q{qNum}</span>
+                          <span className="font-extrabold text-indigo-700">{disp}</span>
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-slate-600 space-y-3">
+                  <div>
+                    This scanned PDF does not contain selectable key text. View the extracted Answer
+                    Key page directly as PDF:
+                  </div>
+                  <a
+                    href={answerKeyPdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"
+                  >
+                    Open Official Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

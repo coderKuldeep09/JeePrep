@@ -14,9 +14,11 @@
     "katex": "^0.16.11",
     "lucide-react": "^0.468.0",
     "next": "^15.1.7",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "unpdf": "^3.1.1",
     "zod": "^3.24.1"
   },
   "devDependencies": {

@@ -325,12 +325,22 @@ export async function POST(req: Request) {
       );
     }
 
-    // Sort each subject pool by times_seen ASC (randomizing within same seen count)
+    // Sort each subject pool by times_seen ASC, preferring questions with full step-by-step solutions first
+    function isKeyOnlyStub(sol: string | null | undefined): boolean {
+      if (!sol) return true;
+      const t = sol.trim();
+      return t.length < 35 || /^\s*Official\s+.*Answer\s+Key:/i.test(t);
+    }
+
     function sortByLeastSeen(pool: RawQuestionRow[]): RawQuestionRow[] {
       const shuffled = shuffleArray(pool);
-      return shuffled.sort(
-        (a, b) => (seenCountMap.get(a.id) ?? 0) - (seenCountMap.get(b.id) ?? 0)
-      );
+      return shuffled.sort((a, b) => {
+        const seenDiff = (seenCountMap.get(a.id) ?? 0) - (seenCountMap.get(b.id) ?? 0);
+        if (seenDiff !== 0) return seenDiff;
+        const aRich = isKeyOnlyStub(a.solution_steps) ? 1 : 0;
+        const bRich = isKeyOnlyStub(b.solution_steps) ? 1 : 0;
+        return aRich - bRich;
+      });
     }
 
     const targetCount = Math.min(cfg.numQuestions, candidateRows.length);

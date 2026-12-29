@@ -103,7 +103,7 @@ export function findSessionInBrowserBackup(sessionId: number): {
       subject: Subject;
       userAnswer: string | null;
       officialKey: string | null;
-      status: "correct" | "wrong" | "skipped";
+      status: "correct" | "wrong" | "attempted" | "skipped";
       marks: number;
     }> | null;
   } | null;
@@ -135,7 +135,7 @@ export function findSessionInBrowserBackup(sessionId: number): {
             subject: Subject;
             userAnswer: string | null;
             officialKey: string | null;
-            status: "correct" | "wrong" | "skipped";
+            status: "correct" | "wrong" | "attempted" | "skipped";
             marks: number;
           }> | null;
         })

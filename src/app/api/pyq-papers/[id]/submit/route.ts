@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
+import { doesUserAnswerMatchKey, parsePaperPdf } from "@/lib/pyq-pdf-service";
+import type { Subject } from "@/types";
 
 const SubjectBreakdownEntrySchema = z.object({
   total: z.number().int().min(0).default(0),
@@ -17,8 +19,9 @@ const OmrSheetEntrySchema = z.object({
   subject: z.enum(["Physics", "Chemistry", "Mathematics"]),
   userAnswer: z.string().nullable().optional(),
   officialKey: z.string().nullable().optional(),
-  status: z.enum(["correct", "wrong", "skipped"]),
+  status: z.enum(["correct", "wrong", "attempted", "skipped"]),
   marks: z.number(),
+  kind: z.enum(["MCQ", "NUMERICAL"]).optional(),
 });
 
 const SubmitPaperOmrSchema = z.object({
@@ -62,8 +65,14 @@ export async function POST(
   }
 
   const db = await getDb();
-  const paper = await db.queryOne<{ id: number; title: string; year: number; pdf_url: string }>(
-    "SELECT id, title, year, pdf_url FROM pyq_papers WHERE id = ?",
+  const paper = await db.queryOne<{
+    id: number;
+    title: string;
+    year: number;
+    pdf_url: string;
+    drive_file_id: string;
+  }>(
+    "SELECT id, title, year, pdf_url, drive_file_id FROM pyq_papers WHERE id = ?",
     [paperId]
   );
   if (!paper) {
@@ -81,17 +90,111 @@ export async function POST(
     }
 
     const d = parsed.data;
-    const attempted = d.correctCount + d.wrongCount;
+
+    // Auto-grade any solved questions using the PDF's Official Answer Key when completing
+    let finalOmrSheet = d.omrSheet ? d.omrSheet.map((row) => ({ ...row })) : null;
+    let finalCorrect = d.correctCount;
+    let finalWrong = d.wrongCount;
+    let finalUnattempted = d.unattemptedCount;
+    let finalScore = d.score;
+    let finalSubjectBreakdown = d.subjectBreakdown;
+
+    if (finalOmrSheet && finalOmrSheet.length > 0) {
+      const needsAutoKeys =
+        d.status === "COMPLETED" &&
+        finalOmrSheet.some(
+          (r) => r.userAnswer && r.userAnswer.trim() !== "" && !r.officialKey && (r.status === "attempted" || r.status === "skipped")
+        );
+
+      let pdfKeys: Record<number, string> = {};
+      if (needsAutoKeys) {
+        try {
+          const parsedPdf = await parsePaperPdf(paper.drive_file_id);
+          pdfKeys = parsedPdf.answerKeys;
+        } catch {
+          pdfKeys = {};
+        }
+      }
+
+      const recomputedBreakdown: Record<
+        Subject,
+        { total: number; attempted: number; correct: number; wrong: number; marks: number }
+      > = {
+        Physics: { total: 0, attempted: 0, correct: 0, wrong: 0, marks: 0 },
+        Chemistry: { total: 0, attempted: 0, correct: 0, wrong: 0, marks: 0 },
+        Mathematics: { total: 0, attempted: 0, correct: 0, wrong: 0, marks: 0 },
+      };
+
+      let cCount = 0;
+      let wCount = 0;
+      let uCount = 0;
+
+      finalOmrSheet = finalOmrSheet.map((row) => {
+        const sb = recomputedBreakdown[row.subject];
+        sb.total++;
+        const ans = row.userAnswer?.trim() ?? "";
+        if (!ans) {
+          uCount++;
+          return { ...row, userAnswer: null, status: "skipped" as const, marks: 0 };
+        }
+
+        const key = row.officialKey?.trim() || pdfKeys[row.qNum] || null;
+        if (key) {
+          const isRight = doesUserAnswerMatchKey(ans, key, row.kind ?? "MCQ");
+          if (isRight) {
+            cCount++;
+            sb.attempted++;
+            sb.correct++;
+            sb.marks += d.positiveMarks;
+            return { ...row, officialKey: key, status: "correct" as const, marks: d.positiveMarks };
+          }
+          wCount++;
+          sb.attempted++;
+          sb.wrong++;
+          sb.marks -= d.negativeMarks;
+          return { ...row, officialKey: key, status: "wrong" as const, marks: -d.negativeMarks };
+        }
+
+        // Fallback if manually graded without a key
+        if (row.status === "correct") {
+          cCount++;
+          sb.attempted++;
+          sb.correct++;
+          sb.marks += d.positiveMarks;
+          return { ...row, marks: d.positiveMarks };
+        }
+        if (row.status === "wrong") {
+          wCount++;
+          sb.attempted++;
+          sb.wrong++;
+          sb.marks -= d.negativeMarks;
+          return { ...row, marks: -d.negativeMarks };
+        }
+
+        // Answered without any key -> keep as "attempted", NEVER mark as "skipped"
+        sb.attempted++;
+        return { ...row, status: "attempted" as const, marks: 0 };
+      });
+
+      finalCorrect = cCount;
+      finalWrong = wCount;
+      finalUnattempted = uCount;
+      finalScore = cCount * d.positiveMarks - wCount * d.negativeMarks;
+      finalSubjectBreakdown = recomputedBreakdown;
+    }
+
+    const attempted = finalCorrect + finalWrong;
     const accuracy =
-      attempted > 0 ? Number(((d.correctCount / attempted) * 100).toFixed(1)) : 0;
+      attempted > 0 ? Number(((finalCorrect / attempted) * 100).toFixed(1)) : 0;
     const now = new Date().toISOString();
 
     const chaptersMetadata = JSON.stringify({
       label: `PYQ ${paper.year}`,
       paperId: paper.id,
       pdfUrl: paper.pdf_url,
-      subjectBreakdown: d.subjectBreakdown ?? null,
-      omrSheet: d.omrSheet ?? null,
+      answerKeyPdfUrl: `/api/pyq-papers/${paper.id}/pdf?part=answer-key`,
+      subjectBreakdown: finalSubjectBreakdown ?? null,
+      omrSheet: finalOmrSheet ?? null,
     });
 
     const title = d.title || `PDF OMR: ${paper.title}`;
@@ -126,11 +229,11 @@ export async function POST(
             timeLimitSec,
             d.timeTakenSec,
             d.status,
-            d.score,
+            finalScore,
             d.maxScore,
-            d.correctCount,
-            d.wrongCount,
-            d.unattemptedCount,
+            finalCorrect,
+            finalWrong,
+            finalUnattempted,
             accuracy,
             completedAt,
             sessionId,
@@ -163,11 +266,11 @@ export async function POST(
           d.positiveMarks,
           d.negativeMarks,
           d.status,
-          d.score,
+          finalScore,
           d.maxScore,
-          d.correctCount,
-          d.wrongCount,
-          d.unattemptedCount,
+          finalCorrect,
+          finalWrong,
+          finalUnattempted,
           accuracy,
           startedAt,
           completedAt,
@@ -180,7 +283,7 @@ export async function POST(
         sessionId,
         status: d.status,
         accuracy,
-        score: d.score,
+        score: finalScore,
         maxScore: d.maxScore,
         backupSession: {
           id: sessionId,
@@ -196,11 +299,11 @@ export async function POST(
           positive_marks: d.positiveMarks,
           negative_marks: d.negativeMarks,
           status: d.status,
-          score: d.score,
+          score: finalScore,
           max_score: d.maxScore,
-          correct_count: d.correctCount,
-          wrong_count: d.wrongCount,
-          unattempted_count: d.unattemptedCount,
+          correct_count: finalCorrect,
+          wrong_count: finalWrong,
+          unattempted_count: finalUnattempted,
           accuracy,
           started_at: startedAt,
           completed_at: completedAt,

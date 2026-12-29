@@ -41,6 +41,10 @@ function mapBackupToTestSession(b: BackupSessionRecord, idx: number): TestSessio
     subjects: JSON.parse(b.subjects_json || "[]"),
     difficulties: JSON.parse(b.difficulties_json || "[]"),
     chapters: Array.isArray(rawChapters) ? (rawChapters as string[]) : [],
+    paperId:
+      rawChapters && typeof rawChapters === "object" && !Array.isArray(rawChapters)
+        ? Number((rawChapters as { paperId?: number }).paperId ?? 0) || null
+        : null,
     question_types: JSON.parse(b.question_types_json || "[]"),
     total_questions: Number(b.total_questions),
     time_limit_sec: Number(b.time_limit_sec),
@@ -674,10 +678,15 @@ export function ReportsClient() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {sessions.map((s) => (
+              {sessions.map((s) => {
+                const rowHref =
+                  s.status === "IN_PROGRESS" && s.paperId
+                    ? `/papers/${s.paperId}?sessionId=${s.id}`
+                    : `/session/${s.id}`;
+                return (
                 <tr
                   key={s.id}
-                  onClick={() => router.push(`/session/${s.id}`)}
+                  onClick={() => router.push(rowHref)}
                   className="hover:bg-indigo-50/40 cursor-pointer transition-colors"
                 >
                   <td className="py-3 pr-3">
@@ -733,7 +742,7 @@ export function ReportsClient() {
                   >
                     <div className="inline-flex items-center gap-2">
                       <Link
-                        href={`/session/${s.id}`}
+                        href={rowHref}
                         className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
@@ -750,7 +759,8 @@ export function ReportsClient() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}

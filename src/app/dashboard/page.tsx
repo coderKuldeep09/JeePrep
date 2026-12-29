@@ -39,8 +39,9 @@ export default async function DashboardPage() {
     status: string;
     time_taken_sec: number;
     started_at: string;
+    chapters_json: string;
   }>(
-    `SELECT id, mode, title, total_questions, score, max_score, accuracy, status, time_taken_sec, started_at
+    `SELECT id, mode, title, total_questions, score, max_score, accuracy, status, time_taken_sec, started_at, chapters_json
      FROM test_sessions
      WHERE user_id = ?
      ORDER BY id DESC
@@ -283,12 +284,27 @@ export default async function DashboardPage() {
                         <div className="text-xs text-slate-500">{s.accuracy}% acc</div>
                       </div>
                     )}
-                    <Link
-                      href={`/session/${s.id}`}
-                      className="px-4 py-2 rounded-xl bg-[#14141F] hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
-                    >
-                      {s.status === "COMPLETED" ? "View Solutions" : "Resume"}
-                    </Link>
+                    {(() => {
+                      let resumeHref = `/session/${s.id}`;
+                      if (s.status === "IN_PROGRESS") {
+                        try {
+                          const meta = JSON.parse(s.chapters_json);
+                          if (meta && typeof meta === "object" && !Array.isArray(meta) && meta.paperId) {
+                            resumeHref = `/papers/${meta.paperId}?sessionId=${s.id}`;
+                          }
+                        } catch {
+                          // fallback
+                        }
+                      }
+                      return (
+                        <Link
+                          href={resumeHref}
+                          className="px-4 py-2 rounded-xl bg-[#14141F] hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+                        >
+                          {s.status === "COMPLETED" ? "View Solutions" : "Resume"}
+                        </Link>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}

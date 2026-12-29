@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -92,10 +93,13 @@ function parseBulkAnswerKeys(rawText: string): Record<number, string> {
 export function PaperOmsWorkspace({
   paper,
   initialOmrView = "SINGLE",
+  initialSessionId = null,
 }: {
   paper: PyqPaper;
   initialOmrView?: "SINGLE" | "SHEET";
+  initialSessionId?: number | null;
 }) {
+  const router = useRouter();
   const storageKey = `jee_pdf_omr_v1_${paper.id}`;
   const defaultPreset = getDefaultPattern(paper.year);
 
@@ -114,6 +118,7 @@ export function PaperOmsWorkspace({
   const [iframeVersion, setIframeVersion] = useState(0);
 
   const [responses, setResponses] = useState<Record<number, QuestionResponseState>>({});
+  const [draftSessionId, setDraftSessionId] = useState<number | null>(initialSessionId);
 
   // Key verification / scoring state
   const [gradingOpen, setGradingOpen] = useState(false);
@@ -122,13 +127,14 @@ export function PaperOmsWorkspace({
   const [bulkKeyText, setBulkKeyText] = useState("");
   const [showAllInGrader, setShowAllInGrader] = useState(false);
   const [savingResult, setSavingResult] = useState(false);
+  const [holdingTest, setHoldingTest] = useState(false);
   const [savedSessionId, setSavedSessionId] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const totalQuestions =
     pattern === "2025_75" ? 75 : pattern === "LEGACY_90" ? 90 : Math.min(150, Math.max(1, customTotal));
 
-  // Hydrate saved OMR progress from localStorage
+  // Hydrate saved OMR progress from localStorage (and server session if resuming via ?sessionId=)
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -142,23 +148,53 @@ export function PaperOmsWorkspace({
           setCustomTotalInput(String(parsed.customTotal));
         }
         if (parsed.officialKeys) setOfficialKeys(parsed.officialKeys);
+        if (!initialSessionId && typeof parsed.draftSessionId === "number") {
+          setDraftSessionId(parsed.draftSessionId);
+        }
       }
     } catch {
       // Ignore storage errors
     }
-  }, [storageKey]);
+
+    if (initialSessionId) {
+      fetch(`/api/sessions/${initialSessionId}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data?.session) return;
+          if (typeof data.session.time_taken_sec === "number") {
+            setElapsedSec(data.session.time_taken_sec);
+          }
+          const sheet = data.omrDetails?.omrSheet;
+          if (Array.isArray(sheet) && sheet.length > 0) {
+            const nextResp: Record<number, QuestionResponseState> = {};
+            const nextKeys: Record<number, string> = {};
+            for (const row of sheet) {
+              if (row.userAnswer) {
+                nextResp[row.qNum] = { answer: row.userAnswer, marked: false, visited: true };
+              }
+              if (row.officialKey) {
+                nextKeys[row.qNum] = row.officialKey;
+              }
+            }
+            if (Object.keys(nextResp).length > 0) setResponses((prev) => ({ ...prev, ...nextResp }));
+            if (Object.keys(nextKeys).length > 0) setOfficialKeys((prev) => ({ ...prev, ...nextKeys }));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [storageKey, initialSessionId]);
 
   // Persist progress
   useEffect(() => {
     try {
       localStorage.setItem(
         storageKey,
-        JSON.stringify({ responses, elapsedSec, pattern, customTotal, officialKeys })
+        JSON.stringify({ responses, elapsedSec, pattern, customTotal, officialKeys, draftSessionId })
       );
     } catch {
       // Ignore quota errors
     }
-  }, [storageKey, responses, elapsedSec, pattern, customTotal, officialKeys]);
+  }, [storageKey, responses, elapsedSec, pattern, customTotal, officialKeys, draftSessionId]);
 
   // Timer tick
   useEffect(() => {
@@ -358,14 +394,18 @@ export function PaperOmsWorkspace({
     }
   }
 
-  async function saveOmrToReports() {
-    setSavingResult(true);
+  async function submitOmrPaper(targetStatus: "IN_PROGRESS" | "COMPLETED") {
+    if (targetStatus === "IN_PROGRESS") setHoldingTest(true);
+    else setSavingResult(true);
     setSaveError(null);
+
     try {
       const res = await fetch(`/api/pyq-papers/${paper.id}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          status: targetStatus,
+          existingSessionId: draftSessionId,
           title: `PDF OMR: ${paper.title}`,
           subjects: ["Physics", "Chemistry", "Mathematics"],
           totalQuestions,
@@ -389,14 +429,40 @@ export function PaperOmsWorkspace({
         if (data.backupSession) {
           upsertSessionInBrowserBackup(data.backupSession);
         }
-        setSavedSessionId(data.sessionId);
-        void syncBackupToBrowser();
+        if (targetStatus === "IN_PROGRESS") {
+          setDraftSessionId(data.sessionId);
+          void syncBackupToBrowser();
+          router.push("/reports");
+        } else {
+          setSavedSessionId(data.sessionId);
+          setDraftSessionId(null);
+          try {
+            localStorage.removeItem(storageKey);
+          } catch {
+            // Ignore
+          }
+          void syncBackupToBrowser();
+          router.push(`/session/${data.sessionId}`);
+        }
       }
     } catch {
       setSaveError("Network error while saving OMR score");
     } finally {
+      setHoldingTest(false);
       setSavingResult(false);
     }
+  }
+
+  function handleTopFinalSubmitClick() {
+    if (gradingOpen) {
+      setGradingOpen(false);
+      return;
+    }
+    if (stats.answered > 0 && gradingStats.ungradedAttempted === 0) {
+      void submitOmrPaper("COMPLETED");
+      return;
+    }
+    setGradingOpen(true);
   }
 
   const remainingSec = Math.max(0, timeLimitMins * 60 - elapsedSec);
@@ -468,11 +534,27 @@ export function PaperOmsWorkspace({
 
           <button
             type="button"
-            onClick={() => setGradingOpen((v) => !v)}
-            className="gradient-btn-brand px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+            disabled={holdingTest || savingResult}
+            onClick={() => void submitOmrPaper("IN_PROGRESS")}
+            className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+            title="Hold test and resume later from Reports"
+          >
+            <Pause className="w-3.5 h-3.5" />
+            {holdingTest ? "Holding..." : "Hold & Exit"}
+          </button>
+
+          <button
+            type="button"
+            disabled={savingResult || holdingTest}
+            onClick={handleTopFinalSubmitClick}
+            className="gradient-btn-brand px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm disabled:opacity-60"
           >
             <Trophy className="w-3.5 h-3.5" />
-            {gradingOpen ? "Back to OMR" : `Finish & Score (${stats.answered}/${totalQuestions})`}
+            {savingResult
+              ? "Submitting..."
+              : gradingOpen
+              ? "Back to OMR"
+              : `Final Submit (${stats.answered}/${totalQuestions})`}
           </button>
         </div>
       </div>
@@ -1103,10 +1185,12 @@ export function PaperOmsWorkspace({
                   <button
                     type="button"
                     disabled={savingResult}
-                    onClick={saveOmrToReports}
-                    className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm disabled:opacity-60"
+                    onClick={() => void submitOmrPaper("COMPLETED")}
+                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm disabled:opacity-60"
                   >
-                    {savingResult ? "Saving to Database..." : "Save OMR Score to Reports & Analytics"}
+                    {savingResult
+                      ? "Submitting & Updating Report..."
+                      : "Final Submit & View Result"}
                   </button>
                 )}
               </div>

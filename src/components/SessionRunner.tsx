@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Clock,
   Bookmark,
@@ -17,6 +18,7 @@ import {
   Award,
   AlertTriangle,
   ExternalLink,
+  Pause,
 } from "lucide-react";
 import { MathText } from "./MathText";
 import {
@@ -61,6 +63,7 @@ function formatClock(totalSeconds: number): string {
 }
 
 export function SessionRunner({ sessionId }: SessionRunnerProps) {
+  const router = useRouter();
   const [session, setSession] = useState<TestSession | null>(null);
   const [attempts, setAttempts] = useState<SessionAttempt[]>([]);
   const [omrDetails, setOmrDetails] = useState<OmrDetails | null>(null);
@@ -153,17 +156,20 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     });
   }
 
-  async function fetchOmrSolvedBank(subject: Subject, searchText: string) {
+  async function fetchOmrSolvedMatch(subject: Subject, searchText: string) {
+    if (!searchText.trim()) {
+      setOmrSolMatches([]);
+      return;
+    }
     setOmrSolLoading(true);
     try {
       const yearMatch = omrDetails?.label?.match(/(\d{4})/);
-      const params = new URLSearchParams({ subject });
+      const params = new URLSearchParams({ subject, search: searchText.trim() });
       if (yearMatch) params.set("year", yearMatch[1]);
-      if (searchText.trim()) params.set("search", searchText.trim());
       const res = await fetch(`/api/questions?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        setOmrSolMatches((data.questions ?? []).slice(0, 8));
+        setOmrSolMatches((data.questions ?? []).slice(0, 1));
       }
     } catch {
       setOmrSolMatches([]);
@@ -172,15 +178,20 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     }
   }
 
-  function handleToggleOmrSol(qNum: number, subject: Subject) {
+  function handleToggleOmrSol(qNum: number) {
     if (openOmrSolQNum === qNum) {
       setOpenOmrSolQNum(null);
       return;
     }
     setOpenOmrSolQNum(qNum);
     setOmrSolSearch("");
-    setOmrPdfInline(false);
-    void fetchOmrSolvedBank(subject, "");
+    setOmrSolMatches([]);
+    setOmrPdfInline(Boolean(omrDetails?.pdfUrl));
+  }
+
+  async function handleHoldSession() {
+    await syncBackupToBrowser();
+    router.push("/reports");
   }
 
   const handleSubmitSession = useCallback(async () => {
@@ -642,7 +653,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                               <td className="py-2.5 pl-3 text-right">
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleOmrSol(row.qNum, row.subject)}
+                                  onClick={() => handleToggleOmrSol(row.qNum)}
                                   className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition-colors ${
                                     isSolOpen
                                       ? "bg-slate-900 text-white"
@@ -701,70 +712,60 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                     />
                                   )}
 
-                                  {/* Matching Solved PYQ Bank Solutions */}
+                                  {/* Exact Single Question Lookup by Keyword */}
                                   <div className="bg-white rounded-xl border border-indigo-100 p-3 space-y-2.5">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <span className="font-bold text-indigo-900 text-xs">
-                                        Solved {omrDetails?.label || ""} {row.subject} Questions in
-                                        12,252+ Bank
+                                        Find Step-by-Step Solution for Q{row.qNum} ({row.subject})
                                       </span>
                                       <div className="flex items-center gap-1.5">
                                         <input
                                           type="text"
                                           value={omrSolSearch}
                                           onChange={(e) => setOmrSolSearch(e.target.value)}
-                                          placeholder={`Search ${row.subject} keyword from Q${row.qNum}...`}
+                                          placeholder={`Type 2-3 words from Q${row.qNum}...`}
                                           className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-56"
                                         />
                                         <button
                                           type="button"
                                           onClick={() =>
-                                            void fetchOmrSolvedBank(row.subject, omrSolSearch)
+                                            void fetchOmrSolvedMatch(row.subject, omrSolSearch)
                                           }
                                           className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold text-xs"
                                         >
-                                          Find Solution
+                                          Find Exact Q{row.qNum}
                                         </button>
                                       </div>
                                     </div>
 
                                     {omrSolLoading ? (
-                                      <div className="text-xs text-slate-500 py-2">
-                                        Searching solved questions...
+                                      <div className="text-xs text-slate-500 py-1">
+                                        Searching exact question...
                                       </div>
-                                    ) : omrSolMatches.length === 0 ? (
-                                      <div className="text-xs text-slate-500 py-2">
-                                        No exact text match found for that filter. Try clearing the
-                                        keyword or open the Shift Paper PDF above.
-                                      </div>
-                                    ) : (
-                                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                                        {omrSolMatches.map((mq) => {
-                                          const ansLabel =
-                                            mq.type === "MCQ" && mq.options
-                                              ? `(${String.fromCharCode(
-                                                  65 + Number(mq.correct_answer)
-                                                )}) ${mq.options[Number(mq.correct_answer)] ?? ""}`
-                                              : mq.correct_answer;
-                                          return (
-                                            <div
-                                              key={mq.id}
-                                              className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5"
-                                            >
-                                              <div className="text-xs font-semibold text-slate-900">
-                                                <MathText text={mq.question_text} />
-                                              </div>
-                                              <div className="text-[11px] font-bold text-emerald-700">
-                                                Answer: <MathText text={ansLabel} />
-                                              </div>
-                                              <div className="text-xs text-slate-700 leading-relaxed">
-                                                <MathText text={mq.solution_steps} />
-                                              </div>
+                                    ) : omrSolMatches.length === 1 ? (
+                                      (() => {
+                                        const mq = omrSolMatches[0];
+                                        const ansLabel =
+                                          mq.type === "MCQ" && mq.options
+                                            ? `(${String.fromCharCode(
+                                                65 + Number(mq.correct_answer)
+                                              )}) ${mq.options[Number(mq.correct_answer)] ?? ""}`
+                                            : mq.correct_answer;
+                                        return (
+                                          <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/40 space-y-1.5">
+                                            <div className="text-xs font-semibold text-slate-900">
+                                              <MathText text={mq.question_text} />
                                             </div>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
+                                            <div className="text-[11px] font-bold text-emerald-700">
+                                              Correct Answer: <MathText text={ansLabel} />
+                                            </div>
+                                            <div className="text-xs text-slate-700 leading-relaxed">
+                                              <MathText text={mq.solution_steps} />
+                                            </div>
+                                          </div>
+                                        );
+                                      })()
+                                    ) : null}
                                   </div>
                                 </td>
                               </tr>
@@ -956,6 +957,24 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   }
 
   // ==================== IN_PROGRESS VIEW (PRACTICE OR MOCK CBT) ====================
+  if (attempts.length === 0 && omrDetails?.paperId) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4 max-w-lg mx-auto">
+        <h2 className="font-bold text-lg text-slate-900">{session.title}</h2>
+        <p className="text-sm text-slate-600">
+          This PYQ paper is on hold (`In Progress`). Resume in the live split-screen CBT OMR
+          workspace right where you left off.
+        </p>
+        <Link
+          href={`/papers/${omrDetails.paperId}?sessionId=${session.id}`}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold"
+        >
+          Resume CBT Paper &rarr;
+        </Link>
+      </div>
+    );
+  }
+
   const currentAttempt = attempts[currentIndex];
   const currentQ = currentAttempt?.question;
   if (!currentAttempt || !currentQ) return null;
@@ -1015,6 +1034,16 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               <span>Elapsed: {formatClock(elapsedSec)}</span>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => void handleHoldSession()}
+            className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+            title="Hold test and resume later from Reports"
+          >
+            <Pause className="w-4 h-4" />
+            Hold &amp; Exit
+          </button>
 
           <button
             type="button"

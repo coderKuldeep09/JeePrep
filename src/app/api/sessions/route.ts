@@ -92,30 +92,38 @@ export async function GET(req: Request) {
     params
   );
 
-  const sessions = rows.map((r) => ({
-    id: r.id,
-    user_id: r.user_id,
-    mode: r.mode,
-    title: r.title,
-    subjects: JSON.parse(String(r.subjects_json)),
-    difficulties: JSON.parse(String(r.difficulties_json)),
-    chapters: JSON.parse(String(r.chapters_json)),
-    question_types: JSON.parse(String(r.question_types_json)),
-    total_questions: r.total_questions,
-    time_limit_sec: r.time_limit_sec,
-    time_taken_sec: r.time_taken_sec,
-    positive_marks: r.positive_marks,
-    negative_marks: r.negative_marks,
-    status: r.status,
-    score: r.score,
-    max_score: r.max_score,
-    correct_count: r.correct_count,
-    wrong_count: r.wrong_count,
-    unattempted_count: r.unattempted_count,
-    accuracy: r.accuracy,
-    started_at: r.started_at,
-    completed_at: r.completed_at,
-  }));
+  const sessions = rows.map((r) => {
+    const parsedChapters = JSON.parse(String(r.chapters_json));
+    const paperId =
+      parsedChapters && typeof parsedChapters === "object" && !Array.isArray(parsedChapters)
+        ? Number(parsedChapters.paperId ?? 0) || null
+        : null;
+    return {
+      id: r.id,
+      user_id: r.user_id,
+      mode: r.mode,
+      title: r.title,
+      subjects: JSON.parse(String(r.subjects_json)),
+      difficulties: JSON.parse(String(r.difficulties_json)),
+      chapters: Array.isArray(parsedChapters) ? parsedChapters : [],
+      paperId,
+      question_types: JSON.parse(String(r.question_types_json)),
+      total_questions: r.total_questions,
+      time_limit_sec: r.time_limit_sec,
+      time_taken_sec: r.time_taken_sec,
+      positive_marks: r.positive_marks,
+      negative_marks: r.negative_marks,
+      status: r.status,
+      score: r.score,
+      max_score: r.max_score,
+      correct_count: r.correct_count,
+      wrong_count: r.wrong_count,
+      unattempted_count: r.unattempted_count,
+      accuracy: r.accuracy,
+      started_at: r.started_at,
+      completed_at: r.completed_at,
+    };
+  });
 
   return NextResponse.json({ sessions });
 }

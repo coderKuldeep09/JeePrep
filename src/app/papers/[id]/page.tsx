@@ -13,7 +13,7 @@ export default async function PaperWorkspacePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; sessionId?: string }>;
 }) {
   await ensureSeeded();
   const user = await getCurrentUser();
@@ -29,10 +29,18 @@ export default async function PaperWorkspacePage({
   if (!paper) notFound();
 
   const initialOmrView = query.view === "sheet" ? "SHEET" : "SINGLE";
+  const initialSessionId =
+    query.sessionId && Number.isInteger(Number(query.sessionId)) && Number(query.sessionId) > 0
+      ? Number(query.sessionId)
+      : null;
 
   return (
     <AppShell user={user}>
-      <PaperOmsWorkspace paper={paper} initialOmrView={initialOmrView} />
+      <PaperOmsWorkspace
+        paper={paper}
+        initialOmrView={initialOmrView}
+        initialSessionId={initialSessionId}
+      />
     </AppShell>
   );
 }

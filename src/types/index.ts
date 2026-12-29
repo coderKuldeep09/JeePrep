@@ -49,6 +49,7 @@ export interface TestSession {
   subjects: Subject[];
   difficulties: Difficulty[];
   chapters: string[];
+  paperId?: number | null;
   question_types: QuestionType[];
   total_questions: number;
   time_limit_sec: number;

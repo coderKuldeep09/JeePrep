@@ -22,6 +22,8 @@ const OmrSheetEntrySchema = z.object({
 });
 
 const SubmitPaperOmrSchema = z.object({
+  status: z.enum(["IN_PROGRESS", "COMPLETED"]).default("COMPLETED"),
+  existingSessionId: z.number().int().positive().nullable().optional(),
   title: z.string().trim().min(2).max(160).optional(),
   subjects: z
     .array(z.enum(["Physics", "Chemistry", "Mathematics"]))
@@ -97,40 +99,86 @@ export async function POST(
     const difficultiesJson = JSON.stringify(["Easy", "Medium", "Hard"]);
     const questionTypesJson = JSON.stringify(["MCQ", "NUMERICAL"]);
     const timeLimitSec = Math.round(d.timeLimitMinutes * 60);
+    const completedAt = d.status === "COMPLETED" ? now : null;
 
-    const sessionId = await db.insertAndGetId(
-      `INSERT INTO test_sessions (
-        user_id, mode, title, subjects_json, difficulties_json, chapters_json,
-        question_types_json, total_questions, time_limit_sec, time_taken_sec,
-        positive_marks, negative_marks, status, score, max_score,
-        correct_count, wrong_count, unattempted_count, accuracy, started_at, completed_at
-      ) VALUES (?, 'MOCK', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        user.id,
-        title,
-        subjectsJson,
-        difficultiesJson,
-        chaptersMetadata,
-        questionTypesJson,
-        d.totalQuestions,
-        timeLimitSec,
-        d.timeTakenSec,
-        d.positiveMarks,
-        d.negativeMarks,
-        d.score,
-        d.maxScore,
-        d.correctCount,
-        d.wrongCount,
-        d.unattemptedCount,
-        accuracy,
-        now,
-        now,
-      ]
-    );
+    let sessionId = d.existingSessionId ?? 0;
+    let startedAt = now;
+
+    if (sessionId > 0) {
+      const existing = await db.queryOne<{ id: number; started_at: string }>(
+        "SELECT id, started_at FROM test_sessions WHERE id = ? AND user_id = ?",
+        [sessionId, user.id]
+      );
+      if (existing) {
+        startedAt = existing.started_at;
+        await db.execute(
+          `UPDATE test_sessions
+           SET title = ?, subjects_json = ?, chapters_json = ?, total_questions = ?,
+               time_limit_sec = ?, time_taken_sec = ?, status = ?, score = ?, max_score = ?,
+               correct_count = ?, wrong_count = ?, unattempted_count = ?, accuracy = ?,
+               completed_at = ?
+           WHERE id = ? AND user_id = ?`,
+          [
+            title,
+            subjectsJson,
+            chaptersMetadata,
+            d.totalQuestions,
+            timeLimitSec,
+            d.timeTakenSec,
+            d.status,
+            d.score,
+            d.maxScore,
+            d.correctCount,
+            d.wrongCount,
+            d.unattemptedCount,
+            accuracy,
+            completedAt,
+            sessionId,
+            user.id,
+          ]
+        );
+      } else {
+        sessionId = 0;
+      }
+    }
+
+    if (sessionId <= 0) {
+      sessionId = await db.insertAndGetId(
+        `INSERT INTO test_sessions (
+          user_id, mode, title, subjects_json, difficulties_json, chapters_json,
+          question_types_json, total_questions, time_limit_sec, time_taken_sec,
+          positive_marks, negative_marks, status, score, max_score,
+          correct_count, wrong_count, unattempted_count, accuracy, started_at, completed_at
+        ) VALUES (?, 'MOCK', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          user.id,
+          title,
+          subjectsJson,
+          difficultiesJson,
+          chaptersMetadata,
+          questionTypesJson,
+          d.totalQuestions,
+          timeLimitSec,
+          d.timeTakenSec,
+          d.positiveMarks,
+          d.negativeMarks,
+          d.status,
+          d.score,
+          d.maxScore,
+          d.correctCount,
+          d.wrongCount,
+          d.unattemptedCount,
+          accuracy,
+          startedAt,
+          completedAt,
+        ]
+      );
+    }
 
     return NextResponse.json(
       {
         sessionId,
+        status: d.status,
         accuracy,
         score: d.score,
         maxScore: d.maxScore,
@@ -147,15 +195,15 @@ export async function POST(
           time_taken_sec: d.timeTakenSec,
           positive_marks: d.positiveMarks,
           negative_marks: d.negativeMarks,
-          status: "COMPLETED",
+          status: d.status,
           score: d.score,
           max_score: d.maxScore,
           correct_count: d.correctCount,
           wrong_count: d.wrongCount,
           unattempted_count: d.unattemptedCount,
           accuracy,
-          started_at: now,
-          completed_at: now,
+          started_at: startedAt,
+          completed_at: completedAt,
           attempts: [],
         },
       },

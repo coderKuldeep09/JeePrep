@@ -57,7 +57,33 @@ function isPdfBuffer(buf: Uint8Array): boolean {
   );
 }
 
-export async function getPaperPdfBytes(driveFileId: string): Promise<Uint8Array> {
+export interface PaperLocationMeta {
+  year: number;
+  session_or_mode?: string;
+  title: string;
+}
+
+function sanitizeVaultName(name: string): string {
+  return String(name || "document")
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 110);
+}
+
+function buildVaultRelativeParts(meta: PaperLocationMeta): string[] {
+  return [
+    "02-PYQ-Papers-2002-2025",
+    String(meta.year),
+    sanitizeVaultName(meta.session_or_mode || "General"),
+    `${sanitizeVaultName(meta.title)}.pdf`,
+  ];
+}
+
+export async function getPaperPdfBytes(
+  driveFileId: string,
+  paperMeta?: PaperLocationMeta
+): Promise<Uint8Array> {
   const mem = getBytesCache();
   const cached = mem.get(driveFileId);
   if (cached) return cached;
@@ -75,35 +101,67 @@ export async function getPaperPdfBytes(driveFileId: string): Promise<Uint8Array>
     }
   }
 
-  const downloadUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileId)}`;
-  const res = await fetch(downloadUrl, {
-    redirect: "follow",
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!res.ok) {
-    throw new Error(`Google Drive download failed (${res.status})`);
-  }
+  let buf: Uint8Array | null = null;
 
-  let buf = new Uint8Array(await res.arrayBuffer());
-  if (!isPdfBuffer(buf)) {
-    // Handle Google Drive large-file confirmation HTML page if encountered
-    const html = Buffer.from(buf).toString("utf8");
-    const confirmMatch = html.match(/confirm=([0-9A-Za-z_]+)&?/);
-    const uuidMatch = html.match(/name="uuid"\s+value="([^"]+)"/);
-    if (confirmMatch || uuidMatch) {
-      const retryUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(
-        driveFileId
-      )}&export=download&confirm=${confirmMatch ? confirmMatch[1] : "t"}${
-        uuidMatch ? `&uuid=${encodeURIComponent(uuidMatch[1])}` : ""
-      }`;
-      const res2 = await fetch(retryUrl, {
-        redirect: "follow",
-        signal: AbortSignal.timeout(25000),
-      });
-      if (res2.ok) {
-        buf = new Uint8Array(await res2.arrayBuffer());
+  if (paperMeta) {
+    const relParts = buildVaultRelativeParts(paperMeta);
+    // Fetch directly from user's own GitHub repositories (pyq-pdfs branch in main repo, then pyq-vault backup)
+    const encodedRel = relParts.map((seg) => encodeURIComponent(seg)).join("/");
+    const githubUrls = [
+      `https://raw.githubusercontent.com/coderKuldeep09/jee-mains-prep-pro/pyq-pdfs/${encodedRel}`,
+      `https://raw.githubusercontent.com/coderKuldeep09/jee-mains-pyq-vault/main/${encodedRel}`,
+    ];
+    for (const ghUrl of githubUrls) {
+      try {
+        const ghRes = await fetch(ghUrl, {
+          redirect: "follow",
+          signal: AbortSignal.timeout(25000),
+        });
+        if (ghRes.ok) {
+          const candidate = new Uint8Array(await ghRes.arrayBuffer());
+          if (isPdfBuffer(candidate)) {
+            buf = candidate;
+            break;
+          }
+        }
+      } catch {
+        // Try next source
       }
     }
+  }
+
+  // 3. Fallback to Google Drive if GitHub/local sources didn't yield a PDF
+  if (!buf) {
+    const downloadUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileId)}`;
+    const res = await fetch(downloadUrl, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(25000),
+    });
+    if (!res.ok) {
+      throw new Error(`PDF download failed (${res.status})`);
+    }
+
+    let driveBuf = new Uint8Array(await res.arrayBuffer());
+    if (!isPdfBuffer(driveBuf)) {
+      const html = Buffer.from(driveBuf).toString("utf8");
+      const confirmMatch = html.match(/confirm=([0-9A-Za-z_]+)&?/);
+      const uuidMatch = html.match(/name="uuid"\s+value="([^"]+)"/);
+      if (confirmMatch || uuidMatch) {
+        const retryUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(
+          driveFileId
+        )}&export=download&confirm=${confirmMatch ? confirmMatch[1] : "t"}${
+          uuidMatch ? `&uuid=${encodeURIComponent(uuidMatch[1])}` : ""
+        }`;
+        const res2 = await fetch(retryUrl, {
+          redirect: "follow",
+          signal: AbortSignal.timeout(25000),
+        });
+        if (res2.ok) {
+          driveBuf = new Uint8Array(await res2.arrayBuffer());
+        }
+      }
+    }
+    buf = driveBuf;
   }
 
   if (!isPdfBuffer(buf)) {
@@ -142,12 +200,15 @@ export function parseAnswerKeysFromText(rawText: string): Record<number, string>
   return keys;
 }
 
-export async function parsePaperPdf(driveFileId: string): Promise<ParsedPaperPdf> {
+export async function parsePaperPdf(
+  driveFileId: string,
+  paperMeta?: PaperLocationMeta
+): Promise<ParsedPaperPdf> {
   const cache = getParsedCache();
   const cached = cache.get(driveFileId);
   if (cached) return cached;
 
-  const bytes = await getPaperPdfBytes(driveFileId);
+  const bytes = await getPaperPdfBytes(driveFileId, paperMeta);
   const { totalPages, text } = await extractText(new Uint8Array(bytes), { mergePages: false });
   const pages = Array.isArray(text) ? text : [String(text ?? "")];
 
@@ -219,11 +280,12 @@ export async function parsePaperPdf(driveFileId: string): Promise<ParsedPaperPdf
 
 export async function splitPaperPdf(
   driveFileId: string,
-  part: "questions" | "answer-key" | "full"
+  part: "questions" | "answer-key" | "full",
+  paperMeta?: PaperLocationMeta
 ): Promise<{ pdfBytes: Uint8Array; parsed: ParsedPaperPdf }> {
   const [bytes, parsed] = await Promise.all([
-    getPaperPdfBytes(driveFileId),
-    parsePaperPdf(driveFileId),
+    getPaperPdfBytes(driveFileId, paperMeta),
+    parsePaperPdf(driveFileId, paperMeta),
   ]);
 
   if (part === "full") {
@@ -358,7 +420,7 @@ export async function findPaperQuestionSolution(
   matchedQuestion: Question | null;
   hasRichSolution: boolean;
 }> {
-  const parsed = await parsePaperPdf(paper.drive_file_id);
+  const parsed = await parsePaperPdf(paper.drive_file_id, paper);
   const extracted = parsed.questionsByNum[qNum];
   const pdfQuestionText = extracted?.text ?? "";
   const pageNum = extracted?.pageNum ?? 1;

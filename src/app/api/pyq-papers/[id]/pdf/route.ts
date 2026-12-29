@@ -17,9 +17,14 @@ export async function GET(
   const db = await getDb();
   const paper = await db.queryOne<{
     id: number;
+    year: number;
+    session_or_mode: string;
     title: string;
     drive_file_id: string;
-  }>("SELECT id, title, drive_file_id FROM pyq_papers WHERE id = ?", [paperId]);
+  }>(
+    "SELECT id, year, session_or_mode, title, drive_file_id FROM pyq_papers WHERE id = ?",
+    [paperId]
+  );
 
   if (!paper) {
     return NextResponse.json({ error: "PYQ paper not found" }, { status: 404 });
@@ -31,7 +36,7 @@ export async function GET(
     rawPart === "answer-key" || rawPart === "full" ? rawPart : "questions";
 
   try {
-    const { pdfBytes } = await splitPaperPdf(paper.drive_file_id, part);
+    const { pdfBytes } = await splitPaperPdf(paper.drive_file_id, part, paper);
     const safeName = paper.drive_file_id.replace(/[^a-zA-Z0-9_-]/g, "");
     return new Response(Buffer.from(pdfBytes), {
       status: 200,

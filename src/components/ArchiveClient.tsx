@@ -436,11 +436,11 @@ export function ArchiveClient() {
                     Ans Key
                   </a>
                   <a
-                    href={p.pdf_url}
+                    href={`/api/pyq-papers/${p.id}/pdf?part=full`}
                     target="_blank"
                     rel="noreferrer"
                     className="py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
-                    title="Open Full Google Drive PDF"
+                    title="Open Full Paper PDF (From Your GitHub Archive)"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -728,12 +728,12 @@ export function ArchiveClient() {
                   <KeyRound className="w-3.5 h-3.5" /> Answer Key PDF
                 </a>
                 <a
-                  href={previewPaper.pdf_url}
+                  href={`/api/pyq-papers/${previewPaper.id}/pdf?part=full`}
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
-                  Full Drive PDF <ExternalLink className="w-3.5 h-3.5" />
+                  Full Paper PDF <ExternalLink className="w-3.5 h-3.5" />
                 </a>
                 <button
                   type="button"
@@ -745,7 +745,7 @@ export function ArchiveClient() {
               </div>
             </div>
             <iframe
-              src={`https://drive.google.com/file/d/${previewPaper.drive_file_id}/preview`}
+              src={`/api/pyq-papers/${previewPaper.id}/pdf?part=questions#toolbar=1&view=FitH`}
               className="flex-1 w-full border-0"
               title={previewPaper.title}
             />

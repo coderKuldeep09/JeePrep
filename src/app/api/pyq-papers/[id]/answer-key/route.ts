@@ -19,10 +19,11 @@ export async function GET(
     id: number;
     title: string;
     year: number;
+    session_or_mode: string;
     pdf_url: string;
     drive_file_id: string;
   }>(
-    "SELECT id, title, year, pdf_url, drive_file_id FROM pyq_papers WHERE id = ?",
+    "SELECT id, title, year, session_or_mode, pdf_url, drive_file_id FROM pyq_papers WHERE id = ?",
     [paperId]
   );
 
@@ -31,7 +32,7 @@ export async function GET(
   }
 
   try {
-    const parsed = await parsePaperPdf(paper.drive_file_id);
+    const parsed = await parsePaperPdf(paper.drive_file_id, paper);
     return NextResponse.json({
       paperId: paper.id,
       title: paper.title,

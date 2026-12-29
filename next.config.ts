@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./src/db/pyq-corpus.json.gz"],
   },
+  outputFileTracingExcludes: {
+    "/**": ["./JEE-Mains-Complete-Vault/**", "./data/**", "./data-archive/**"],
+  },
   webpack: (config, { isServer }) => {
     if (isServer) {
       config.externals = config.externals || [];

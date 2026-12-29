@@ -69,10 +69,11 @@ export async function POST(
     id: number;
     title: string;
     year: number;
+    session_or_mode: string;
     pdf_url: string;
     drive_file_id: string;
   }>(
-    "SELECT id, title, year, pdf_url, drive_file_id FROM pyq_papers WHERE id = ?",
+    "SELECT id, title, year, session_or_mode, pdf_url, drive_file_id FROM pyq_papers WHERE id = ?",
     [paperId]
   );
   if (!paper) {
@@ -109,7 +110,7 @@ export async function POST(
       let pdfKeys: Record<number, string> = {};
       if (needsAutoKeys) {
         try {
-          const parsedPdf = await parsePaperPdf(paper.drive_file_id);
+          const parsedPdf = await parsePaperPdf(paper.drive_file_id, paper);
           pdfKeys = parsedPdf.answerKeys;
         } catch {
           pdfKeys = {};

@@ -44,10 +44,17 @@ export async function GET(req: Request) {
     papers,
     years: yearsRows.map((y) => ({ year: y.year, count: Number(y.count) })),
     totalCount: papers.length,
-    gistUrl: "https://gist.github.com/Alimammiya/d4279f7660aa6eca1fc873d81a4fdeaf",
+    repoPdfBranchUrl:
+      "https://github.com/coderKuldeep09/jee-mains-prep-pro/tree/pyq-pdfs/02-PYQ-Papers-2002-2025",
+    gistUrl:
+      "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/jee-main-pyq-papers-2002-2025.md",
     notes: {
-      physics: "https://gist.github.com/Alimammiya/e43d183e0b819f730355a5088845f42b",
-      chemistry: "https://gist.github.com/Alimammiya/a14a02ac6953761ae8018fa8df9704e6",
+      physics:
+        "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/free-jee-main-physics-notes.md",
+      chemistry:
+        "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/free-jee-main-chemistry-notes.md",
+      maths:
+        "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/free-jee-main-maths-notes.md",
     },
   });
 }

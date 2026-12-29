@@ -22,8 +22,42 @@ import {
   readBrowserBackup,
   restoreBackupToServer,
   syncBackupToBrowser,
+  type BackupSessionRecord,
   type PersonalBackupPayload,
 } from "@/lib/local-backup";
+
+function mapBackupToTestSession(b: BackupSessionRecord, idx: number): TestSession {
+  let rawChapters: unknown = [];
+  try {
+    rawChapters = JSON.parse(b.chapters_json || "[]");
+  } catch {
+    rawChapters = [];
+  }
+  return {
+    id: Number(b.id ?? idx + 1),
+    user_id: 0,
+    mode: b.mode,
+    title: b.title,
+    subjects: JSON.parse(b.subjects_json || "[]"),
+    difficulties: JSON.parse(b.difficulties_json || "[]"),
+    chapters: Array.isArray(rawChapters) ? (rawChapters as string[]) : [],
+    question_types: JSON.parse(b.question_types_json || "[]"),
+    total_questions: Number(b.total_questions),
+    time_limit_sec: Number(b.time_limit_sec),
+    time_taken_sec: Number(b.time_taken_sec),
+    positive_marks: Number(b.positive_marks),
+    negative_marks: Number(b.negative_marks),
+    status: b.status,
+    score: Number(b.score),
+    max_score: Number(b.max_score),
+    correct_count: Number(b.correct_count),
+    wrong_count: Number(b.wrong_count),
+    unattempted_count: Number(b.unattempted_count),
+    accuracy: Number(b.accuracy),
+    started_at: b.started_at,
+    completed_at: b.completed_at ?? null,
+  };
+}
 
 interface AnalyticsData {
   overview: {
@@ -123,10 +157,10 @@ export function ReportsClient() {
       let fetchedSessions: TestSession[] = sData.sessions ?? [];
 
       // If ephemeral server DB started fresh but this browser has saved tests, restore them automatically
-      if (isUnfiltered && fetchedSessions.length === 0 && !autoRestoredRef.current) {
-        autoRestoredRef.current = true;
+      if (fetchedSessions.length === 0 && !autoRestoredRef.current) {
         const cached = readBrowserBackup();
         if (cached && cached.sessions.length > 0) {
+          autoRestoredRef.current = true;
           const restored = await restoreBackupToServer(cached);
           if (restored && restored.restoredSessions > 0) {
             const [aRes2, sRes2] = await Promise.all([
@@ -136,11 +170,11 @@ export function ReportsClient() {
             setAnalytics(await aRes2.json());
             const sData2 = await sRes2.json();
             fetchedSessions = sData2.sessions ?? [];
-            setSessions(fetchedSessions);
             setBackupNotice(
               `Restored ${restored.restoredSessions} saved test record(s) from your browser backup.`
             );
-            return;
+          } else if (isUnfiltered) {
+            fetchedSessions = cached.sessions.map(mapBackupToTestSession);
           }
         }
       }

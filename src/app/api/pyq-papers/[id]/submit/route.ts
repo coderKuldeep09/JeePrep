@@ -92,6 +92,12 @@ export async function POST(
       omrSheet: d.omrSheet ?? null,
     });
 
+    const title = d.title || `PDF OMR: ${paper.title}`;
+    const subjectsJson = JSON.stringify(d.subjects);
+    const difficultiesJson = JSON.stringify(["Easy", "Medium", "Hard"]);
+    const questionTypesJson = JSON.stringify(["MCQ", "NUMERICAL"]);
+    const timeLimitSec = Math.round(d.timeLimitMinutes * 60);
+
     const sessionId = await db.insertAndGetId(
       `INSERT INTO test_sessions (
         user_id, mode, title, subjects_json, difficulties_json, chapters_json,
@@ -101,13 +107,13 @@ export async function POST(
       ) VALUES (?, 'MOCK', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         user.id,
-        d.title || `PDF OMR: ${paper.title}`,
-        JSON.stringify(d.subjects),
-        JSON.stringify(["Easy", "Medium", "Hard"]),
+        title,
+        subjectsJson,
+        difficultiesJson,
         chaptersMetadata,
-        JSON.stringify(["MCQ", "NUMERICAL"]),
+        questionTypesJson,
         d.totalQuestions,
-        Math.round(d.timeLimitMinutes * 60),
+        timeLimitSec,
         d.timeTakenSec,
         d.positiveMarks,
         d.negativeMarks,
@@ -128,6 +134,30 @@ export async function POST(
         accuracy,
         score: d.score,
         maxScore: d.maxScore,
+        backupSession: {
+          id: sessionId,
+          mode: "MOCK",
+          title,
+          subjects_json: subjectsJson,
+          difficulties_json: difficultiesJson,
+          chapters_json: chaptersMetadata,
+          question_types_json: questionTypesJson,
+          total_questions: d.totalQuestions,
+          time_limit_sec: timeLimitSec,
+          time_taken_sec: d.timeTakenSec,
+          positive_marks: d.positiveMarks,
+          negative_marks: d.negativeMarks,
+          status: "COMPLETED",
+          score: d.score,
+          max_score: d.maxScore,
+          correct_count: d.correctCount,
+          wrong_count: d.wrongCount,
+          unattempted_count: d.unattemptedCount,
+          accuracy,
+          started_at: now,
+          completed_at: now,
+          attempts: [],
+        },
       },
       { status: 201 }
     );

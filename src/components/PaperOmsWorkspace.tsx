@@ -17,7 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { PyqPaper, Subject } from "@/types";
-import { syncBackupToBrowser } from "@/lib/local-backup";
+import { syncBackupToBrowser, upsertSessionInBrowserBackup } from "@/lib/local-backup";
 
 type PatternPreset = "2025_75" | "LEGACY_90" | "CUSTOM";
 type QKind = "MCQ" | "NUMERICAL";
@@ -386,6 +386,9 @@ export function PaperOmsWorkspace({
       if (!res.ok) {
         setSaveError(data.error || "Failed to save OMR attempt");
       } else {
+        if (data.backupSession) {
+          upsertSessionInBrowserBackup(data.backupSession);
+        }
         setSavedSessionId(data.sessionId);
         void syncBackupToBrowser();
       }

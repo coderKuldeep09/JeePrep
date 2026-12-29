@@ -3,44 +3,50 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
+import { mapQuestionRow, type RawQuestionRow } from "@/lib/evaluator";
 import { normalizeQuestionText } from "@/lib/question-dedupe";
 
-const BackupAttemptSchema = z.object({
-  question_id: z.number().int().optional(),
-  question_text: z.string().optional(),
-  question_order: z.number().int().min(1),
-  user_answer: z.string().nullable().optional(),
-  is_correct: z.number().int().nullable().optional(),
-  is_marked_review: z.number().int().default(0),
-  is_visited: z.number().int().default(0),
-  marks_awarded: z.number().default(0),
-  time_spent_sec: z.number().int().default(0),
-  updated_at: z.string().optional(),
-});
+const BackupAttemptSchema = z
+  .object({
+    question_id: z.number().int().optional(),
+    question_text: z.string().optional(),
+    question_order: z.number().int().min(1),
+    user_answer: z.string().nullable().optional(),
+    is_correct: z.number().int().nullable().optional(),
+    is_marked_review: z.number().int().default(0),
+    is_visited: z.number().int().default(0),
+    marks_awarded: z.number().default(0),
+    time_spent_sec: z.number().int().default(0),
+    updated_at: z.string().optional(),
+  })
+  .passthrough();
 
-const BackupSessionSchema = z.object({
-  mode: z.enum(["PRACTICE", "MOCK"]),
-  title: z.string().min(1).max(200),
-  subjects_json: z.string(),
-  difficulties_json: z.string(),
-  chapters_json: z.string(),
-  question_types_json: z.string(),
-  total_questions: z.number().int().min(1),
-  time_limit_sec: z.number().int().min(0),
-  time_taken_sec: z.number().int().min(0),
-  positive_marks: z.number(),
-  negative_marks: z.number(),
-  status: z.enum(["IN_PROGRESS", "COMPLETED"]),
-  score: z.number(),
-  max_score: z.number(),
-  correct_count: z.number().int().min(0),
-  wrong_count: z.number().int().min(0),
-  unattempted_count: z.number().int().min(0),
-  accuracy: z.number(),
-  started_at: z.string(),
-  completed_at: z.string().nullable().optional(),
-  attempts: z.array(BackupAttemptSchema).default([]),
-});
+const BackupSessionSchema = z
+  .object({
+    id: z.number().int().optional(),
+    mode: z.enum(["PRACTICE", "MOCK"]),
+    title: z.string().min(1).max(200),
+    subjects_json: z.string(),
+    difficulties_json: z.string(),
+    chapters_json: z.string(),
+    question_types_json: z.string(),
+    total_questions: z.number().int().min(1),
+    time_limit_sec: z.number().int().min(0),
+    time_taken_sec: z.number().int().min(0),
+    positive_marks: z.number(),
+    negative_marks: z.number(),
+    status: z.enum(["IN_PROGRESS", "COMPLETED"]),
+    score: z.number(),
+    max_score: z.number(),
+    correct_count: z.number().int().min(0),
+    wrong_count: z.number().int().min(0),
+    unattempted_count: z.number().int().min(0),
+    accuracy: z.number(),
+    started_at: z.string(),
+    completed_at: z.string().nullable().optional(),
+    attempts: z.array(BackupAttemptSchema).default([]),
+  })
+  .passthrough();
 
 const RestoreBackupSchema = z.object({
   sessions: z.array(BackupSessionSchema).max(500).default([]),
@@ -85,22 +91,24 @@ export async function GET() {
     completed_at: string | null;
   }>("SELECT * FROM test_sessions WHERE user_id = ? ORDER BY id ASC", [user.id]);
 
-  const attemptRows = await db.queryAll<{
-    session_id: number;
-    question_id: number;
-    question_text: string;
-    question_order: number;
-    user_answer: string | null;
-    is_correct: number | null;
-    is_marked_review: number;
-    is_visited: number;
-    marks_awarded: number;
-    time_spent_sec: number;
-    updated_at: string;
-  }>(
-    `SELECT sa.session_id, sa.question_id, q.question_text, sa.question_order,
+  const attemptRows = await db.queryAll<
+    RawQuestionRow & {
+      attempt_id: number;
+      session_id: number;
+      question_id: number;
+      question_order: number;
+      user_answer: string | null;
+      is_correct: number | null;
+      is_marked_review: number;
+      is_visited: number;
+      marks_awarded: number;
+      time_spent_sec: number;
+      updated_at: string;
+    }
+  >(
+    `SELECT sa.id as attempt_id, sa.session_id, sa.question_id, sa.question_order,
             sa.user_answer, sa.is_correct, sa.is_marked_review, sa.is_visited,
-            sa.marks_awarded, sa.time_spent_sec, sa.updated_at
+            sa.marks_awarded, sa.time_spent_sec, sa.updated_at, q.*
      FROM session_attempts sa
      JOIN test_sessions ts ON ts.id = sa.session_id
      JOIN questions q ON q.id = sa.question_id
@@ -117,6 +125,7 @@ export async function GET() {
   }
 
   const sessions = sessionRows.map((s) => ({
+    id: s.id,
     mode: s.mode,
     title: s.title,
     subjects_json: s.subjects_json,
@@ -138,6 +147,8 @@ export async function GET() {
     started_at: s.started_at,
     completed_at: s.completed_at,
     attempts: (attemptsBySession.get(s.id) ?? []).map((a) => ({
+      id: a.attempt_id,
+      session_id: a.session_id,
       question_id: a.question_id,
       question_text: a.question_text,
       question_order: Number(a.question_order),
@@ -148,6 +159,7 @@ export async function GET() {
       marks_awarded: Number(a.marks_awarded),
       time_spent_sec: Number(a.time_spent_sec),
       updated_at: a.updated_at,
+      question: mapQuestionRow(a, false),
     })),
   }));
 

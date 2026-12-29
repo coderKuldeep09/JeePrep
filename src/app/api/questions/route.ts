@@ -30,6 +30,7 @@ export async function GET(req: Request) {
   const subject = url.searchParams.get("subject");
   const difficulty = url.searchParams.get("difficulty");
   const chapter = url.searchParams.get("chapter");
+  const year = url.searchParams.get("year");
   const search = url.searchParams.get("search")?.trim();
 
   const where: string[] = ["(created_by IS NULL OR created_by = ?)"];
@@ -46,6 +47,10 @@ export async function GET(req: Request) {
   if (chapter && chapter !== "All") {
     where.push("chapter = ?");
     params.push(chapter);
+  }
+  if (year && year !== "All" && Number.isInteger(Number(year))) {
+    where.push("year = ?");
+    params.push(Number(year));
   }
   if (search) {
     where.push(

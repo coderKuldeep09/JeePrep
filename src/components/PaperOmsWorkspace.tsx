@@ -41,14 +41,9 @@ function getDefaultPattern(year: number): PatternPreset {
   return "LEGACY_90";
 }
 
-function getDefaultKind(qNum: number, pattern: PatternPreset, year: number): QKind {
-  if (year < 2020 || pattern === "CUSTOM") return "MCQ";
-  if (pattern === "2025_75") {
-    const pos = ((qNum - 1) % 25) + 1;
-    return pos > 20 ? "NUMERICAL" : "MCQ";
-  }
-  const pos = ((qNum - 1) % 30) + 1;
-  return pos > 20 ? "NUMERICAL" : "MCQ";
+function getDefaultKind(_qNum: number, _pattern: PatternPreset, _year: number): QKind {
+  // Keep Numerical OFF by default across all CBT OMR questions; users can switch per question if needed.
+  return "MCQ";
 }
 
 function getSubjectForQuestion(qNum: number, total: number): Subject {
@@ -246,18 +241,35 @@ export function PaperOmsWorkspace({
       Mathematics: { total: 0, attempted: 0, correct: 0, wrong: 0, marks: 0 },
     };
 
+    const omrSheet: Array<{
+      qNum: number;
+      subject: Subject;
+      userAnswer: string | null;
+      officialKey: string | null;
+      status: "correct" | "wrong" | "skipped";
+      marks: number;
+    }> = [];
+
     for (let i = 1; i <= totalQuestions; i++) {
       const subj = getSubjectForQuestion(i, totalQuestions);
       const sb = subjectBreakdown[subj];
       sb.total++;
 
       const userAns = (responses[i]?.answer ?? "").trim();
+      const key = (officialKeys[i] ?? "").trim();
       if (!userAns) {
         unattempted++;
+        omrSheet.push({
+          qNum: i,
+          subject: subj,
+          userAnswer: null,
+          officialKey: key || null,
+          status: "skipped",
+          marks: 0,
+        });
         continue;
       }
 
-      const key = (officialKeys[i] ?? "").trim();
       let outcome: "correct" | "wrong" | "ungraded" = "ungraded";
       if (key) {
         const kind = responses[i]?.kindOverride ?? getDefaultKind(i, pattern, paper.year);
@@ -283,13 +295,37 @@ export function PaperOmsWorkspace({
         sb.attempted++;
         sb.correct++;
         sb.marks += 4;
+        omrSheet.push({
+          qNum: i,
+          subject: subj,
+          userAnswer: userAns,
+          officialKey: key || null,
+          status: "correct",
+          marks: 4,
+        });
       } else if (outcome === "wrong") {
         wrong++;
         sb.attempted++;
         sb.wrong++;
         sb.marks -= 1;
+        omrSheet.push({
+          qNum: i,
+          subject: subj,
+          userAnswer: userAns,
+          officialKey: key || null,
+          status: "wrong",
+          marks: -1,
+        });
       } else {
         ungradedAttempted++;
+        omrSheet.push({
+          qNum: i,
+          subject: subj,
+          userAnswer: userAns,
+          officialKey: key || null,
+          status: "skipped",
+          marks: 0,
+        });
       }
     }
 
@@ -307,6 +343,7 @@ export function PaperOmsWorkspace({
       maxScore,
       accuracy,
       subjectBreakdown,
+      omrSheet,
     };
   }, [responses, officialKeys, manualGrades, totalQuestions, pattern, paper.year]);
 
@@ -342,6 +379,7 @@ export function PaperOmsWorkspace({
           score: gradingStats.score,
           maxScore: gradingStats.maxScore,
           subjectBreakdown: gradingStats.subjectBreakdown,
+          omrSheet: gradingStats.omrSheet,
         }),
       });
       const data = await res.json();
@@ -869,9 +907,19 @@ export function PaperOmsWorkspace({
 
                 {/* Quick Paste from PDF Answer Key */}
                 <div className="bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2">
-                  <label className="block text-xs font-bold text-slate-800">
-                    Paste Answer Key from PDF&apos;s Last Page (optional)
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-bold text-slate-800">
+                      Official Answer Key &amp; Solutions Sheet
+                    </label>
+                    <a
+                      href={paper.pdf_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[11px] font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
+                    >
+                      Open Shift PDF (Answer Key on Last Page) <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
                   <div className="flex gap-2">
                     <textarea
                       rows={2}
@@ -1031,14 +1079,22 @@ export function PaperOmsWorkspace({
                 )}
 
                 {savedSessionId ? (
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between gap-2">
-                    <span className="font-bold">Saved to Reports & Analytics!</span>
-                    <Link
-                      href="/reports"
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
-                    >
-                      View Reports
-                    </Link>
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold">Saved to Reports &amp; Analytics!</span>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/session/${savedSessionId}`}
+                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                      >
+                        View Full History
+                      </Link>
+                      <Link
+                        href="/reports"
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
+                      >
+                        All Reports
+                      </Link>
+                    </div>
                   </div>
                 ) : (
                   <button

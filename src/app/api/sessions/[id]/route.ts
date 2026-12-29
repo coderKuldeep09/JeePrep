@@ -72,6 +72,12 @@ export async function GET(
   );
   const bookmarkedIds = bookmarkedRows.map((b) => b.question_id);
 
+  const rawChapters = JSON.parse(String(sessionRow.chapters_json));
+  const omrDetails =
+    rawChapters && typeof rawChapters === "object" && !Array.isArray(rawChapters)
+      ? rawChapters
+      : null;
+
   const session = {
     id: sessionRow.id,
     user_id: sessionRow.user_id,
@@ -79,7 +85,7 @@ export async function GET(
     title: sessionRow.title,
     subjects: JSON.parse(String(sessionRow.subjects_json)),
     difficulties: JSON.parse(String(sessionRow.difficulties_json)),
-    chapters: JSON.parse(String(sessionRow.chapters_json)),
+    chapters: Array.isArray(rawChapters) ? rawChapters : [],
     question_types: JSON.parse(String(sessionRow.question_types_json)),
     total_questions: sessionRow.total_questions,
     time_limit_sec: sessionRow.time_limit_sec,
@@ -117,7 +123,7 @@ export async function GET(
     };
   });
 
-  return NextResponse.json({ session, attempts, bookmarkedIds });
+  return NextResponse.json({ session, attempts, bookmarkedIds, omrDetails });
 }
 
 export async function DELETE(

@@ -16,10 +16,29 @@ import {
   RotateCcw,
   Award,
   AlertTriangle,
+  ExternalLink,
 } from "lucide-react";
 import { MathText } from "./MathText";
 import { syncBackupToBrowser } from "@/lib/local-backup";
 import type { SessionAttempt, Subject, TestSession } from "@/types";
+
+interface OmrDetails {
+  label?: string;
+  paperId?: number;
+  pdfUrl?: string;
+  subjectBreakdown?: Record<
+    Subject,
+    { total: number; attempted: number; correct: number; wrong: number; marks: number }
+  > | null;
+  omrSheet?: Array<{
+    qNum: number;
+    subject: Subject;
+    userAnswer: string | null;
+    officialKey: string | null;
+    status: "correct" | "wrong" | "skipped";
+    marks: number;
+  }> | null;
+}
 
 interface SessionRunnerProps {
   sessionId: number;
@@ -39,6 +58,7 @@ function formatClock(totalSeconds: number): string {
 export function SessionRunner({ sessionId }: SessionRunnerProps) {
   const [session, setSession] = useState<TestSession | null>(null);
   const [attempts, setAttempts] = useState<SessionAttempt[]>([]);
+  const [omrDetails, setOmrDetails] = useState<OmrDetails | null>(null);
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<number>>(new Set());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -72,6 +92,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       }
       setSession(data.session);
       setAttempts(data.attempts);
+      setOmrDetails(data.omrDetails ?? null);
       setBookmarkedIds(new Set(data.bookmarkedIds ?? []));
       setElapsedSec(data.session.time_taken_sec ?? 0);
       elapsedRef.current = data.session.time_taken_sec ?? 0;
@@ -266,6 +287,29 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       else st.wrong++;
     }
 
+    if (attempts.length === 0 && omrDetails?.subjectBreakdown) {
+      for (const subj of ["Physics", "Chemistry", "Mathematics"] as Subject[]) {
+        const b = omrDetails.subjectBreakdown[subj];
+        if (!b) continue;
+        subjectStats[subj] = {
+          total: Number(b.total ?? 0),
+          correct: Number(b.correct ?? 0),
+          wrong: Number(b.wrong ?? 0),
+          unattempted: Math.max(0, Number(b.total ?? 0) - Number(b.attempted ?? 0)),
+          marks: Number(b.marks ?? 0),
+          time: 0,
+        };
+      }
+    }
+
+    const filteredOmrSheet = (omrDetails?.omrSheet ?? []).filter((row) => {
+      if (reviewSubjectFilter !== "All" && row.subject !== reviewSubjectFilter) return false;
+      if (reviewStatusFilter === "Correct" && row.status !== "correct") return false;
+      if (reviewStatusFilter === "Wrong" && row.status !== "wrong") return false;
+      if (reviewStatusFilter === "Unattempted" && row.status !== "skipped") return false;
+      return true;
+    });
+
     const filteredReview = attempts.filter((a) => {
       const q = a.question;
       if (!q) return false;
@@ -360,7 +404,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     <td className="py-2.5 px-3 text-slate-500">{st.unattempted}</td>
                     <td className="py-2.5 px-3 font-bold text-slate-900">{st.marks}</td>
                     <td className="py-2.5 pl-3 text-slate-600">
-                      {Math.round(st.time / st.total)}s
+                      {st.time > 0 && st.total > 0 ? `${Math.round(st.time / st.total)}s` : "—"}
                     </td>
                   </tr>
                 );
@@ -422,20 +466,86 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         {/* Question-by-Question Solutions */}
         <div className="space-y-4">
           {attempts.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm text-sm text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="font-bold text-slate-900">PDF CBT OMR Paper Record</div>
-                <p className="text-xs text-slate-500 mt-1">
-                  This test was scored from an official PYQ PDF OMR sheet. Your score, correct/wrong
-                  counts, accuracy, and subject breakdown are saved above and reflected in Reports.
-                </p>
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="font-bold text-slate-900">PYQ PDF CBT OMR Answer Sheet &amp; History</div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Subject-wise marks, right/wrong breakdown, and per-question OMR responses saved from
+                    the official shift paper.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  {omrDetails?.pdfUrl && (
+                    <a
+                      href={omrDetails.pdfUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      Official Paper &amp; Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {omrDetails?.paperId && (
+                    <Link
+                      href={`/papers/${omrDetails.paperId}?view=sheet`}
+                      className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                    >
+                      Re-open CBT Sheet
+                    </Link>
+                  )}
+                </div>
               </div>
-              <Link
-                href="/archive"
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0"
-              >
-                Open PYQ Archive
-              </Link>
+
+              {filteredOmrSheet.length > 0 && (
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
+                  <h3 className="font-bold text-slate-900 text-sm mb-3">
+                    Question-by-Question OMR History ({filteredOmrSheet.length} Qs)
+                  </h3>
+                  <table className="w-full text-xs text-left">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500 uppercase">
+                        <th className="py-2 pr-3">Q#</th>
+                        <th className="py-2 px-3">Subject</th>
+                        <th className="py-2 px-3">Your Answer</th>
+                        <th className="py-2 px-3">Official Key</th>
+                        <th className="py-2 px-3">Result</th>
+                        <th className="py-2 pl-3 text-right">Marks</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredOmrSheet.map((row) => (
+                        <tr key={row.qNum} className="hover:bg-slate-50/70">
+                          <td className="py-2 pr-3 font-bold text-slate-900">Q{row.qNum}</td>
+                          <td className="py-2 px-3 text-slate-700 font-medium">{row.subject}</td>
+                          <td className="py-2 px-3 font-bold">{row.userAnswer || "—"}</td>
+                          <td className="py-2 px-3 font-bold text-indigo-700">
+                            {row.officialKey || "—"}
+                          </td>
+                          <td className="py-2 px-3">
+                            {row.status === "correct" ? (
+                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">
+                                Right
+                              </span>
+                            ) : row.status === "wrong" ? (
+                              <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">
+                                Wrong
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">
+                                Skipped
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2 pl-3 text-right font-bold">
+                            {row.marks > 0 ? `+${row.marks}` : row.marks}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           ) : null}
           {filteredReview.map((a) => {

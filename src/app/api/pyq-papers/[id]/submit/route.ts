@@ -12,6 +12,15 @@ const SubjectBreakdownEntrySchema = z.object({
   marks: z.number().default(0),
 });
 
+const OmrSheetEntrySchema = z.object({
+  qNum: z.number().int().min(1).max(150),
+  subject: z.enum(["Physics", "Chemistry", "Mathematics"]),
+  userAnswer: z.string().nullable().optional(),
+  officialKey: z.string().nullable().optional(),
+  status: z.enum(["correct", "wrong", "skipped"]),
+  marks: z.number(),
+});
+
 const SubmitPaperOmrSchema = z.object({
   title: z.string().trim().min(2).max(160).optional(),
   subjects: z
@@ -31,6 +40,7 @@ const SubmitPaperOmrSchema = z.object({
   subjectBreakdown: z
     .record(z.enum(["Physics", "Chemistry", "Mathematics"]), SubjectBreakdownEntrySchema)
     .optional(),
+  omrSheet: z.array(OmrSheetEntrySchema).max(150).optional(),
 });
 
 export async function POST(
@@ -50,8 +60,8 @@ export async function POST(
   }
 
   const db = await getDb();
-  const paper = await db.queryOne<{ id: number; title: string; year: number }>(
-    "SELECT id, title, year FROM pyq_papers WHERE id = ?",
+  const paper = await db.queryOne<{ id: number; title: string; year: number; pdf_url: string }>(
+    "SELECT id, title, year, pdf_url FROM pyq_papers WHERE id = ?",
     [paperId]
   );
   if (!paper) {
@@ -77,7 +87,9 @@ export async function POST(
     const chaptersMetadata = JSON.stringify({
       label: `PYQ ${paper.year}`,
       paperId: paper.id,
+      pdfUrl: paper.pdf_url,
       subjectBreakdown: d.subjectBreakdown ?? null,
+      omrSheet: d.omrSheet ?? null,
     });
 
     const sessionId = await db.insertAndGetId(

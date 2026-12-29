@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Filter,
@@ -78,6 +79,7 @@ interface AnalyticsData {
 }
 
 export function ReportsClient() {
+  const router = useRouter();
   const [mode, setMode] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [subject, setSubject] = useState("All");
@@ -639,7 +641,11 @@ export function ReportsClient() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {sessions.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50/70">
+                <tr
+                  key={s.id}
+                  onClick={() => router.push(`/session/${s.id}`)}
+                  className="hover:bg-indigo-50/40 cursor-pointer transition-colors"
+                >
                   <td className="py-3 pr-3">
                     <span
                       className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
@@ -653,8 +659,17 @@ export function ReportsClient() {
                   </td>
                   <td className="py-3 pr-4">
                     <div className="font-semibold text-slate-900">{s.title}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-slate-500 mt-0.5">
                       {new Date(s.started_at.includes("T") ? s.started_at : s.started_at.replace(" ", "T") + "Z").toLocaleString()}
+                      {s.status === "COMPLETED" && (
+                        <span className="ml-2 font-semibold">
+                          · <span className="text-emerald-700">+{s.correct_count} Right</span>
+                          {" · "}
+                          <span className="text-rose-600">-{s.wrong_count} Wrong</span>
+                          {" · "}
+                          <span className="text-slate-500">{s.unattempted_count} Skipped</span>
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="py-3 px-3 text-xs text-slate-600">{s.subjects.join(", ")}</td>
@@ -678,14 +693,17 @@ export function ReportsClient() {
                       </span>
                     )}
                   </td>
-                  <td className="py-3 pl-3 text-right">
+                  <td
+                    className="py-3 pl-3 text-right"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <div className="inline-flex items-center gap-2">
                       <Link
                         href={`/session/${s.id}`}
                         className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        {s.status === "COMPLETED" ? "Solutions" : "Resume"}
+                        {s.status === "COMPLETED" ? "Full History" : "Resume"}
                       </Link>
                       <button
                         type="button"

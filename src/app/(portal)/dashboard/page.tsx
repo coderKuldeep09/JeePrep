@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/db";
-import { AppShell } from "@/components/AppShell";
 import { MagneticLink, VelocityTiltCard } from "@/components/MotionPrimitives";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +64,6 @@ export default async function DashboardPage() {
     totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
 
   return (
-    <AppShell user={user}>
       <div className="space-y-10">
         {/* Clean, Spacious Framed Hero Card */}
         <div className="gradient-frame-brand p-[2px] rounded-[36px] shadow-[0_24px_65px_-18px_rgba(229,169,60,0.22)] animate-reveal">
@@ -288,6 +286,5 @@ export default async function DashboardPage() {
           )}
         </div>
       </div>
-    </AppShell>
   );
 }

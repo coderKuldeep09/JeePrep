@@ -4,8 +4,9 @@ import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ProgressActionButton,
+  HoldConfirmButton,
   SearchExpandInput,
+  TabPillGlide,
   ToggleSquash,
   VelocitySlider,
 } from "./MotionPrimitives";
@@ -902,22 +903,15 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   }}
                   className="w-24 px-3 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold"
                 />
-                <div className="flex flex-wrap gap-1.5">
-                  {(isMock ? [30, 60, 120, 180] : [0, 15, 30, 60]).map((mins) => (
-                    <button
-                      key={mins}
-                      type="button"
-                      onClick={() => setTimeLimitMinutes(mins)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                        timeLimitMinutes === mins
-                          ? "bg-[#E5A93C] text-[#140D07] border-[#E5A93C] font-bold"
-                          : "border-[#36271C] bg-[#16100B] text-[#B8A592] hover:border-[#E5A93C]/40"
-                      }`}
-                    >
-                      {mins === 0 ? "Untimed" : `${mins}m`}
-                    </button>
-                  ))}
-                </div>
+                <TabPillGlide
+                  compact
+                  activeId={String(timeLimitMinutes)}
+                  onSelect={(id) => setTimeLimitMinutes(Number(id))}
+                  items={(isMock ? [10, 30, 60, 120, 180] : [0, 10, 30, 60]).map((mins) => ({
+                    id: String(mins),
+                    label: mins === 0 ? "Untimed" : `${mins}m`,
+                  }))}
+                />
               </div>
             </div>
 
@@ -1021,14 +1015,22 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </div>
             )}
 
-            <ProgressActionButton
-              idleLabel={isMock ? "Launch Mock Test" : "Start Practice Session"}
-              loading={starting}
-              progressLabel="Creating Session"
-              doneLabel="Launching..."
+            <HoldConfirmButton
+              idleLabel={
+                starting
+                  ? "Creating Session..."
+                  : isMock
+                  ? "Hold to Launch Mock Test"
+                  : "Hold to Start Practice"
+              }
+              holdingLabel="Keep holding..."
+              releasedLabel="Hold longer to start"
+              confirmedLabel="Launching..."
+              holdDurationMs={650}
+              variant="amber"
               disabled={starting || (matchingCount === 0 && !onlyBookmarked && !onlyUnattempted)}
-              onClick={handleStart}
-              className="w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold disabled:opacity-50"
+              onConfirm={handleStart}
+              className="w-full py-3.5 px-4 rounded-2xl text-sm font-medium"
             />
           </div>
         </div>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   HoldConfirmButton,
-  ProgressActionButton,
   TabPillGlide,
 } from "./MotionPrimitives";
 import type { PyqPaper, Subject } from "@/types";
@@ -553,14 +552,20 @@ export function PaperOmsWorkspace({
             className="px-3.5 py-2 rounded-xl text-xs"
           />
 
-          <ProgressActionButton
-            idleLabel={`Final Submit (${stats.answered}/${totalQuestions})`}
-            loading={savingResult}
-            progressLabel="Generating Report"
-            doneLabel="Report Ready"
+          <HoldConfirmButton
+            idleLabel={
+              savingResult
+                ? "Generating Report..."
+                : `Hold to Submit (${stats.answered}/${totalQuestions})`
+            }
+            holdingLabel="Keep holding..."
+            releasedLabel="Released · Safe"
+            confirmedLabel="Report Ready"
+            holdDurationMs={650}
+            variant="amber"
             disabled={savingResult || holdingTest}
-            onClick={handleTopFinalSubmitClick}
-            className="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm disabled:opacity-60"
+            onConfirm={handleTopFinalSubmitClick}
+            className="px-3.5 py-2 rounded-xl text-xs font-medium shadow-sm"
           />
         </div>
       </div>
@@ -1096,13 +1101,18 @@ export function PaperOmsWorkspace({
                     </div>
                   </div>
                 ) : (
-                  <ProgressActionButton
-                    idleLabel="Final Submit & View Result"
-                    loading={savingResult}
-                    progressLabel="Submitting"
-                    doneLabel="Done"
-                    onClick={() => void submitOmrPaper("COMPLETED")}
-                    className="w-full py-3 rounded-xl text-xs font-extrabold"
+                  <HoldConfirmButton
+                    idleLabel={
+                      savingResult ? "Submitting..." : "Hold to Final Submit & View Result"
+                    }
+                    holdingLabel="Keep holding..."
+                    releasedLabel="Released · Safe"
+                    confirmedLabel="Submitted!"
+                    holdDurationMs={650}
+                    variant="amber"
+                    disabled={savingResult}
+                    onConfirm={() => void submitOmrPaper("COMPLETED")}
+                    className="w-full py-3 rounded-xl text-xs font-medium"
                   />
                 )}
               </div>

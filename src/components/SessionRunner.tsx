@@ -7,7 +7,6 @@ import { MathText } from "./MathText";
 import {
   HoldConfirmButton,
   LiquidBookmarkButton,
-  ProgressActionButton,
   SkeletonHandoff,
   TabPillGlide,
 } from "./MotionPrimitives";
@@ -1191,7 +1190,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           <button
             type="button"
             onClick={() => setShowSubmitModal(true)}
-            className="px-4 py-2 rounded-xl gradient-btn-brand text-sm font-extrabold shadow-sm"
+            className="px-4 py-2 rounded-xl bg-[#211811] border border-[#E5A93C]/55 hover:border-[#E5A93C] text-[#F6EFE6] text-sm font-medium shadow-sm transition-all"
           >
             {isMock ? "Submit Test" : "Finish & Save"}
           </button>
@@ -1545,13 +1544,16 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               >
                 Continue Solving
               </button>
-              <ProgressActionButton
-                idleLabel="Confirm & View Solutions"
-                loading={submitting}
-                progressLabel="Submitting"
-                doneLabel="Submitted"
-                onClick={handleSubmitSession}
-                className="px-4 py-2 rounded-xl text-sm font-extrabold"
+              <HoldConfirmButton
+                idleLabel={submitting ? "Submitting..." : "Hold to Confirm & Submit"}
+                holdingLabel="Keep holding..."
+                releasedLabel="Released · Keep solving"
+                confirmedLabel="Submitted!"
+                holdDurationMs={650}
+                variant="amber"
+                disabled={submitting}
+                onConfirm={handleSubmitSession}
+                className="px-4 py-2 rounded-xl text-sm font-medium"
               />
             </div>
           </div>

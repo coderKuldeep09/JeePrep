@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { AppShell } from "@/components/AppShell";
 import { SessionRunner } from "@/components/SessionRunner";
 
 export default async function SessionPage({
@@ -14,9 +13,5 @@ export default async function SessionPage({
   const { id } = await params;
   const sessionId = Number(id);
 
-  return (
-    <AppShell user={user}>
-      <SessionRunner sessionId={sessionId} />
-    </AppShell>
-  );
+  return <SessionRunner sessionId={sessionId} />;
 }

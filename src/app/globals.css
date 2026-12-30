@@ -67,7 +67,8 @@ select option {
 
 .gradient-btn-brand {
   background: linear-gradient(100deg, #f2be54 0%, #e0982e 55%, #cf6d28 100%);
-  color: #140d07;
+  color: #2b1a0b;
+  font-weight: 600;
   box-shadow:
     0 12px 28px -8px rgba(229, 169, 60, 0.42),
     inset 0 1px 0 rgba(255, 245, 224, 0.45);

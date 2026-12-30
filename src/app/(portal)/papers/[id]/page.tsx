@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
-import { AppShell } from "@/components/AppShell";
 import { PaperOmsWorkspace } from "@/components/PaperOmsWorkspace";
 import type { PyqPaper } from "@/types";
 
@@ -35,12 +34,10 @@ export default async function PaperWorkspacePage({
       : null;
 
   return (
-    <AppShell user={user}>
-      <PaperOmsWorkspace
-        paper={paper}
-        initialOmrView={initialOmrView}
-        initialSessionId={initialSessionId}
-      />
-    </AppShell>
+    <PaperOmsWorkspace
+      paper={paper}
+      initialOmrView={initialOmrView}
+      initialSessionId={initialSessionId}
+    />
   );
 }

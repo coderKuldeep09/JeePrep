@@ -154,6 +154,7 @@ interface TabPillGlideProps {
   onSelect?: (id: string) => void;
   persistenceKey?: string;
   magneticStrength?: number;
+  compact?: boolean;
   className?: string;
   pillClassName?: string;
 }
@@ -164,6 +165,7 @@ export function TabPillGlide({
   onSelect,
   persistenceKey,
   magneticStrength = 7,
+  compact = false,
   className = "",
   pillClassName = "",
 }: TabPillGlideProps) {
@@ -200,7 +202,10 @@ export function TabPillGlide({
   useLayoutEffect(() => {
     const container = containerRef.current;
     const activeEl = itemRefs.current[activeId];
-    if (!container || !activeEl) return;
+    if (!container || !activeEl) {
+      setPillStyle((prev) => (prev.opacity === 0 ? prev : { ...prev, opacity: 0 }));
+      return;
+    }
 
     const cRect = container.getBoundingClientRect();
     const aRect = activeEl.getBoundingClientRect();
@@ -304,8 +309,12 @@ export function TabPillGlide({
         const isActive = item.id === activeId;
         const off = hoverOffsets[item.id] ?? { x: 0, y: 0 };
         const isIdle = off.x === 0 && off.y === 0;
-        const innerClass = `relative z-10 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap inline-flex items-center justify-center ${
-          isActive ? "text-[#140D07]" : "text-[#B8A592] hover:text-[#F6EFE6]"
+        const innerClass = `relative z-10 ${
+          compact
+            ? "px-2.5 py-1.5 rounded-lg text-xs"
+            : "px-3.5 py-2 rounded-xl text-xs sm:text-sm"
+        } font-semibold whitespace-nowrap inline-flex items-center justify-center ${
+          isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
 
         const buttonStyle: React.CSSProperties = {
@@ -735,6 +744,7 @@ interface HoldConfirmButtonProps {
   confirmedLabel?: string;
   holdDurationMs?: number;
   variant?: "danger" | "amber";
+  disabled?: boolean;
   onConfirm: () => void | Promise<void>;
   className?: string;
 }
@@ -746,6 +756,7 @@ export function HoldConfirmButton({
   confirmedLabel = "Confirmed",
   holdDurationMs = 900,
   variant = "danger",
+  disabled = false,
   onConfirm,
   className = "",
 }: HoldConfirmButtonProps) {
@@ -764,6 +775,7 @@ export function HoldConfirmButton({
   useEffect(() => () => stopTimer(), []);
 
   const beginHold = () => {
+    if (disabled) return;
     stopTimer();
     setState("holding");
     startRef.current = performance.now();
@@ -797,19 +809,20 @@ export function HoldConfirmButton({
   const fillBg =
     variant === "danger"
       ? "bg-gradient-to-r from-[#A63528] to-[#D94E3E]"
-      : "bg-gradient-to-r from-[#CF6D28] to-[#E5A93C]";
+      : "bg-gradient-to-r from-[#C87624] via-[#E5A93C] to-[#F2BE54]";
 
   return (
     <button
       type="button"
+      disabled={disabled}
       onPointerDown={beginHold}
       onPointerUp={cancelHold}
       onPointerLeave={cancelHold}
       onPointerCancel={cancelHold}
-      className={`relative overflow-hidden select-none touch-none border transition-all duration-200 ${
+      className={`relative overflow-hidden select-none touch-none border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
         variant === "danger"
           ? "border-[#D94E3E]/40 bg-[#231412] text-[#F7C5BE] hover:border-[#D94E3E]/80"
-          : "border-[#E5A93C]/40 bg-[#211811] text-[#F6EFE6] hover:border-[#E5A93C]/80"
+          : "border-[#E5A93C]/50 bg-[#211811] text-[#F6EFE6] hover:border-[#E5A93C]/85 hover:shadow-[0_10px_24px_-10px_rgba(229,169,60,0.45)]"
       } ${className}`}
     >
       <span
@@ -820,7 +833,11 @@ export function HoldConfirmButton({
         }}
         className={`absolute inset-y-0 left-0 ${fillBg}`}
       />
-      <span className="relative z-10 font-bold">
+      <span
+        className={`relative z-10 font-medium tracking-wide ${
+          variant === "amber" && progress > 55 ? "text-[#261709] font-semibold" : ""
+        }`}
+      >
         {state === "holding"
           ? holdingLabel
           : state === "released"

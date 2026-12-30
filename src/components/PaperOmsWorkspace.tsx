@@ -582,18 +582,14 @@ export function PaperOmsWorkspace({
 
       {/* Main Split Workspace */}
       <div
-        className={`grid gap-4 ${
-          layoutMode === "SPLIT" ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1"
+        className={`grid gap-4 items-stretch ${
+          layoutMode === "SPLIT" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
         }`}
       >
         {/* LEFT: QUESTION PAPER ONLY */}
         {layoutMode !== "OMR" && (
-          <div
-            className={`espresso-card rounded-2xl overflow-hidden flex flex-col ${
-              layoutMode === "SPLIT" ? "lg:col-span-7" : ""
-            }`}
-          >
-            <div className="px-4 py-2.5 bg-[#140E0A] border-b border-[#36271C] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="espresso-card rounded-2xl overflow-hidden flex flex-col h-full">
+            <div className="px-4 py-2.5 bg-[#140E0A] border-b border-[#36271C] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
               <div className="text-[#B8A592] font-medium">
                 Question Paper Only · Answer Key last page hidden while solving CBT
               </div>
@@ -619,18 +615,16 @@ export function PaperOmsWorkspace({
               key={`${paper.id}-${iframeVersion}`}
               src={questionsPdfUrl}
               title={paper.title}
-              className="w-full h-[65vh] lg:h-[calc(100vh-14rem)] bg-[#FAF6F0]"
+              className={`w-full flex-1 bg-[#FAF6F0] ${
+                layoutMode === "SPLIT" ? "min-h-[65vh] lg:min-h-0" : "h-[76vh]"
+              }`}
             />
           </div>
         )}
 
         {/* RIGHT: INTERACTIVE OMR SHEET OR ANSWER KEY GRADER */}
         {layoutMode !== "PDF" && (
-          <div
-            className={`espresso-card rounded-2xl p-4 flex flex-col gap-4 ${
-              layoutMode === "SPLIT" ? "lg:col-span-5" : ""
-            }`}
-          >
+          <div className="espresso-card rounded-2xl p-4 flex flex-col gap-4 h-full">
             {!gradingOpen ? (
               <>
                 {/* Pattern & Customizer */}

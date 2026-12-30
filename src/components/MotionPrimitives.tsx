@@ -18,39 +18,67 @@ export function MagneticButton({
   children,
   onMouseMove,
   onMouseLeave,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+  style,
   ...rest
 }: MagneticButtonProps) {
   const ref = useRef<HTMLButtonElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [offset, setOffset] = useState({ x: 0, y: 0, pressed: false });
 
-  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const computeOffset = (clientX: number, clientY: number, pressed: boolean) => {
     const el = ref.current;
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-      const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-      setOffset({
-        x: Math.max(-1, Math.min(1, relX)) * strength,
-        y: Math.max(-1, Math.min(1, relY)) * (strength * 0.65),
-      });
-    }
-    onMouseMove?.(e);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const relX = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+    const relY = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+    setOffset({
+      x: Math.max(-1, Math.min(1, relX)) * strength,
+      y: Math.max(-1, Math.min(1, relY)) * (strength * 0.65),
+      pressed,
+    });
   };
 
-  const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
-    setOffset({ x: 0, y: 0 });
-    onMouseLeave?.(e);
-  };
+  const resetOffset = () => setOffset({ x: 0, y: 0, pressed: false });
 
   return (
     <button
       ref={ref}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
+      onMouseMove={(e) => {
+        computeOffset(e.clientX, e.clientY, offset.pressed);
+        onMouseMove?.(e);
+      }}
+      onMouseLeave={(e) => {
+        resetOffset();
+        onMouseLeave?.(e);
+      }}
+      onPointerDown={(e) => {
+        computeOffset(e.clientX, e.clientY, true);
+        onPointerDown?.(e);
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" && offset.pressed) {
+          computeOffset(e.clientX, e.clientY, true);
+        }
+        onPointerMove?.(e);
+      }}
+      onPointerUp={(e) => {
+        resetOffset();
+        onPointerUp?.(e);
+      }}
+      onPointerCancel={(e) => {
+        resetOffset();
+        onPointerCancel?.(e);
+      }}
       style={{
-        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+        ...style,
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${
+          offset.pressed ? 0.96 : 1
+        })`,
         transition:
-          offset.x === 0 && offset.y === 0
+          offset.x === 0 && offset.y === 0 && !offset.pressed
             ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)"
             : "transform 110ms ease-out",
       }}
@@ -62,7 +90,7 @@ export function MagneticButton({
         style={{
           transform: `translate3d(${offset.x * 0.38}px, ${offset.y * 0.38}px, 0)`,
           transition:
-            offset.x === 0 && offset.y === 0
+            offset.x === 0 && offset.y === 0 && !offset.pressed
               ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
               : "transform 110ms ease-out",
         }}
@@ -89,31 +117,44 @@ export function MagneticLink({
   children,
 }: MagneticLinkProps) {
   const ref = useRef<HTMLAnchorElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [offset, setOffset] = useState({ x: 0, y: 0, pressed: false });
 
-  const handleMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const computeOffset = (clientX: number, clientY: number, pressed: boolean) => {
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+    const relX = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+    const relY = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
     setOffset({
       x: Math.max(-1, Math.min(1, relX)) * strength,
       y: Math.max(-1, Math.min(1, relY)) * (strength * 0.65),
+      pressed,
     });
   };
+
+  const resetOffset = () => setOffset({ x: 0, y: 0, pressed: false });
 
   return (
     <Link
       ref={ref}
       href={href}
       title={title}
-      onMouseMove={handleMove}
-      onMouseLeave={() => setOffset({ x: 0, y: 0 })}
+      onMouseMove={(e) => computeOffset(e.clientX, e.clientY, offset.pressed)}
+      onMouseLeave={resetOffset}
+      onPointerDown={(e) => computeOffset(e.clientX, e.clientY, true)}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" && offset.pressed) {
+          computeOffset(e.clientX, e.clientY, true);
+        }
+      }}
+      onPointerUp={resetOffset}
+      onPointerCancel={resetOffset}
       style={{
-        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${
+          offset.pressed ? 0.96 : 1
+        })`,
         transition:
-          offset.x === 0 && offset.y === 0
+          offset.x === 0 && offset.y === 0 && !offset.pressed
             ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)"
             : "transform 110ms ease-out",
       }}
@@ -124,7 +165,7 @@ export function MagneticLink({
         style={{
           transform: `translate3d(${offset.x * 0.4}px, ${offset.y * 0.4}px, 0)`,
           transition:
-            offset.x === 0 && offset.y === 0
+            offset.x === 0 && offset.y === 0 && !offset.pressed
               ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
               : "transform 110ms ease-out",
         }}
@@ -169,6 +210,7 @@ export function TabPillGlide({
   className = "",
   pillClassName = "",
 }: TabPillGlideProps) {
+  const scrollWrapRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
   const prevBoxRef = useRef<{ left: number; width: number } | null>(
@@ -200,6 +242,7 @@ export function TabPillGlide({
   });
 
   useLayoutEffect(() => {
+    const scrollWrap = scrollWrapRef.current;
     const container = containerRef.current;
     const activeEl = itemRefs.current[activeId];
     if (!container || !activeEl) {
@@ -207,10 +250,31 @@ export function TabPillGlide({
       return;
     }
 
-    const cRect = container.getBoundingClientRect();
-    const aRect = activeEl.getBoundingClientRect();
-    const targetLeft = aRect.left - cRect.left;
-    const targetWidth = aRect.width;
+    const measure = () => {
+      const cRect = container.getBoundingClientRect();
+      const aRect = activeEl.getBoundingClientRect();
+      if (aRect.width === 0 || cRect.width === 0) return null;
+      return {
+        left: aRect.left - cRect.left,
+        width: aRect.width,
+      };
+    };
+
+    const measured = measure();
+    if (!measured) return;
+
+    const { left: targetLeft, width: targetWidth } = measured;
+
+    // Keep active tab centered horizontally when bar overflows on narrow phones
+    if (scrollWrap && scrollWrap.scrollWidth > scrollWrap.clientWidth + 2) {
+      const idealScroll = Math.max(
+        0,
+        targetLeft - scrollWrap.clientWidth / 2 + targetWidth / 2
+      );
+      if (Math.abs(scrollWrap.scrollLeft - idealScroll) > 12) {
+        scrollWrap.scrollTo({ left: idealScroll, behavior: "smooth" });
+      }
+    }
 
     const prev = prevBoxRef.current;
     if (!prev) {
@@ -269,12 +333,41 @@ export function TabPillGlide({
     return () => window.clearTimeout(t);
   }, [activeId, items, persistenceKey]);
 
-  const handleItemMove = (id: string, e: React.MouseEvent<HTMLElement>) => {
+  // Re-align pill cleanly if phone/tablet rotates or breakpoint width changes
+  useEffect(() => {
+    const scrollWrap = scrollWrapRef.current;
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const activeEl = itemRefs.current[activeId];
+      if (!activeEl) return;
+      const cRect = container.getBoundingClientRect();
+      const aRect = activeEl.getBoundingClientRect();
+      if (aRect.width === 0 || cRect.width === 0) return;
+      const nextBox = {
+        left: aRect.left - cRect.left,
+        width: aRect.width,
+      };
+      prevBoxRef.current = nextBox;
+      if (persistenceKey) persistentPillBoxes.set(persistenceKey, nextBox);
+      setPillStyle({
+        left: nextBox.left,
+        width: nextBox.width,
+        transition: "none",
+        opacity: 1,
+      });
+    });
+    observer.observe(container);
+    if (scrollWrap) observer.observe(scrollWrap);
+    return () => observer.disconnect();
+  }, [activeId, persistenceKey]);
+
+  const handleItemMove = (id: string, clientX: number, clientY: number) => {
     const el = itemRefs.current[id];
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+    const relX = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+    const relY = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
     setHoverOffsets((prev) => ({
       ...prev,
       [id]: {
@@ -293,24 +386,25 @@ export function TabPillGlide({
 
   return (
     <div
-      ref={containerRef}
-      className={`relative inline-flex items-center p-1 rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
+      ref={scrollWrapRef}
+      className={`inline-flex max-w-full overflow-x-auto no-scrollbar rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
     >
-      <span
-        aria-hidden
-        style={{
-          transform: `translate3d(${pillStyle.left}px, 0, 0)`,
-          width: `${pillStyle.width}px`,
-          opacity: pillStyle.opacity,
-          transition: pillStyle.transition,
-        }}
-        className={`absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-[0_6px_18px_-4px_rgba(229,169,60,0.5)] pointer-events-none ${pillClassName}`}
-      />
+      <div ref={containerRef} className="relative inline-flex items-center p-1">
+        <span
+          aria-hidden
+          style={{
+            transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+            width: `${pillStyle.width}px`,
+            opacity: pillStyle.opacity,
+            transition: pillStyle.transition,
+          }}
+          className={`absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-[0_6px_18px_-4px_rgba(229,169,60,0.5)] pointer-events-none ${pillClassName}`}
+        />
       {items.map((item) => {
         const isActive = item.id === activeId;
         const off = hoverOffsets[item.id] ?? { x: 0, y: 0 };
         const isIdle = off.x === 0 && off.y === 0;
-        const innerClass = `relative z-10 ${
+        const innerClass = `relative z-10 shrink-0 ${
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
             : "px-3.5 py-2 rounded-xl text-xs sm:text-sm"
@@ -340,8 +434,11 @@ export function TabPillGlide({
               ref={(el) => {
                 itemRefs.current[item.id] = el;
               }}
-              onMouseMove={(e) => handleItemMove(item.id, e)}
+              onMouseMove={(e) => handleItemMove(item.id, e.clientX, e.clientY)}
               onMouseLeave={() => handleItemLeave(item.id)}
+              onPointerDown={(e) => handleItemMove(item.id, e.clientX, e.clientY)}
+              onPointerUp={() => handleItemLeave(item.id)}
+              onPointerCancel={() => handleItemLeave(item.id)}
               style={buttonStyle}
               className={innerClass}
             >
@@ -359,8 +456,11 @@ export function TabPillGlide({
             ref={(el) => {
               itemRefs.current[item.id] = el;
             }}
-            onMouseMove={(e) => handleItemMove(item.id, e)}
+            onMouseMove={(e) => handleItemMove(item.id, e.clientX, e.clientY)}
             onMouseLeave={() => handleItemLeave(item.id)}
+            onPointerDown={(e) => handleItemMove(item.id, e.clientX, e.clientY)}
+            onPointerUp={() => handleItemLeave(item.id)}
+            onPointerCancel={() => handleItemLeave(item.id)}
             onClick={() => onSelect?.(item.id)}
             style={buttonStyle}
             className={innerClass}
@@ -371,6 +471,7 @@ export function TabPillGlide({
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -453,6 +554,7 @@ export function VelocitySlider({
   const lastClientX = useRef<number | null>(null);
   const lastTime = useRef<number>(0);
   const decayTimer = useRef<number | null>(null);
+  const draggingRef = useRef(false);
 
   const [dragging, setDragging] = useState(false);
   const [tiltDeg, setTiltDeg] = useState(0);
@@ -508,26 +610,33 @@ export function VelocitySlider({
           }
         }}
         onPointerDown={(e) => {
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          try {
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          } catch {}
+          draggingRef.current = true;
           setDragging(true);
           lastClientX.current = e.clientX;
           lastTime.current = performance.now();
           updateFromClientX(e.clientX);
         }}
         onPointerMove={(e) => {
-          if (!dragging) return;
+          if (!draggingRef.current) return;
           updateFromClientX(e.clientX);
         }}
         onPointerUp={() => {
+          draggingRef.current = false;
           setDragging(false);
           setTiltDeg(0);
           lastClientX.current = null;
         }}
         onPointerCancel={() => {
+          draggingRef.current = false;
           setDragging(false);
           setTiltDeg(0);
           lastClientX.current = null;
         }}
+        onContextMenu={(e) => e.preventDefault()}
+        style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", touchAction: "none" }}
         className="relative h-3.5 rounded-full bg-[#2A1F16] border border-[#3E2D20] cursor-pointer touch-none"
       >
         {/* Amber Liquid Fill Track */}
@@ -765,6 +874,8 @@ export function HoldConfirmButton({
   const [state, setState] = useState<"idle" | "holding" | "released" | "confirmed">("idle");
   const rafRef = useRef<number | null>(null);
   const startRef = useRef<number>(0);
+  const holdingRef = useRef(false);
+  const pointerIdRef = useRef<number | null>(null);
 
   const stopTimer = () => {
     if (rafRef.current !== null) {
@@ -775,16 +886,25 @@ export function HoldConfirmButton({
 
   useEffect(() => () => stopTimer(), []);
 
-  const beginHold = () => {
+  const beginHold = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (disabled) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pointerIdRef.current = e.pointerId;
+    } catch {}
     stopTimer();
+    holdingRef.current = true;
     setState("holding");
     startRef.current = performance.now();
 
     const tick = (now: number) => {
+      if (!holdingRef.current) return;
       const pct = Math.min(100, ((now - startRef.current) / holdDurationMs) * 100);
       setProgress(pct);
       if (pct >= 100) {
+        holdingRef.current = false;
+        pointerIdRef.current = null;
         stopTimer();
         setState("confirmed");
         void onConfirm();
@@ -799,8 +919,17 @@ export function HoldConfirmButton({
     rafRef.current = requestAnimationFrame(tick);
   };
 
-  const cancelHold = () => {
-    if (state !== "holding") return;
+  const cancelHold = (e?: React.PointerEvent<HTMLButtonElement>) => {
+    if (!holdingRef.current) return;
+    if (
+      e?.type === "pointerleave" &&
+      pointerIdRef.current !== null &&
+      e.currentTarget.hasPointerCapture?.(pointerIdRef.current)
+    ) {
+      return;
+    }
+    holdingRef.current = false;
+    pointerIdRef.current = null;
     stopTimer();
     setProgress(0);
     setState("released");
@@ -817,9 +946,16 @@ export function HoldConfirmButton({
       type="button"
       disabled={disabled}
       onPointerDown={beginHold}
-      onPointerUp={cancelHold}
-      onPointerLeave={cancelHold}
-      onPointerCancel={cancelHold}
+      onPointerUp={(e) => cancelHold(e)}
+      onPointerLeave={(e) => cancelHold(e)}
+      onPointerCancel={(e) => cancelHold(e)}
+      onContextMenu={(e) => e.preventDefault()}
+      style={{
+        WebkitTouchCallout: "none",
+        WebkitUserSelect: "none",
+        touchAction: "none",
+        transform: state === "holding" ? "scale(0.98)" : "scale(1)",
+      }}
       className={`relative overflow-hidden select-none touch-none border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
         variant === "danger"
           ? "border-[#D94E3E]/40 bg-[#231412] text-[#F7C5BE] hover:border-[#D94E3E]/80"
@@ -931,16 +1067,17 @@ export function VelocityTiltCard({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const lastX = useRef<number | null>(null);
+  const touchActive = useRef(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, skew: 0 });
 
-  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const updateTilt = (clientX: number, clientY: number) => {
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const nx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-    const ny = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-    const dx = lastX.current !== null ? Math.max(-18, Math.min(18, e.clientX - lastX.current)) : 0;
-    lastX.current = e.clientX;
+    const nx = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+    const ny = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+    const dx = lastX.current !== null ? Math.max(-18, Math.min(18, clientX - lastX.current)) : 0;
+    lastX.current = clientX;
 
     setTilt({
       rx: -ny * 4,
@@ -949,15 +1086,32 @@ export function VelocityTiltCard({
     });
   };
 
+  const resetTilt = () => {
+    lastX.current = null;
+    touchActive.current = false;
+    setTilt({ rx: 0, ry: 0, skew: 0 });
+  };
+
   return (
     <div
       ref={ref}
-      onMouseMove={handleMove}
-      onMouseLeave={() => {
-        lastX.current = null;
-        setTilt({ rx: 0, ry: 0, skew: 0 });
+      onMouseMove={(e) => updateTilt(e.clientX, e.clientY)}
+      onMouseLeave={resetTilt}
+      onPointerDown={(e) => {
+        if (e.pointerType !== "mouse") {
+          touchActive.current = true;
+          updateTilt(e.clientX, e.clientY);
+        }
       }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" && touchActive.current) {
+          updateTilt(e.clientX, e.clientY);
+        }
+      }}
+      onPointerUp={resetTilt}
+      onPointerCancel={resetTilt}
       style={{
+        touchAction: "pan-y",
         transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) skewX(${tilt.skew}deg)`,
         transition:
           tilt.rx === 0 && tilt.ry === 0

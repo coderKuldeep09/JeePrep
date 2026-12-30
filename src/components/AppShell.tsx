@@ -30,56 +30,69 @@ export function AppShell({ user, children }: AppShellProps) {
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <header className="sticky top-0 z-30 pt-3">
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#16100B]/92 backdrop-blur-xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.75)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <MagneticButton
-                type="button"
-                strength={7}
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden px-3.5 py-1.5 rounded-xl border border-[#36271C] bg-[#1E1610] text-xs font-semibold text-[#F6EFE6] hover:border-[#E5A93C]/60 active:scale-95"
-                aria-label="Open navigation sidebar"
-              >
-                Menu
-              </MagneticButton>
-              <MagneticLink
-                href="/"
-                strength={7}
-                className="font-bold text-[#F6EFE6] tracking-tight text-sm sm:text-base px-2 py-1 rounded-xl hover:bg-[#1E1610]/70"
-              >
-                <span>
-                  JEE<span className="gradient-text-brand">Prep</span>
-                </span>
-              </MagneticLink>
+          <div className="rounded-2xl bg-[#16100B]/92 backdrop-blur-xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.75)]">
+            <div className="px-4 sm:px-6 h-14 lg:h-16 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <MagneticButton
+                  type="button"
+                  strength={7}
+                  onClick={() => setSidebarOpen(true)}
+                  className="lg:hidden px-3 py-1.5 rounded-xl border border-[#36271C] bg-[#1E1610] text-xs font-semibold text-[#F6EFE6] hover:border-[#E5A93C]/60"
+                  aria-label="Open navigation sidebar"
+                >
+                  Menu
+                </MagneticButton>
+                <MagneticLink
+                  href="/"
+                  strength={7}
+                  className="font-bold text-[#F6EFE6] tracking-tight text-sm sm:text-base px-2 py-1 rounded-xl hover:bg-[#1E1610]/70"
+                >
+                  <span>
+                    JEE<span className="gradient-text-brand">Prep</span>
+                  </span>
+                </MagneticLink>
+              </div>
+
+              <nav className="hidden lg:flex items-center">
+                <TabPillGlide
+                  items={NAV_ITEMS}
+                  activeId={activeNavId}
+                  persistenceKey="main-navbar"
+                  magneticStrength={8}
+                />
+              </nav>
+
+              <div className="flex items-center gap-2">
+                <MagneticLink
+                  href="/reports"
+                  strength={6}
+                  className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
+                  title="Open Student Reports"
+                >
+                  <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
+                  <span className="text-[#AB9884]">· {user.target_exam}</span>
+                </MagneticLink>
+                <MagneticLink
+                  href="/"
+                  strength={7}
+                  className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6] transition-colors"
+                  title="Home / Landing Page"
+                >
+                  Home
+                </MagneticLink>
+              </div>
             </div>
 
-            <nav className="hidden lg:flex items-center">
+            {/* Phone & Tablet live TabPillGlide navigation bar */}
+            <nav className="lg:hidden border-t border-[#36271C]/70 px-3 py-2 flex justify-center">
               <TabPillGlide
+                compact
                 items={NAV_ITEMS}
                 activeId={activeNavId}
-                persistenceKey="main-navbar"
-                magneticStrength={8}
+                persistenceKey="main-navbar-mobile"
+                magneticStrength={6}
               />
             </nav>
-
-            <div className="flex items-center gap-2">
-              <MagneticLink
-                href="/reports"
-                strength={6}
-                className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
-                title="Open Student Reports"
-              >
-                <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
-                <span className="text-[#AB9884]">· {user.target_exam}</span>
-              </MagneticLink>
-              <MagneticLink
-                href="/"
-                strength={7}
-                className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6] transition-colors"
-                title="Home / Landing Page"
-              >
-                Home
-              </MagneticLink>
-            </div>
           </div>
         </div>
       </header>

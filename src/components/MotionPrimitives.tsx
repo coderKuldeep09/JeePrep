@@ -170,40 +170,26 @@ export function TabPillGlide({
   pillClassName = "",
 }: TabPillGlideProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
+  const activeAnimRef = useRef<Animation | null>(null);
   const prevBoxRef = useRef<{ left: number; width: number } | null>(
     persistenceKey ? persistentPillBoxes.get(persistenceKey) ?? null : null
   );
-  const [hoverOffsets, setHoverOffsets] = useState<Record<string, { x: number; y: number }>>({});
 
-  const [pillStyle, setPillStyle] = useState<{
-    left: number;
-    width: number;
-    transition: string;
-    opacity: number;
-  }>(() => {
-    const cached = persistenceKey ? persistentPillBoxes.get(persistenceKey) : undefined;
-    if (cached) {
-      return {
-        left: cached.left,
-        width: cached.width,
-        transition: "none",
-        opacity: 1,
-      };
-    }
-    return {
-      left: 0,
-      width: 0,
-      transition: "none",
-      opacity: 0,
-    };
-  });
+  // Stable primitive key so inline `.map(...)` arrays in parents never cancel an active glide
+  const itemsKey = items.map((i) => `${i.id}:${i.label}`).join("|");
 
   useLayoutEffect(() => {
     const container = containerRef.current;
+    const pill = pillRef.current;
     const activeEl = itemRefs.current[activeId];
-    if (!container || !activeEl) {
-      setPillStyle((prev) => (prev.opacity === 0 ? prev : { ...prev, opacity: 0 }));
+    if (!container || !pill) return;
+
+    if (!activeEl) {
+      activeAnimRef.current?.cancel();
+      activeAnimRef.current = null;
+      pill.style.opacity = "0";
       return;
     }
 
@@ -211,63 +197,93 @@ export function TabPillGlide({
     const aRect = activeEl.getBoundingClientRect();
     const targetLeft = aRect.left - cRect.left;
     const targetWidth = aRect.width;
-
-    const prev = prevBoxRef.current;
-    if (!prev) {
-      const nextBox = { left: targetLeft, width: targetWidth };
-      prevBoxRef.current = nextBox;
-      if (persistenceKey) persistentPillBoxes.set(persistenceKey, nextBox);
-      setPillStyle({
-        left: targetLeft,
-        width: targetWidth,
-        transition: "none",
-        opacity: 1,
-      });
-      return;
-    }
-
-    if (Math.abs(prev.left - targetLeft) < 1 && Math.abs(prev.width - targetWidth) < 1) {
-      setPillStyle({
-        left: targetLeft,
-        width: targetWidth,
-        transition: "none",
-        opacity: 1,
-      });
-      return;
-    }
+    if (targetWidth === 0) return;
 
     const finalBox = { left: targetLeft, width: targetWidth };
-    const movingRight = targetLeft > prev.left;
-    const stretchWidth = movingRight
-      ? Math.max(targetWidth, targetLeft + targetWidth - prev.left)
-      : Math.max(targetWidth, prev.left + prev.width - targetLeft);
-    const stretchLeft = movingRight ? prev.left : targetLeft;
+
+    // Snapshot current mid-flight pill rect if already animating
+    let startBox = prevBoxRef.current;
+    if (activeAnimRef.current && pill.style.opacity !== "0") {
+      const pRect = pill.getBoundingClientRect();
+      if (pRect.width > 0) {
+        startBox = { left: pRect.left - cRect.left, width: pRect.width };
+      }
+      activeAnimRef.current.cancel();
+      activeAnimRef.current = null;
+    }
+
+    const applyFinalBox = () => {
+      pill.style.transform = `translate3d(${targetLeft}px, 0, 0)`;
+      pill.style.width = `${targetWidth}px`;
+      pill.style.opacity = "1";
+    };
+
+    if (!startBox) {
+      prevBoxRef.current = finalBox;
+      if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
+      applyFinalBox();
+      return;
+    }
+
+    if (
+      Math.abs(startBox.left - targetLeft) < 0.75 &&
+      Math.abs(startBox.width - targetWidth) < 0.75
+    ) {
+      prevBoxRef.current = finalBox;
+      if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
+      applyFinalBox();
+      return;
+    }
 
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
-    // Phase 1: front edge glides forward smoothly
-    setPillStyle({
-      left: stretchLeft,
-      width: stretchWidth,
-      transition:
-        "transform 340ms cubic-bezier(0.16, 1, 0.3, 1), width 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease",
-      opacity: 1,
-    });
+    const dist = targetLeft - startBox.left;
+    const extraStretch = Math.min(34, Math.abs(dist) * 0.22);
+    const movingRight = dist >= 0;
+    const midLeft = movingRight
+      ? startBox.left + dist * 0.34
+      : startBox.left + dist * 0.48 - extraStretch * 0.35;
+    const midWidth =
+      startBox.width + (targetWidth - startBox.width) * 0.38 + extraStretch;
 
-    // Phase 2: trailing edge catches up cleanly at a relaxed pace
-    const t = window.setTimeout(() => {
-      setPillStyle({
-        left: targetLeft,
-        width: targetWidth,
-        transition:
-          "transform 500ms cubic-bezier(0.22, 1.16, 0.36, 1), width 500ms cubic-bezier(0.22, 1.16, 0.36, 1), opacity 220ms ease",
-        opacity: 1,
-      });
-    }, 175);
+    pill.style.opacity = "1";
 
-    return () => window.clearTimeout(t);
-  }, [activeId, items, persistenceKey]);
+    if (typeof pill.animate === "function") {
+      const anim = pill.animate(
+        [
+          {
+            transform: `translate3d(${startBox.left}px, 0, 0)`,
+            width: `${startBox.width}px`,
+          },
+          {
+            transform: `translate3d(${midLeft}px, 0, 0)`,
+            width: `${Math.max(24, midWidth)}px`,
+            offset: 0.38,
+          },
+          {
+            transform: `translate3d(${targetLeft}px, 0, 0)`,
+            width: `${targetWidth}px`,
+          },
+        ],
+        {
+          duration: 420,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "forwards",
+        }
+      );
+      activeAnimRef.current = anim;
+      anim.onfinish = () => {
+        if (activeAnimRef.current === anim) {
+          activeAnimRef.current = null;
+          applyFinalBox();
+          anim.cancel();
+        }
+      };
+    } else {
+      applyFinalBox();
+    }
+  }, [activeId, itemsKey, persistenceKey]);
 
   const handleItemMove = (id: string, e: React.MouseEvent<HTMLElement>) => {
     const el = itemRefs.current[id];
@@ -275,62 +291,53 @@ export function TabPillGlide({
     const rect = el.getBoundingClientRect();
     const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
     const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-    setHoverOffsets((prev) => ({
-      ...prev,
-      [id]: {
-        x: Math.max(-1, Math.min(1, relX)) * magneticStrength,
-        y: Math.max(-1, Math.min(1, relY)) * (magneticStrength * 0.65),
-      },
-    }));
+    const dx = Math.max(-1, Math.min(1, relX)) * magneticStrength;
+    const dy = Math.max(-1, Math.min(1, relY)) * (magneticStrength * 0.65);
+
+    el.style.transition = "transform 110ms ease-out, color 260ms ease";
+    el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    const labelEl = el.firstElementChild as HTMLElement | null;
+    if (labelEl) {
+      labelEl.style.transition = "transform 110ms ease-out";
+      labelEl.style.transform = `translate3d(${dx * 0.42}px, ${dy * 0.42}px, 0)`;
+    }
   };
 
   const handleItemLeave = (id: string) => {
-    setHoverOffsets((prev) => {
-      if (!prev[id] || (prev[id].x === 0 && prev[id].y === 0)) return prev;
-      return { ...prev, [id]: { x: 0, y: 0 } };
-    });
+    const el = itemRefs.current[id];
+    if (!el) return;
+    el.style.transition = "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1), color 260ms ease";
+    el.style.transform = "translate3d(0px, 0px, 0)";
+    const labelEl = el.firstElementChild as HTMLElement | null;
+    if (labelEl) {
+      labelEl.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)";
+      labelEl.style.transform = "translate3d(0px, 0px, 0)";
+    }
   };
 
   return (
     <div
       ref={containerRef}
+      style={{ transform: "translateZ(0)" }}
       className={`relative inline-flex items-center p-1 rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
     >
       <span
+        ref={pillRef}
         aria-hidden
         style={{
-          transform: `translate3d(${pillStyle.left}px, 0, 0)`,
-          width: `${pillStyle.width}px`,
-          opacity: pillStyle.opacity,
-          transition: pillStyle.transition,
+          willChange: "transform, width",
         }}
-        className={`absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-[0_6px_18px_-4px_rgba(229,169,60,0.5)] pointer-events-none ${pillClassName}`}
+        className={`opacity-0 absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-[0_4px_14px_-4px_rgba(229,169,60,0.45)] pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
         const isActive = item.id === activeId;
-        const off = hoverOffsets[item.id] ?? { x: 0, y: 0 };
-        const isIdle = off.x === 0 && off.y === 0;
         const innerClass = `relative z-10 ${
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
             : "px-3.5 py-2 rounded-xl text-xs sm:text-sm"
-        } font-semibold whitespace-nowrap inline-flex items-center justify-center ${
+        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-300 ${
           isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
-
-        const buttonStyle: React.CSSProperties = {
-          transform: `translate3d(${off.x}px, ${off.y}px, 0)`,
-          transition: isIdle
-            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1), color 340ms ease"
-            : "transform 110ms ease-out, color 340ms ease",
-        };
-
-        const labelStyle: React.CSSProperties = {
-          transform: `translate3d(${off.x * 0.42}px, ${off.y * 0.42}px, 0)`,
-          transition: isIdle
-            ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
-            : "transform 110ms ease-out",
-        };
 
         if (item.href) {
           return (
@@ -342,12 +349,9 @@ export function TabPillGlide({
               }}
               onMouseMove={(e) => handleItemMove(item.id, e)}
               onMouseLeave={() => handleItemLeave(item.id)}
-              style={buttonStyle}
               className={innerClass}
             >
-              <span style={labelStyle} className="pointer-events-none">
-                {item.label}
-              </span>
+              <span className="pointer-events-none">{item.label}</span>
             </Link>
           );
         }
@@ -362,12 +366,9 @@ export function TabPillGlide({
             onMouseMove={(e) => handleItemMove(item.id, e)}
             onMouseLeave={() => handleItemLeave(item.id)}
             onClick={() => onSelect?.(item.id)}
-            style={buttonStyle}
             className={innerClass}
           >
-            <span style={labelStyle} className="pointer-events-none">
-              {item.label}
-            </span>
+            <span className="pointer-events-none">{item.label}</span>
           </button>
         );
       })}

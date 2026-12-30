@@ -269,22 +269,21 @@ select option {
   animation: barFloat 2.8s ease-in-out infinite;
 }
 
-/* Smooth Page Change Transition (app/template.tsx) */
+/* Smooth Page Change Transition (app/(portal)/template.tsx) - GPU transform/opacity without expensive full-page blur */
 @keyframes pageRouteEnter {
   0% {
     opacity: 0;
     transform: translate3d(0, 12px, 0) scale(0.992);
-    filter: blur(4px);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0px);
   }
 }
 
 .animate-page-enter {
-  animation: pageRouteEnter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: pageRouteEnter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* KaTeX dark mode legibility */

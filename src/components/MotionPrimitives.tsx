@@ -236,34 +236,35 @@ export function TabPillGlide({
       return;
     }
 
+    const finalBox = { left: targetLeft, width: targetWidth };
     const movingRight = targetLeft > prev.left;
     const stretchWidth = movingRight
       ? Math.max(targetWidth, targetLeft + targetWidth - prev.left)
       : Math.max(targetWidth, prev.left + prev.width - targetLeft);
     const stretchLeft = movingRight ? prev.left : targetLeft;
 
-    // Phase 1: front edge shoots forward
+    prevBoxRef.current = finalBox;
+    if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
+
+    // Phase 1: front edge glides forward smoothly
     setPillStyle({
       left: stretchLeft,
       width: stretchWidth,
       transition:
-        "transform 180ms cubic-bezier(0.16, 1, 0.3, 1), width 180ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "transform 340ms cubic-bezier(0.16, 1, 0.3, 1), width 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease",
       opacity: 1,
     });
 
-    // Phase 2: trailing edge catches up cleanly
+    // Phase 2: trailing edge catches up cleanly at a relaxed pace
     const t = window.setTimeout(() => {
-      const finalBox = { left: targetLeft, width: targetWidth };
       setPillStyle({
         left: targetLeft,
         width: targetWidth,
         transition:
-          "transform 280ms cubic-bezier(0.22, 1.24, 0.36, 1), width 280ms cubic-bezier(0.22, 1.24, 0.36, 1)",
+          "transform 500ms cubic-bezier(0.22, 1.16, 0.36, 1), width 500ms cubic-bezier(0.22, 1.16, 0.36, 1), opacity 220ms ease",
         opacity: 1,
       });
-      prevBoxRef.current = finalBox;
-      if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
-    }, 95);
+    }, 175);
 
     return () => window.clearTimeout(t);
   }, [activeId, items, persistenceKey]);
@@ -320,8 +321,8 @@ export function TabPillGlide({
         const buttonStyle: React.CSSProperties = {
           transform: `translate3d(${off.x}px, ${off.y}px, 0)`,
           transition: isIdle
-            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1), color 200ms ease"
-            : "transform 110ms ease-out, color 200ms ease",
+            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1), color 340ms ease"
+            : "transform 110ms ease-out, color 340ms ease",
         };
 
         const labelStyle: React.CSSProperties = {

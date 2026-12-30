@@ -3,6 +3,12 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  HoldConfirmButton,
+  MagneticLink,
+  SearchExpandInput,
+  SkeletonHandoff,
+} from "./MotionPrimitives";
 import type { TestSession } from "@/types";
 import {
   readBrowserBackup,
@@ -234,16 +240,16 @@ export function ReportsClient() {
   const trend = analytics?.trend ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-reveal">
       {/* Header */}
-      <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
-        <div className="soft-blush-card rounded-[22px] p-6">
+      <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
+        <div className="soft-blush-card rounded-[26px] p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F6EFE6]">
                 <span className="gradient-text-brand">Reports</span> & Performance Analytics
               </h1>
-              <p className="text-slate-600 text-sm mt-1">
+              <p className="text-[#B8A592] text-sm mt-1">
                 Your private browser profile keeps your mock tests separate from other students and
                 auto-syncs to browser storage. Download a backup file anytime to move devices.
               </p>
@@ -252,14 +258,14 @@ export function ReportsClient() {
               <button
                 type="button"
                 onClick={handleExportBackup}
-                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F] inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6] transition-colors"
               >
                 Save Backup (.json)
               </button>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F] inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6] transition-colors"
               >
                 Restore Backup
               </button>
@@ -270,22 +276,24 @@ export function ReportsClient() {
                 onChange={handleImportBackup}
                 className="hidden"
               />
-              <Link
+              <MagneticLink
                 href="/practice"
-                className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F]"
+                strength={6}
+                className="px-4 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6]"
               >
                 + Practice
-              </Link>
-              <Link
+              </MagneticLink>
+              <MagneticLink
                 href="/mock-test"
-                className="gradient-btn-brand px-4 py-2 rounded-xl text-white text-xs font-semibold"
+                strength={8}
+                className="gradient-btn-brand px-4 py-2 rounded-xl text-xs font-extrabold"
               >
                 + Mock Test
-              </Link>
+              </MagneticLink>
             </div>
           </div>
           {backupNotice && (
-            <div className="mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+            <div className="mt-4 px-4 py-2.5 rounded-xl bg-[#142019] border border-[#38C993]/40 text-xs font-semibold text-[#38C993] animate-origin-pop">
               {backupNotice}
             </div>
           )}
@@ -293,9 +301,9 @@ export function ReportsClient() {
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+      <div className="espresso-card rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#E5A93C]">
             Filter Records & Analytics
           </div>
           <button
@@ -310,7 +318,7 @@ export function ReportsClient() {
               setFromDate("");
               setToDate("");
             }}
-            className="text-xs font-semibold text-indigo-600 hover:underline"
+            className="text-xs font-semibold text-[#F4BE52] hover:underline"
           >
             Reset Filters
           </button>
@@ -318,11 +326,11 @@ export function ReportsClient() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Mode</label>
+            <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Mode</label>
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="ALL">All (Practice + Mock)</option>
               <option value="PRACTICE">Practice Only</option>
@@ -331,11 +339,11 @@ export function ReportsClient() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Subject</label>
+            <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Subject</label>
             <select
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="All">All Subjects</option>
               <option value="Physics">Physics</option>
@@ -345,13 +353,13 @@ export function ReportsClient() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+            <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">
               Difficulty
             </label>
             <select
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="All">All Difficulties</option>
               <option value="Easy">Easy</option>
@@ -361,11 +369,11 @@ export function ReportsClient() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Status</label>
+            <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Status</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="ALL">All Statuses</option>
               <option value="COMPLETED">Completed</option>
@@ -374,11 +382,11 @@ export function ReportsClient() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Window</label>
+            <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Window</label>
             <select
               value={days}
               onChange={(e) => setDays(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="0">All Time</option>
               <option value="7">Last 7 Days</option>
@@ -387,13 +395,12 @@ export function ReportsClient() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Search</label>
-            <input
-              type="text"
+            <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Search</label>
+            <SearchExpandInput
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={setSearch}
               placeholder="Search title..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              collapsedLabel="Search"
             />
           </div>
         </div>
@@ -402,36 +409,36 @@ export function ReportsClient() {
       {/* KPI Overview */}
       {ov && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="text-xs font-semibold text-slate-500 mb-1">Completed Records</div>
-            <div className="text-2xl font-bold text-slate-900">{ov.totalSessions}</div>
-            <div className="text-xs text-slate-500 mt-1">
+          <div className="espresso-card espresso-card-interactive rounded-2xl p-5">
+            <div className="text-xs font-semibold text-[#AB9884] mb-1">Completed Records</div>
+            <div className="text-2xl font-bold text-[#F6EFE6]">{ov.totalSessions}</div>
+            <div className="text-xs text-[#8E7C69] mt-1">
               {ov.practiceSessions} Practice · {ov.mockSessions} Mock
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="text-xs font-semibold text-slate-500 mb-1">Overall Accuracy</div>
-            <div className="text-2xl font-bold text-emerald-600">{ov.overallAccuracy}%</div>
-            <div className="text-xs text-slate-500 mt-1">
+          <div className="espresso-card espresso-card-interactive rounded-2xl p-5">
+            <div className="text-xs font-semibold text-[#AB9884] mb-1">Overall Accuracy</div>
+            <div className="text-2xl font-bold text-[#38C993]">{ov.overallAccuracy}%</div>
+            <div className="text-xs text-[#8E7C69] mt-1">
               {ov.totalCorrect} right / {ov.totalWrong} wrong
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="text-xs font-semibold text-slate-500 mb-1">Avg Score %</div>
-            <div className="text-2xl font-bold text-slate-900">{ov.avgScorePercent}%</div>
-            <div className="text-xs text-slate-500 mt-1">
+          <div className="espresso-card espresso-card-interactive rounded-2xl p-5">
+            <div className="text-xs font-semibold text-[#AB9884] mb-1">Avg Score %</div>
+            <div className="text-2xl font-bold text-[#F4BE52]">{ov.avgScorePercent}%</div>
+            <div className="text-xs text-[#8E7C69] mt-1">
               {ov.totalSolved} attempted of {ov.totalQuestionsSeen}
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="text-xs font-semibold text-slate-500 mb-1">Total Study Time</div>
-            <div className="text-2xl font-bold text-slate-900">
+          <div className="espresso-card espresso-card-interactive rounded-2xl p-5">
+            <div className="text-xs font-semibold text-[#AB9884] mb-1">Total Study Time</div>
+            <div className="text-2xl font-bold text-[#F6EFE6]">
               {Math.round(ov.totalTimeSec / 60)}m
             </div>
-            <div className="text-xs text-slate-500 mt-1">
+            <div className="text-xs text-[#8E7C69] mt-1">
               {ov.totalSolved > 0
                 ? `${Math.round(ov.totalTimeSec / ov.totalSolved)}s avg/question`
                 : "No attempts yet"}
@@ -444,17 +451,17 @@ export function ReportsClient() {
       {analytics && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Trend Chart */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <h2 className="font-bold text-slate-900 text-sm mb-3">
+          <div className="espresso-card rounded-2xl p-5">
+            <h2 className="font-bold text-[#F6EFE6] text-sm mb-3">
               Score % Trend (Recent Sessions)
             </h2>
             {trend.length === 0 ? (
-              <div className="h-44 flex items-center justify-center text-xs text-slate-400">
+              <div className="h-44 flex items-center justify-center text-xs text-[#8E7C69]">
                 Complete a test or practice to see your score trend
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="h-40 flex items-end gap-2 pt-4 pb-1 border-b border-slate-200">
+                <div className="h-40 flex items-end gap-2 pt-4 pb-1 border-b border-[#36271C]">
                   {trend.map((t) => {
                     const heightPct = Math.max(8, Math.min(100, Math.max(0, t.scorePercent)));
                     return (
@@ -462,13 +469,13 @@ export function ReportsClient() {
                         key={t.id}
                         className="flex-1 flex flex-col items-center justify-end h-full group relative"
                       >
-                        <div className="text-[10px] font-bold text-slate-600 mb-1">
+                        <div className="text-[10px] font-bold text-[#AB9884] mb-1">
                           {Math.round(t.scorePercent)}%
                         </div>
                         <div
                           style={{ height: `${heightPct}%` }}
-                          className={`w-full max-w-[32px] rounded-t-lg transition-all ${
-                            t.mode === "MOCK" ? "bg-indigo-500" : "bg-emerald-500"
+                          className={`w-full max-w-[32px] rounded-t-lg transition-all duration-500 ${
+                            t.mode === "MOCK" ? "bg-[#E5A93C]" : "bg-[#38C993]"
                           }`}
                           title={`${t.title}: ${t.score}/${t.maxScore} (${t.accuracy}% acc)`}
                         />
@@ -476,12 +483,12 @@ export function ReportsClient() {
                     );
                   })}
                 </div>
-                <div className="flex items-center gap-4 text-[11px] text-slate-500">
+                <div className="flex items-center gap-4 text-[11px] text-[#AB9884]">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded bg-emerald-500 inline-block" /> Practice
+                    <span className="w-2.5 h-2.5 rounded bg-[#38C993] inline-block" /> Practice
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded bg-indigo-500 inline-block" /> Mock Test
+                    <span className="w-2.5 h-2.5 rounded bg-[#E5A93C] inline-block" /> Mock Test
                   </span>
                 </div>
               </div>
@@ -489,26 +496,26 @@ export function ReportsClient() {
           </div>
 
           {/* Subject Mastery */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h2 className="font-bold text-slate-900 text-sm">Subject-Wise Accuracy</h2>
+          <div className="espresso-card rounded-2xl p-5 space-y-4">
+            <h2 className="font-bold text-[#F6EFE6] text-sm">Subject-Wise Accuracy</h2>
             <div className="space-y-3.5">
               {analytics.bySubject.map((s) => (
                 <div key={s.subject} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-slate-800">{s.subject}</span>
-                    <span className="text-slate-600">
+                    <span className="font-semibold text-[#F6EFE6]">{s.subject}</span>
+                    <span className="text-[#AB9884]">
                       {s.correct}/{s.attempted} ({s.accuracy}%) · {s.avgTimeSec}s/Q
                     </span>
                   </div>
-                  <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-[#241B14] overflow-hidden">
                     <div
                       style={{ width: `${s.accuracy}%` }}
-                      className={`h-full rounded-full ${
+                      className={`h-full rounded-full transition-all duration-700 ${
                         s.subject === "Physics"
-                          ? "bg-indigo-500"
+                          ? "bg-[#E5A93C]"
                           : s.subject === "Chemistry"
-                          ? "bg-emerald-500"
-                          : "bg-violet-500"
+                          ? "bg-[#38C993]"
+                          : "bg-[#E47838]"
                       }`}
                     />
                   </div>
@@ -518,26 +525,26 @@ export function ReportsClient() {
           </div>
 
           {/* Difficulty Breakdown */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h2 className="font-bold text-slate-900 text-sm">Difficulty Breakdown</h2>
+          <div className="espresso-card rounded-2xl p-5 space-y-4">
+            <h2 className="font-bold text-[#F6EFE6] text-sm">Difficulty Breakdown</h2>
             <div className="space-y-3.5">
               {analytics.byDifficulty.map((d) => (
                 <div key={d.difficulty} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-slate-800">{d.difficulty}</span>
-                    <span className="text-slate-600">
+                    <span className="font-semibold text-[#F6EFE6]">{d.difficulty}</span>
+                    <span className="text-[#AB9884]">
                       {d.correct}/{d.attempted} ({d.accuracy}%)
                     </span>
                   </div>
-                  <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-[#241B14] overflow-hidden">
                     <div
                       style={{ width: `${d.accuracy}%` }}
-                      className={`h-full rounded-full ${
+                      className={`h-full rounded-full transition-all duration-700 ${
                         d.difficulty === "Easy"
-                          ? "bg-emerald-500"
+                          ? "bg-[#38C993]"
                           : d.difficulty === "Medium"
-                          ? "bg-amber-500"
-                          : "bg-rose-500"
+                          ? "bg-[#E5A93C]"
+                          : "bg-[#D94E3E]"
                       }`}
                     />
                   </div>
@@ -550,39 +557,39 @@ export function ReportsClient() {
 
       {/* Chapter-wise Performance Table */}
       {analytics && analytics.chapterBreakdown.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
-          <h2 className="font-bold text-slate-900 text-sm mb-3">
+        <div className="espresso-card rounded-2xl p-5 overflow-x-auto">
+          <h2 className="font-bold text-[#F6EFE6] text-sm mb-3">
             Chapter-Wise Strength & Weakness Analysis
           </h2>
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 uppercase">
+              <tr className="border-b border-[#36271C] text-[#AB9884] uppercase">
                 <th className="py-2 pr-4">Subject</th>
                 <th className="py-2 pr-4">Chapter</th>
                 <th className="py-2 px-3">Seen</th>
                 <th className="py-2 px-3">Attempted</th>
-                <th className="py-2 px-3 text-emerald-700">Correct</th>
-                <th className="py-2 px-3 text-red-600">Wrong</th>
+                <th className="py-2 px-3 text-[#38C993]">Correct</th>
+                <th className="py-2 px-3 text-[#D94E3E]">Wrong</th>
                 <th className="py-2 pl-3">Accuracy</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#36271C]/60">
               {analytics.chapterBreakdown.map((c) => (
-                <tr key={`${c.subject}-${c.chapter}`}>
-                  <td className="py-2.5 pr-4 font-semibold text-slate-700">{c.subject}</td>
-                  <td className="py-2.5 pr-4 font-medium text-slate-900">{c.chapter}</td>
+                <tr key={`${c.subject}-${c.chapter}`} className="hover:bg-[#1E1610]/60">
+                  <td className="py-2.5 pr-4 font-semibold text-[#B8A592]">{c.subject}</td>
+                  <td className="py-2.5 pr-4 font-medium text-[#F6EFE6]">{c.chapter}</td>
                   <td className="py-2.5 px-3">{c.total}</td>
                   <td className="py-2.5 px-3">{c.attempted}</td>
-                  <td className="py-2.5 px-3 font-semibold text-emerald-700">{c.correct}</td>
-                  <td className="py-2.5 px-3 font-semibold text-red-600">{c.wrong}</td>
+                  <td className="py-2.5 px-3 font-semibold text-[#38C993]">{c.correct}</td>
+                  <td className="py-2.5 px-3 font-semibold text-[#D94E3E]">{c.wrong}</td>
                   <td className="py-2.5 pl-3">
                     <span
                       className={`px-2 py-0.5 rounded-md font-bold ${
                         c.accuracy >= 70
-                          ? "bg-emerald-50 text-emerald-700"
+                          ? "bg-[#38C993]/15 text-[#38C993]"
                           : c.accuracy >= 40
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-red-50 text-red-700"
+                          ? "bg-[#E5A93C]/15 text-[#F4BE52]"
+                          : "bg-[#D94E3E]/15 text-[#F79A8E]"
                       }`}
                     >
                       {c.accuracy}%
@@ -596,9 +603,9 @@ export function ReportsClient() {
       )}
 
       {/* All Recorded Sessions List */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
+      <div className="espresso-card rounded-2xl p-5 overflow-x-auto">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-bold text-slate-900 text-sm">
+          <h2 className="font-bold text-[#F6EFE6] text-sm">
             All Recorded Sessions ({sessions.length})
           </h2>
           <div className="flex items-center gap-2 text-xs">
@@ -606,30 +613,33 @@ export function ReportsClient() {
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-slate-200"
+              className="px-2.5 py-1 rounded-lg bg-[#140E0A] border border-[#36271C] text-[#F6EFE6]"
               title="From date"
             />
-            <span className="text-slate-400">to</span>
+            <span className="text-[#8E7C69]">to</span>
             <input
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-slate-200"
+              className="px-2.5 py-1 rounded-lg bg-[#140E0A] border border-[#36271C] text-[#F6EFE6]"
               title="To date"
             />
           </div>
         </div>
 
         {loading ? (
-          <div className="py-8 text-center text-sm text-slate-500">Loading records...</div>
+          <div className="space-y-3 py-2">
+            <SkeletonHandoff lines={2} />
+            <SkeletonHandoff lines={2} />
+          </div>
         ) : sessions.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">
+          <div className="py-10 text-center text-sm text-[#AB9884]">
             No matching sessions found. Start a Practice session or Mock Test!
           </div>
         ) : (
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+              <tr className="border-b border-[#36271C] text-xs text-[#AB9884] uppercase">
                 <th className="py-2.5 pr-3">Mode</th>
                 <th className="py-2.5 pr-4">Title</th>
                 <th className="py-2.5 px-3">Subjects</th>
@@ -640,7 +650,7 @@ export function ReportsClient() {
                 <th className="py-2.5 pl-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#36271C]/60">
               {sessions.map((s) => {
                 const rowHref =
                   s.status === "IN_PROGRESS" && s.paperId
@@ -650,51 +660,51 @@ export function ReportsClient() {
                 <tr
                   key={s.id}
                   onClick={() => router.push(rowHref)}
-                  className="hover:bg-indigo-50/40 cursor-pointer transition-colors"
+                  className="hover:bg-[#1E1610] cursor-pointer transition-colors"
                 >
                   <td className="py-3 pr-3">
                     <span
                       className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
                         s.mode === "MOCK"
-                          ? "bg-indigo-50 text-indigo-700"
-                          : "bg-emerald-50 text-emerald-700"
+                          ? "bg-[#E5A93C]/15 text-[#F4BE52]"
+                          : "bg-[#CF6D28]/20 text-[#F7A36B]"
                       }`}
                     >
                       {s.mode}
                     </span>
                   </td>
                   <td className="py-3 pr-4">
-                    <div className="font-semibold text-slate-900">{s.title}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">
+                    <div className="font-semibold text-[#F6EFE6]">{s.title}</div>
+                    <div className="text-xs text-[#AB9884] mt-0.5">
                       {new Date(s.started_at.includes("T") ? s.started_at : s.started_at.replace(" ", "T") + "Z").toLocaleString()}
                       {s.status === "COMPLETED" && (
                         <span className="ml-2 font-semibold">
-                          · <span className="text-emerald-700">+{s.correct_count} Right</span>
+                          · <span className="text-[#38C993]">+{s.correct_count} Right</span>
                           {" · "}
-                          <span className="text-rose-600">-{s.wrong_count} Wrong</span>
+                          <span className="text-[#D94E3E]">-{s.wrong_count} Wrong</span>
                           {" · "}
-                          <span className="text-slate-500">{s.unattempted_count} Skipped</span>
+                          <span className="text-[#8E7C69]">{s.unattempted_count} Skipped</span>
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="py-3 px-3 text-xs text-slate-600">{s.subjects.join(", ")}</td>
-                  <td className="py-3 px-3 font-bold text-slate-900">
+                  <td className="py-3 px-3 text-xs text-[#B8A592]">{s.subjects.join(", ")}</td>
+                  <td className="py-3 px-3 font-bold text-[#F6EFE6]">
                     {s.status === "COMPLETED" ? `${s.score}/${s.max_score}` : "—"}
                   </td>
-                  <td className="py-3 px-3 text-xs font-semibold">
+                  <td className="py-3 px-3 text-xs font-semibold text-[#F4BE52]">
                     {s.status === "COMPLETED" ? `${s.accuracy}%` : "—"}
                   </td>
-                  <td className="py-3 px-3 text-xs text-slate-600">
+                  <td className="py-3 px-3 text-xs text-[#B8A592]">
                     {Math.round(s.time_taken_sec / 60)}m {s.time_taken_sec % 60}s
                   </td>
                   <td className="py-3 px-3">
                     {s.status === "COMPLETED" ? (
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-xs font-semibold text-emerald-700">
+                      <span className="px-2 py-0.5 rounded bg-[#38C993]/15 text-xs font-semibold text-[#38C993]">
                         Completed
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-xs font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
                         In Progress
                       </span>
                     )}
@@ -706,18 +716,20 @@ export function ReportsClient() {
                     <div className="inline-flex items-center gap-2">
                       <Link
                         href={rowHref}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold"
                       >
                         {s.status === "COMPLETED" ? "Full History" : "Resume"}
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(s.id)}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
-                        title="Delete record"
-                      >
-                        Delete
-                      </button>
+                      <HoldConfirmButton
+                        idleLabel="Hold Delete"
+                        holdingLabel="Deleting..."
+                        releasedLabel="Kept Safe"
+                        confirmedLabel="Deleted"
+                        holdDurationMs={750}
+                        variant="danger"
+                        onConfirm={() => handleDelete(s.id)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs"
+                      />
                     </div>
                   </td>
                 </tr>

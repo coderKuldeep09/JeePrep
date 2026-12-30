@@ -3,6 +3,11 @@
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { MathText } from "./MathText";
+import {
+  LiquidBookmarkButton,
+  SearchExpandInput,
+  TabPillGlide,
+} from "./MotionPrimitives";
 import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
 import type { Difficulty, PyqPaper, Question, QuestionType, Subject } from "@/types";
 
@@ -212,17 +217,17 @@ export function ArchiveClient() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-reveal">
       {/* Banner */}
-      <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
-        <div className="soft-blush-card rounded-[22px] p-6">
+      <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
+        <div className="soft-blush-card rounded-[26px] p-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F6EFE6]">
                 <span className="gradient-text-brand">173 PYQ Papers</span>, 39 Notes &amp; 13,444+
                 Questions
               </h1>
-              <p className="text-slate-600 text-sm mt-1">
+              <p className="text-[#B8A592] text-sm mt-1">
                 All 173 JEE Main &amp; AIEEE PDF papers, 39 Physics/Chemistry/Maths chapter notes,
                 and 13,444+ solved PYQs stored cleanly inside your repository.
               </p>
@@ -234,7 +239,7 @@ export function ArchiveClient() {
                   setTab("notes");
                   setNoteSubject("Physics");
                 }}
-                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#14141F] text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold transition-colors"
               >
                 Physics Notes (7)
               </button>
@@ -244,7 +249,7 @@ export function ArchiveClient() {
                   setTab("notes");
                   setNoteSubject("Chemistry");
                 }}
-                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#14141F] text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold transition-colors"
               >
                 Chemistry Notes (6)
               </button>
@@ -254,7 +259,7 @@ export function ArchiveClient() {
                   setTab("notes");
                   setNoteSubject("Mathematics");
                 }}
-                className="gradient-btn-brand px-3.5 py-2 rounded-xl text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="gradient-btn-brand px-3.5 py-2 rounded-xl text-xs font-extrabold"
               >
                 Maths Notes (26)
               </button>
@@ -265,50 +270,16 @@ export function ArchiveClient() {
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl bg-white border border-slate-200 p-1 shadow-sm">
-          <button
-            type="button"
-            onClick={() => setTab("papers")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
-              tab === "papers"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Official PYQ PDFs (173)
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("notes")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
-              tab === "notes"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Study Notes PDFs ({STUDY_NOTES_DATA.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("bank")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
-              tab === "bank" ? "bg-indigo-600 text-white" : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Interactive Question Bank ({questions.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("bookmarks")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
-              tab === "bookmarks"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Bookmarked ({bookmarks.length})
-          </button>
-        </div>
+        <TabPillGlide
+          activeId={tab}
+          onSelect={(id) => setTab(id as "papers" | "notes" | "bank" | "bookmarks")}
+          items={[
+            { id: "papers", label: "Official PYQ PDFs (173)" },
+            { id: "notes", label: `Study Notes PDFs (${STUDY_NOTES_DATA.length})` },
+            { id: "bank", label: `Interactive Bank (${questions.length})` },
+            { id: "bookmarks", label: `Bookmarked (${bookmarks.length})` },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -318,14 +289,14 @@ export function ArchiveClient() {
               setBulkSummary(null);
               setShowBulkModal(true);
             }}
-            className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+            className="px-3.5 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold shadow-sm"
           >
             Bulk Import JSON
           </button>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+            className="px-4 py-2 rounded-xl bg-[#38C993] hover:brightness-110 text-[#140D07] text-xs font-extrabold shadow-sm"
           >
             Add Custom Question
           </button>
@@ -335,11 +306,11 @@ export function ArchiveClient() {
       {/* TAB 1: 173 PYQ PDFs */}
       {tab === "papers" && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap gap-3 items-center">
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center">
             <select
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="All">All Years (2002–2025)</option>
               {years.map((y) => (
@@ -352,24 +323,21 @@ export function ArchiveClient() {
             <select
               value={examFilter}
               onChange={(e) => setExamFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="All">All Exams</option>
               <option value="JEE Main">JEE Main (2013–2025)</option>
               <option value="AIEEE">AIEEE (2002–2012)</option>
             </select>
 
-            <div className="flex-1 min-w-[200px]">
-              <input
-                type="text"
-                value={paperSearch}
-                onChange={(e) => setPaperSearch(e.target.value)}
-                placeholder="Search by shift, date, January, April..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
+            <SearchExpandInput
+              value={paperSearch}
+              onChange={setPaperSearch}
+              placeholder="Search shift, date, January, April..."
+              collapsedLabel="Search Paper"
+            />
 
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-semibold text-[#AB9884] ml-auto">
               Showing {papers.length} papers
             </span>
           </div>
@@ -378,31 +346,31 @@ export function ArchiveClient() {
             {papers.map((p) => (
               <div
                 key={p.id}
-                className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-indigo-300 transition-all"
+                className="espresso-card espresso-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold">
                       {p.exam_name} · {p.year}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="text-[11px] font-medium text-[#AB9884]">
                       {p.session_or_mode}
                     </span>
                   </div>
-                  <h3 className="text-sm font-semibold text-slate-900 leading-snug">{p.title}</h3>
+                  <h3 className="text-sm font-semibold text-[#F6EFE6] leading-snug">{p.title}</h3>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#36271C]">
                   <Link
                     href={`/papers/${p.id}`}
-                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    className="flex-1 py-1.5 px-2.5 rounded-lg gradient-btn-brand text-xs font-extrabold inline-flex items-center justify-center"
                   >
                     CBT OMR
                   </Link>
                   <button
                     type="button"
                     onClick={() => setPreviewPaper(p)}
-                    className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2.5 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6]"
                   >
                     Preview
                   </button>
@@ -410,7 +378,7 @@ export function ArchiveClient() {
                     href={`/api/pyq-papers/${p.id}/pdf?part=answer-key`}
                     target="_blank"
                     rel="noreferrer"
-                    className="py-1.5 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2.5 rounded-lg bg-[#2C2014] border border-[#E5A93C]/35 hover:border-[#E5A93C] text-[#F4BE52] text-xs font-semibold"
                     title="Open Official Answer Key Only (Last Page)"
                   >
                     Ans Key
@@ -419,7 +387,7 @@ export function ArchiveClient() {
                     href={`/api/pyq-papers/${p.id}/pdf?part=full`}
                     target="_blank"
                     rel="noreferrer"
-                    className="py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
+                    className="py-1.5 px-2.5 rounded-lg bg-[#16100B] border border-[#36271C] hover:border-[#E5A93C]/50 text-[#AB9884] hover:text-[#F6EFE6] text-xs font-semibold"
                     title="Open Full Paper PDF (From Your GitHub Archive)"
                   >
                     PDF
@@ -434,11 +402,11 @@ export function ArchiveClient() {
       {/* TAB 2: INTERACTIVE QUESTION BANK */}
       {tab === "bank" && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap gap-3 items-center">
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center">
             <select
               value={qSubject}
               onChange={(e) => setQSubject(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="All">All Subjects</option>
               <option value="Physics">Physics</option>
@@ -449,7 +417,7 @@ export function ArchiveClient() {
             <select
               value={qDifficulty}
               onChange={(e) => setQDifficulty(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="All">All Difficulties</option>
               <option value="Easy">Easy</option>
@@ -457,15 +425,12 @@ export function ArchiveClient() {
               <option value="Hard">Hard</option>
             </select>
 
-            <div className="flex-1 min-w-[200px]">
-              <input
-                type="text"
-                value={qSearch}
-                onChange={(e) => setQSearch(e.target.value)}
-                placeholder="Search chapter, topic, or question text..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
+            <SearchExpandInput
+              value={qSearch}
+              onChange={setQSearch}
+              placeholder="Search chapter, topic, or question text..."
+              collapsedLabel="Search Questions"
+            />
           </div>
 
           <div className="space-y-4">
@@ -473,34 +438,26 @@ export function ArchiveClient() {
               const expanded = expandedSolutions.has(q.id);
               const isBookmarked = bookmarkedIds.has(q.id);
               return (
-                <div
-                  key={q.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3"
-                >
+                <div key={q.id} className="espresso-card rounded-2xl p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
                         {q.subject} · {q.chapter}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-[#241B14] border border-[#36271C] text-[#B8A592] text-xs font-medium">
                         {q.difficulty} · {q.type}
                       </span>
-                      {q.year && <span className="text-xs text-slate-500">{q.year}</span>}
+                      {q.year && <span className="text-xs text-[#AB9884]">{q.year}</span>}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleBookmark(q.id)}
-                      className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${
-                        isBookmarked
-                          ? "bg-amber-50 border-amber-300 text-amber-700"
-                          : "border-slate-200 text-slate-600 hover:text-amber-600"
-                      }`}
-                    >
-                      {isBookmarked ? "Bookmarked" : "Bookmark"}
-                    </button>
+                    <LiquidBookmarkButton
+                      active={isBookmarked}
+                      onToggle={() => toggleBookmark(q.id)}
+                      activeText="Bookmarked"
+                      idleText="Bookmark"
+                    />
                   </div>
 
-                  <div className="text-sm text-slate-900 leading-relaxed">
+                  <div className="text-sm text-[#F6EFE6] leading-relaxed">
                     <MathText text={q.question_text} />
                   </div>
 
@@ -509,9 +466,11 @@ export function ArchiveClient() {
                       {q.options.map((opt, idx) => (
                         <div
                           key={idx}
-                          className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs flex gap-2"
+                          className="px-3 py-2 rounded-xl border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] text-xs flex gap-2"
                         >
-                          <span className="font-bold">({String.fromCharCode(65 + idx)})</span>
+                          <span className="font-bold text-[#F4BE52]">
+                            ({String.fromCharCode(65 + idx)})
+                          </span>
                           <MathText text={opt} />
                         </div>
                       ))}
@@ -521,26 +480,26 @@ export function ArchiveClient() {
                   <button
                     type="button"
                     onClick={() => toggleSolution(q.id)}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1.5"
+                    className="text-xs font-bold text-[#F4BE52] hover:underline"
                   >
                     {expanded ? "Hide Answer & Solution" : "View Answer & Step-by-Step Solution"}
                   </button>
 
                   {expanded && (
-                    <div className="rounded-xl bg-indigo-50/60 border border-indigo-100 p-4 space-y-2 text-xs">
-                      <div className="font-bold text-emerald-700">
+                    <div className="rounded-xl bg-[#140E0A] border border-[#E5A93C]/35 p-4 space-y-2 text-xs animate-origin-pop">
+                      <div className="font-bold text-[#38C993]">
                         Correct Answer:{" "}
                         {q.type === "MCQ"
                           ? `Option (${String.fromCharCode(65 + Number(q.correct_answer))})`
                           : q.correct_answer}
                       </div>
                       {q.formula_hint && (
-                        <div className="bg-white/80 p-2 rounded-lg border border-indigo-100 text-indigo-800 flex items-start gap-1.5">
+                        <div className="bg-[#1C1510] p-2.5 rounded-lg border border-[#36271C] text-[#F4BE52] flex items-start gap-1.5">
                           <span className="font-bold shrink-0">Hint:</span>
                           <MathText text={q.formula_hint} />
                         </div>
                       )}
-                      <div className="text-slate-800 text-sm leading-relaxed">
+                      <div className="text-[#F6EFE6] text-sm leading-relaxed">
                         <MathText text={q.solution_steps} />
                       </div>
                     </div>
@@ -555,11 +514,11 @@ export function ArchiveClient() {
       {/* TAB: STUDY NOTES PDFs (39) */}
       {tab === "notes" && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap gap-3 items-center">
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center">
             <select
               value={noteSubject}
               onChange={(e) => setNoteSubject(e.target.value as "All" | Subject)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
             >
               <option value="All">All Subjects ({STUDY_NOTES_DATA.length})</option>
               <option value="Physics">Physics (7)</option>
@@ -567,15 +526,12 @@ export function ArchiveClient() {
               <option value="Mathematics">Mathematics (26)</option>
             </select>
 
-            <div className="flex-1 min-w-[200px]">
-              <input
-                type="text"
-                value={noteSearch}
-                onChange={(e) => setNoteSearch(e.target.value)}
-                placeholder="Search chapter, unit, Organic, Calculus, Electrostatics..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
+            <SearchExpandInput
+              value={noteSearch}
+              onChange={setNoteSearch}
+              placeholder="Search chapter, unit, Organic, Calculus..."
+              collapsedLabel="Search Notes"
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -591,28 +547,28 @@ export function ArchiveClient() {
             }).map((n) => (
               <div
                 key={n.id}
-                className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-indigo-300 transition-all"
+                className="espresso-card espresso-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold">
                       {n.subject} · {n.unit}
                     </span>
-                    <span className="text-[11px] font-semibold text-slate-500">
+                    <span className="text-[11px] font-semibold text-[#AB9884]">
                       {n.pages} pages
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-slate-900 leading-snug">{n.title}</h3>
+                  <h3 className="text-sm font-bold text-[#F6EFE6] leading-snug">{n.title}</h3>
                   {n.chapters !== n.title && (
-                    <p className="text-xs text-slate-600 mt-1 line-clamp-3">{n.chapters}</p>
+                    <p className="text-xs text-[#B8A592] mt-1 line-clamp-3">{n.chapters}</p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center gap-2 pt-2 border-t border-[#36271C]">
                   <button
                     type="button"
                     onClick={() => setPreviewNote(n)}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6]"
                   >
                     Preview PDF
                   </button>
@@ -620,7 +576,7 @@ export function ArchiveClient() {
                     href={n.pdf_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    className="flex-1 py-1.5 px-3 rounded-lg gradient-btn-brand text-xs font-extrabold inline-flex items-center justify-center"
                   >
                     Open Drive
                   </a>
@@ -635,39 +591,36 @@ export function ArchiveClient() {
       {tab === "bookmarks" && (
         <div className="space-y-4">
           {bookmarks.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-              No bookmarked questions yet. Click the bookmark icon on any question while practicing
-              or reviewing solutions!
+            <div className="espresso-card rounded-2xl p-10 text-center text-sm text-[#AB9884]">
+              No bookmarked questions yet. Click Bookmark on any question while practicing or
+              reviewing solutions!
             </div>
           ) : (
             bookmarks.map(({ bookmarkId, question: q }) => (
-              <div
-                key={bookmarkId}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3"
-              >
+              <div key={bookmarkId} className="espresso-card rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
                     {q.subject} · {q.chapter} ({q.difficulty})
                   </span>
                   <button
                     type="button"
                     onClick={() => toggleBookmark(q.id)}
-                    className="text-xs font-semibold text-red-600 hover:underline"
+                    className="text-xs font-semibold text-[#D94E3E] hover:underline"
                   >
                     Remove Bookmark
                   </button>
                 </div>
-                <div className="text-sm text-slate-900">
+                <div className="text-sm text-[#F6EFE6]">
                   <MathText text={q.question_text} />
                 </div>
-                <div className="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3.5 text-xs space-y-1.5">
-                  <div className="font-bold text-emerald-700">
+                <div className="rounded-xl bg-[#140E0A] border border-[#36271C] p-3.5 text-xs space-y-1.5">
+                  <div className="font-bold text-[#38C993]">
                     Answer:{" "}
                     {q.type === "MCQ"
                       ? `Option (${String.fromCharCode(65 + Number(q.correct_answer))})`
                       : q.correct_answer}
                   </div>
-                  <div className="text-sm text-slate-800">
+                  <div className="text-sm text-[#F6EFE6]">
                     <MathText text={q.solution_steps} />
                   </div>
                 </div>
@@ -679,19 +632,19 @@ export function ArchiveClient() {
 
       {/* PDF Preview Modal */}
       {previewPaper && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#36271C] flex items-center justify-between">
               <div>
-                <div className="font-bold text-sm text-slate-900">{previewPaper.title}</div>
-                <div className="text-xs text-slate-500">
+                <div className="font-bold text-sm text-[#F6EFE6]">{previewPaper.title}</div>
+                <div className="text-xs text-[#AB9884]">
                   {previewPaper.exam_name} · {previewPaper.session_or_mode}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Link
                   href={`/papers/${previewPaper.id}`}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg gradient-btn-brand text-xs font-extrabold"
                 >
                   Solve CBT OMR
                 </Link>
@@ -699,7 +652,7 @@ export function ArchiveClient() {
                   href={`/api/pyq-papers/${previewPaper.id}/pdf?part=answer-key`}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-[#2C2014] border border-[#E5A93C]/40 text-[#F4BE52] text-xs font-semibold"
                 >
                   Answer Key PDF
                 </a>
@@ -707,14 +660,14 @@ export function ArchiveClient() {
                   href={`/api/pyq-papers/${previewPaper.id}/pdf?part=full`}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-[#241B14] border border-[#3E2D20] text-[#F6EFE6] text-xs font-semibold"
                 >
                   Full Paper PDF
                 </a>
                 <button
                   type="button"
                   onClick={() => setPreviewPaper(null)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                  className="px-3 py-1.5 rounded-lg border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
                 >
                   Close
                 </button>
@@ -722,7 +675,7 @@ export function ArchiveClient() {
             </div>
             <iframe
               src={`/api/pyq-papers/${previewPaper.id}/pdf?part=questions#toolbar=1&view=FitH`}
-              className="flex-1 w-full border-0"
+              className="flex-1 w-full border-0 bg-[#FAF6F0]"
               title={previewPaper.title}
             />
           </div>
@@ -731,12 +684,12 @@ export function ArchiveClient() {
 
       {/* Note PDF Preview Modal */}
       {previewNote && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#36271C] flex items-center justify-between">
               <div>
-                <div className="font-bold text-sm text-slate-900">{previewNote.title}</div>
-                <div className="text-xs text-slate-500">
+                <div className="font-bold text-sm text-[#F6EFE6]">{previewNote.title}</div>
+                <div className="text-xs text-[#AB9884]">
                   {previewNote.subject} · {previewNote.unit} · {previewNote.pages} pages
                 </div>
               </div>
@@ -745,14 +698,14 @@ export function ArchiveClient() {
                   href={previewNote.pdf_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg gradient-btn-brand text-xs font-extrabold"
                 >
                   Open in New Tab
                 </a>
                 <button
                   type="button"
                   onClick={() => setPreviewNote(null)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                  className="px-3 py-1.5 rounded-lg border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
                 >
                   Close
                 </button>
@@ -760,7 +713,7 @@ export function ArchiveClient() {
             </div>
             <iframe
               src={`https://drive.google.com/file/d/${previewNote.drive_file_id}/preview`}
-              className="flex-1 w-full border-0"
+              className="flex-1 w-full border-0 bg-[#FAF6F0]"
               title={previewNote.title}
             />
           </div>
@@ -769,23 +722,23 @@ export function ArchiveClient() {
 
       {/* Add Custom Question Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-2xl w-full p-6 space-y-4 my-8 text-[#F6EFE6]">
+            <div className="flex items-center justify-between border-b border-[#36271C] pb-3">
+              <h3 className="font-bold text-base text-[#F6EFE6]">
                 Add Question & Solution to Database
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                className="px-2.5 py-1 rounded-lg border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
               >
                 Close
               </button>
             </div>
 
             {addError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+              <div className="p-3 rounded-xl bg-[#2A1412] border border-[#D94E3E]/40 text-xs text-[#F7C5BE]">
                 {addError}
               </div>
             )}
@@ -793,11 +746,11 @@ export function ArchiveClient() {
             <form onSubmit={handleAddQuestion} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Subject</label>
+                  <label className="block font-semibold mb-1 text-[#AB9884]">Subject</label>
                   <select
                     value={newQ.subject}
                     onChange={(e) => setNewQ({ ...newQ, subject: e.target.value as Subject })}
-                    className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                    className="w-full px-2.5 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   >
                     <option value="Physics">Physics</option>
                     <option value="Chemistry">Chemistry</option>
@@ -805,13 +758,13 @@ export function ArchiveClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Difficulty</label>
+                  <label className="block font-semibold mb-1 text-[#AB9884]">Difficulty</label>
                   <select
                     value={newQ.difficulty}
                     onChange={(e) =>
                       setNewQ({ ...newQ, difficulty: e.target.value as Difficulty })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                    className="w-full px-2.5 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   >
                     <option value="Easy">Easy</option>
                     <option value="Medium">Medium</option>
@@ -819,53 +772,53 @@ export function ArchiveClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Type</label>
+                  <label className="block font-semibold mb-1 text-[#AB9884]">Type</label>
                   <select
                     value={newQ.type}
                     onChange={(e) =>
                       setNewQ({ ...newQ, type: e.target.value as QuestionType })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                    className="w-full px-2.5 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   >
                     <option value="MCQ">MCQ</option>
                     <option value="NUMERICAL">NUMERICAL</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Year</label>
+                  <label className="block font-semibold mb-1 text-[#AB9884]">Year</label>
                   <input
                     type="number"
                     value={newQ.year}
                     onChange={(e) => setNewQ({ ...newQ, year: e.target.value })}
-                    className="w-full px-2.5 py-2 rounded-lg border border-slate-300"
+                    className="w-full px-2.5 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Chapter *</label>
+                  <label className="block font-semibold mb-1 text-[#AB9884]">Chapter *</label>
                   <input
                     required
                     value={newQ.chapter}
                     onChange={(e) => setNewQ({ ...newQ, chapter: e.target.value })}
                     placeholder="e.g. Electrostatics"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300"
+                    className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Topic</label>
+                  <label className="block font-semibold mb-1 text-[#AB9884]">Topic</label>
                   <input
                     value={newQ.topic}
                     onChange={(e) => setNewQ({ ...newQ, topic: e.target.value })}
                     placeholder="e.g. Gauss Law"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300"
+                    className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">
+                <label className="block font-semibold mb-1 text-[#AB9884]">
                   Question Text * (Supports LaTeX $...$)
                 </label>
                 <textarea
@@ -873,7 +826,7 @@ export function ArchiveClient() {
                   rows={3}
                   value={newQ.question_text}
                   onChange={(e) => setNewQ({ ...newQ, question_text: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300"
+                  className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                 />
               </div>
 
@@ -884,35 +837,35 @@ export function ArchiveClient() {
                     placeholder="Option A"
                     value={newQ.optA}
                     onChange={(e) => setNewQ({ ...newQ, optA: e.target.value })}
-                    className="px-3 py-2 rounded-lg border border-slate-300"
+                    className="px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                   <input
                     required
                     placeholder="Option B"
                     value={newQ.optB}
                     onChange={(e) => setNewQ({ ...newQ, optB: e.target.value })}
-                    className="px-3 py-2 rounded-lg border border-slate-300"
+                    className="px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                   <input
                     required
                     placeholder="Option C"
                     value={newQ.optC}
                     onChange={(e) => setNewQ({ ...newQ, optC: e.target.value })}
-                    className="px-3 py-2 rounded-lg border border-slate-300"
+                    className="px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                   <input
                     required
                     placeholder="Option D"
                     value={newQ.optD}
                     onChange={(e) => setNewQ({ ...newQ, optD: e.target.value })}
-                    className="px-3 py-2 rounded-lg border border-slate-300"
+                    className="px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                   <div className="sm:col-span-2">
-                    <label className="block font-semibold mb-1">Correct Option</label>
+                    <label className="block font-semibold mb-1 text-[#AB9884]">Correct Option</label>
                     <select
                       value={newQ.correct_answer}
                       onChange={(e) => setNewQ({ ...newQ, correct_answer: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                      className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                     >
                       <option value="0">Option A</option>
                       <option value="1">Option B</option>
@@ -923,35 +876,39 @@ export function ArchiveClient() {
                 </div>
               ) : (
                 <div>
-                  <label className="block font-semibold mb-1">Correct Numerical Value *</label>
+                  <label className="block font-semibold mb-1 text-[#AB9884]">
+                    Correct Numerical Value *
+                  </label>
                   <input
                     required
                     value={newQ.correct_answer}
                     onChange={(e) => setNewQ({ ...newQ, correct_answer: e.target.value })}
                     placeholder="e.g. 42"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300"
+                    className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block font-semibold mb-1">Formula / Hint</label>
+                <label className="block font-semibold mb-1 text-[#AB9884]">Formula / Hint</label>
                 <input
                   value={newQ.formula_hint}
                   onChange={(e) => setNewQ({ ...newQ, formula_hint: e.target.value })}
                   placeholder="e.g. $F = ma$"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300"
+                  className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Step-by-Step Solution *</label>
+                <label className="block font-semibold mb-1 text-[#AB9884]">
+                  Step-by-Step Solution *
+                </label>
                 <textarea
                   required
                   rows={3}
                   value={newQ.solution_steps}
                   onChange={(e) => setNewQ({ ...newQ, solution_steps: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300"
+                  className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
                 />
               </div>
 
@@ -959,14 +916,14 @@ export function ArchiveClient() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#36271C] font-semibold text-[#AB9884]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingQ}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold"
+                  className="px-4 py-2 rounded-xl gradient-btn-brand font-extrabold"
                 >
                   {savingQ ? "Saving..." : "Save Question"}
                 </button>
@@ -978,34 +935,34 @@ export function ArchiveClient() {
 
       {/* Bulk JSON Import Modal (With Deduplicate & Replace) */}
       {showBulkModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-2xl w-full p-6 space-y-4 my-8 text-[#F6EFE6]">
+            <div className="flex items-center justify-between border-b border-[#36271C] pb-3">
+              <h3 className="font-bold text-base text-[#F6EFE6]">
                 Bulk Import Questions (No Duplicates)
               </h3>
               <button
                 type="button"
                 onClick={() => setShowBulkModal(false)}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                className="px-2.5 py-1 rounded-lg border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
               >
                 Close
               </button>
             </div>
 
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#AB9884]">
               Paste a JSON array of questions (up to 500 per batch). Matching questions are
               automatically replaced or skipped so duplicates are never added to the database.
             </p>
 
             {bulkError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+              <div className="p-3 rounded-xl bg-[#2A1412] border border-[#D94E3E]/40 text-xs text-[#F7C5BE]">
                 {bulkError}
               </div>
             )}
 
             {bulkSummary && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 space-y-1">
+              <div className="p-3 rounded-xl bg-[#142019] border border-[#38C993]/40 text-xs text-[#38C993] space-y-1">
                 <div className="font-bold">Import Complete</div>
                 <div>
                   Inserted: <strong>{bulkSummary.inserted}</strong> · Replaced:{" "}
@@ -1023,10 +980,10 @@ export function ArchiveClient() {
                 value={bulkJsonText}
                 onChange={(e) => setBulkJsonText(e.target.value)}
                 placeholder={`[\n  {\n    "subject": "Physics",\n    "chapter": "Electrostatics",\n    "topic": "Gauss Law",\n    "difficulty": "Medium",\n    "type": "MCQ",\n    "year": 2024,\n    "shift": "27 Jan Shift 1",\n    "question_text": "...",\n    "options": ["A", "B", "C", "D"],\n    "correct_answer": "0",\n    "solution_steps": "..."\n  }\n]`}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-[11px]"
+                className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] font-mono text-[11px]"
               />
 
-              <label className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-[#B8A592] font-medium cursor-pointer">
                 <input
                   type="checkbox"
                   checked={bulkReplaceExisting}
@@ -1039,14 +996,14 @@ export function ArchiveClient() {
                 <button
                   type="button"
                   onClick={() => setShowBulkModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#36271C] font-semibold text-[#AB9884]"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
                   disabled={bulkLoading}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-60"
+                  className="px-4 py-2 rounded-xl gradient-btn-brand font-extrabold disabled:opacity-60"
                 >
                   {bulkLoading ? "Importing..." : "Run Bulk Import"}
                 </button>

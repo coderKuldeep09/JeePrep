@@ -1,0 +1,870 @@
+"use client";
+
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
+
+/* -------------------------------------------------------------------------- */
+/* 6. Magnetic Button / Link ("button leans, label leans more")               */
+/* -------------------------------------------------------------------------- */
+interface MagneticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  strength?: number;
+  children: React.ReactNode;
+}
+
+export function MagneticButton({
+  strength = 10,
+  className = "",
+  children,
+  onMouseMove,
+  onMouseLeave,
+  ...rest
+}: MagneticButtonProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const el = ref.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+      const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+      setOffset({
+        x: Math.max(-1, Math.min(1, relX)) * strength,
+        y: Math.max(-1, Math.min(1, relY)) * (strength * 0.65),
+      });
+    }
+    onMouseMove?.(e);
+  };
+
+  const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
+    setOffset({ x: 0, y: 0 });
+    onMouseLeave?.(e);
+  };
+
+  return (
+    <button
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      style={{
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+        transition:
+          offset.x === 0 && offset.y === 0
+            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)"
+            : "transform 110ms ease-out",
+      }}
+      className={className}
+      {...rest}
+    >
+      <span
+        className="inline-flex items-center justify-center gap-2 pointer-events-none"
+        style={{
+          transform: `translate3d(${offset.x * 0.38}px, ${offset.y * 0.38}px, 0)`,
+          transition:
+            offset.x === 0 && offset.y === 0
+              ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
+              : "transform 110ms ease-out",
+        }}
+      >
+        {children}
+      </span>
+    </button>
+  );
+}
+
+interface MagneticLinkProps {
+  href: string;
+  className?: string;
+  strength?: number;
+  title?: string;
+  children: React.ReactNode;
+}
+
+export function MagneticLink({
+  href,
+  className = "",
+  strength = 10,
+  title,
+  children,
+}: MagneticLinkProps) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  const handleMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+    setOffset({
+      x: Math.max(-1, Math.min(1, relX)) * strength,
+      y: Math.max(-1, Math.min(1, relY)) * (strength * 0.65),
+    });
+  };
+
+  return (
+    <Link
+      ref={ref}
+      href={href}
+      title={title}
+      onMouseMove={handleMove}
+      onMouseLeave={() => setOffset({ x: 0, y: 0 })}
+      style={{
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+        transition:
+          offset.x === 0 && offset.y === 0
+            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)"
+            : "transform 110ms ease-out",
+      }}
+      className={className}
+    >
+      <span
+        className="inline-flex items-center justify-center gap-2 pointer-events-none"
+        style={{
+          transform: `translate3d(${offset.x * 0.4}px, ${offset.y * 0.4}px, 0)`,
+          transition:
+            offset.x === 0 && offset.y === 0
+              ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
+              : "transform 110ms ease-out",
+        }}
+      >
+        {children}
+      </span>
+    </Link>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. Tab Pill Glide ("front edge first, back edge later")                    */
+/* -------------------------------------------------------------------------- */
+export interface GlideTabItem {
+  id: string;
+  label: string;
+  href?: string;
+}
+
+interface TabPillGlideProps {
+  items: GlideTabItem[];
+  activeId: string;
+  onSelect?: (id: string) => void;
+  className?: string;
+  pillClassName?: string;
+}
+
+export function TabPillGlide({
+  items,
+  activeId,
+  onSelect,
+  className = "",
+  pillClassName = "",
+}: TabPillGlideProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Record<string, HTMLElement | null>>({});
+  const prevBoxRef = useRef<{ left: number; width: number } | null>(null);
+
+  const [pillStyle, setPillStyle] = useState<{
+    left: number;
+    width: number;
+    transition: string;
+    opacity: number;
+  }>({
+    left: 0,
+    width: 0,
+    transition: "none",
+    opacity: 0,
+  });
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const activeEl = itemRefs.current[activeId];
+    if (!container || !activeEl) return;
+
+    const cRect = container.getBoundingClientRect();
+    const aRect = activeEl.getBoundingClientRect();
+    const targetLeft = aRect.left - cRect.left;
+    const targetWidth = aRect.width;
+
+    const prev = prevBoxRef.current;
+    if (!prev) {
+      prevBoxRef.current = { left: targetLeft, width: targetWidth };
+      setPillStyle({
+        left: targetLeft,
+        width: targetWidth,
+        transition: "none",
+        opacity: 1,
+      });
+      return;
+    }
+
+    const movingRight = targetLeft > prev.left;
+    const stretchWidth = movingRight
+      ? Math.max(targetWidth, targetLeft + targetWidth - prev.left)
+      : Math.max(targetWidth, prev.left + prev.width - targetLeft);
+    const stretchLeft = movingRight ? prev.left : targetLeft;
+
+    // Phase 1: front edge shoots forward
+    setPillStyle({
+      left: stretchLeft,
+      width: stretchWidth,
+      transition: "left 180ms cubic-bezier(0.16, 1, 0.3, 1), width 180ms cubic-bezier(0.16, 1, 0.3, 1)",
+      opacity: 1,
+    });
+
+    // Phase 2: trailing edge catches up cleanly
+    const t = window.setTimeout(() => {
+      setPillStyle({
+        left: targetLeft,
+        width: targetWidth,
+        transition:
+          "left 260ms cubic-bezier(0.22, 1.24, 0.36, 1), width 260ms cubic-bezier(0.22, 1.24, 0.36, 1)",
+        opacity: 1,
+      });
+      prevBoxRef.current = { left: targetLeft, width: targetWidth };
+    }, 95);
+
+    return () => window.clearTimeout(t);
+  }, [activeId, items]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`relative inline-flex items-center p-1 rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
+    >
+      <span
+        aria-hidden
+        style={{
+          transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+          width: `${pillStyle.width}px`,
+          opacity: pillStyle.opacity,
+          transition: pillStyle.transition
+            .replace(/left/g, "transform")
+            .replace(/, width/g, ", width"),
+        }}
+        className={`absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-[0_6px_18px_-4px_rgba(229,169,60,0.5)] pointer-events-none ${pillClassName}`}
+      />
+      {items.map((item) => {
+        const isActive = item.id === activeId;
+        const innerClass = `relative z-10 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors duration-200 whitespace-nowrap ${
+          isActive ? "text-[#140D07]" : "text-[#B8A592] hover:text-[#F6EFE6]"
+        }`;
+
+        if (item.href) {
+          return (
+            <Link
+              key={item.id}
+              href={item.href}
+              ref={(el) => {
+                itemRefs.current[item.id] = el;
+              }}
+              className={innerClass}
+            >
+              {item.label}
+            </Link>
+          );
+        }
+
+        return (
+          <button
+            key={item.id}
+            type="button"
+            ref={(el) => {
+              itemRefs.current[item.id] = el;
+            }}
+            onClick={() => onSelect?.(item.id)}
+            className={innerClass}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. Toggle Squash ("stretches, then lands round")                           */
+/* -------------------------------------------------------------------------- */
+interface ToggleSquashProps {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label?: string;
+  accentLabel?: string;
+}
+
+export function ToggleSquash({ checked, onChange, label, accentLabel }: ToggleSquashProps) {
+  const [squashing, setSquashing] = useState(false);
+
+  const handleToggle = () => {
+    setSquashing(true);
+    onChange(!checked);
+    window.setTimeout(() => setSquashing(false), 380);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleToggle}
+      role="switch"
+      aria-checked={checked}
+      className={`inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+        checked
+          ? "bg-[#261C14] border-[#E5A93C]/55 text-[#F6EFE6] shadow-[0_6px_18px_-8px_rgba(229,169,60,0.45)]"
+          : "bg-[#17110C] border-[#36271C] text-[#A89582] hover:border-[#E5A93C]/35 hover:text-[#F6EFE6]"
+      }`}
+    >
+      <span
+        className={`relative inline-flex items-center w-10 h-5 rounded-full p-0.5 transition-colors duration-300 ${
+          checked ? "bg-[#E5A93C]" : "bg-[#2E2218]"
+        }`}
+      >
+        <span
+          style={{
+            transform: checked ? "translateX(20px)" : "translateX(0px)",
+            transition: "transform 340ms cubic-bezier(0.22, 1.35, 0.36, 1)",
+          }}
+          className={`w-4 h-4 rounded-full shadow-sm ${
+            checked ? "bg-[#140D07]" : "bg-[#F6EFE6]"
+          } ${squashing ? "animate-toggle-squash" : ""}`}
+        />
+      </span>
+      {label && <span>{label}</span>}
+      {accentLabel && (
+        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#E5A93C]/15 text-[#F2BE54] font-bold">
+          {accentLabel}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 8. Velocity Tilt Animated Range Slider ("faster drag, bigger swing")       */
+/* -------------------------------------------------------------------------- */
+interface VelocitySliderProps {
+  min: number;
+  max: number;
+  value: number;
+  onChange: (val: number) => void;
+  unitLabel?: string;
+}
+
+export function VelocitySlider({
+  min,
+  max,
+  value,
+  onChange,
+  unitLabel = "Q",
+}: VelocitySliderProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const lastClientX = useRef<number | null>(null);
+  const lastTime = useRef<number>(0);
+  const decayTimer = useRef<number | null>(null);
+
+  const [dragging, setDragging] = useState(false);
+  const [tiltDeg, setTiltDeg] = useState(0);
+
+  const safeMax = Math.max(min, max);
+  const clamped = Math.min(safeMax, Math.max(min, value));
+  const pct = safeMax === min ? 100 : ((clamped - min) / (safeMax - min)) * 100;
+
+  const updateFromClientX = (clientX: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / (rect.width || 1)));
+    const nextVal = Math.round(min + ratio * (safeMax - min));
+    onChange(nextVal);
+
+    const now = performance.now();
+    if (lastClientX.current !== null) {
+      const dt = Math.max(8, now - lastTime.current);
+      const vx = (clientX - lastClientX.current) / dt; // px per ms
+      const computedTilt = Math.max(-18, Math.min(18, vx * 14));
+      setTiltDeg(computedTilt);
+    }
+    lastClientX.current = clientX;
+    lastTime.current = now;
+
+    if (decayTimer.current) window.clearTimeout(decayTimer.current);
+    decayTimer.current = window.setTimeout(() => setTiltDeg(0), 110);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (decayTimer.current) window.clearTimeout(decayTimer.current);
+    };
+  }, []);
+
+  return (
+    <div className="pt-7 pb-2 select-none">
+      <div
+        ref={trackRef}
+        role="slider"
+        tabIndex={0}
+        aria-valuemin={min}
+        aria-valuemax={safeMax}
+        aria-valuenow={clamped}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+            e.preventDefault();
+            onChange(Math.min(safeMax, clamped + 1));
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+            e.preventDefault();
+            onChange(Math.max(min, clamped - 1));
+          }
+        }}
+        onPointerDown={(e) => {
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          setDragging(true);
+          lastClientX.current = e.clientX;
+          lastTime.current = performance.now();
+          updateFromClientX(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          if (!dragging) return;
+          updateFromClientX(e.clientX);
+        }}
+        onPointerUp={() => {
+          setDragging(false);
+          setTiltDeg(0);
+          lastClientX.current = null;
+        }}
+        onPointerCancel={() => {
+          setDragging(false);
+          setTiltDeg(0);
+          lastClientX.current = null;
+        }}
+        className="relative h-3.5 rounded-full bg-[#2A1F16] border border-[#3E2D20] cursor-pointer touch-none"
+      >
+        {/* Amber Liquid Fill Track */}
+        <div
+          style={{
+            width: `${pct}%`,
+            transition: dragging ? "none" : "width 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
+          }}
+          className="h-full rounded-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_16px_rgba(229,169,60,0.45)]"
+        />
+
+        {/* Velocity-Tilting Thumb & Floating Badge */}
+        <div
+          style={{
+            left: `${pct}%`,
+            transition: dragging ? "none" : "left 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
+          }}
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
+        >
+          {/* Floating velocity-tilted count badge */}
+          <div
+            style={{
+              transform: `translate(-50%, ${dragging ? "-42px" : "-36px"}) rotate(${tiltDeg}deg) scale(${
+                dragging ? 1.1 : 1
+              })`,
+              transition: dragging
+                ? "transform 85ms ease-out"
+                : "transform 340ms cubic-bezier(0.22, 1.4, 0.36, 1)",
+            }}
+            className="absolute left-1/2 px-2.5 py-0.5 rounded-lg bg-[#E5A93C] text-[#140D07] text-[11px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.5)] whitespace-nowrap"
+          >
+            {clamped} {unitLabel}
+          </div>
+
+          {/* Rubber Squash Thumb */}
+          <div
+            style={{
+              transform: `scale(${dragging ? 1.24 : 1}, ${dragging ? 0.88 : 1}) rotate(${
+                tiltDeg * 0.45
+              }deg)`,
+              transition: dragging
+                ? "transform 90ms ease-out"
+                : "transform 360ms cubic-bezier(0.22, 1.4, 0.36, 1)",
+            }}
+            className="w-6 h-6 rounded-full bg-[#F6EFE6] border-[3px] border-[#E5A93C] shadow-[0_4px_14px_rgba(0,0,0,0.65)]"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 1. Search Expand ("trigger expands into full search field")                */
+/* -------------------------------------------------------------------------- */
+interface SearchExpandInputProps {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  collapsedLabel?: string;
+  className?: string;
+}
+
+export function SearchExpandInput({
+  value,
+  onChange,
+  placeholder = "Search...",
+  collapsedLabel = "Search",
+  className = "",
+}: SearchExpandInputProps) {
+  const [expanded, setExpanded] = useState(Boolean(value));
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (value) setExpanded(true);
+  }, [value]);
+
+  const openSearch = () => {
+    setExpanded(true);
+    window.setTimeout(() => inputRef.current?.focus(), 40);
+  };
+
+  return (
+    <div
+      className={`relative flex items-center overflow-hidden rounded-xl border transition-all duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] ${
+        expanded
+          ? "w-full sm:w-72 border-[#E5A93C]/65 bg-[#19120D] shadow-[0_0_20px_-6px_rgba(229,169,60,0.4)]"
+          : "w-28 border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/45 cursor-pointer"
+      } ${className}`}
+      onClick={() => {
+        if (!expanded) openSearch();
+      }}
+    >
+      {!expanded ? (
+        <span className="w-full py-2 px-3 text-center text-xs font-bold text-[#E5A93C] select-none">
+          {collapsedLabel}
+        </span>
+      ) : (
+        <div className="flex items-center w-full">
+          <input
+            ref={inputRef}
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={() => {
+              if (!value.trim()) setExpanded(false);
+            }}
+            placeholder={placeholder}
+            className="w-full bg-transparent px-3.5 py-2 text-xs text-[#F6EFE6] placeholder:text-[#8E7C69] focus:outline-none"
+          />
+          {value && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange("");
+                inputRef.current?.focus();
+              }}
+              className="px-2.5 text-[11px] font-bold text-[#AB9884] hover:text-[#F6EFE6]"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 7. Button to Progress ("same button, three jobs")                          */
+/* -------------------------------------------------------------------------- */
+interface ProgressActionButtonProps {
+  idleLabel: string;
+  loading: boolean;
+  progressLabel?: string;
+  doneLabel?: string;
+  disabled?: boolean;
+  onClick: () => void | Promise<void>;
+  className?: string;
+}
+
+export function ProgressActionButton({
+  idleLabel,
+  loading,
+  progressLabel = "Preparing...",
+  doneLabel = "Ready",
+  disabled = false,
+  onClick,
+  className = "",
+}: ProgressActionButtonProps) {
+  const [pct, setPct] = useState(0);
+  const [justDone, setJustDone] = useState(false);
+  const prevLoading = useRef(false);
+
+  useEffect(() => {
+    if (loading) {
+      setJustDone(false);
+      setPct(12);
+      const id = window.setInterval(() => {
+        setPct((p) => (p < 88 ? p + Math.max(4, Math.round((90 - p) * 0.25)) : p));
+      }, 90);
+      prevLoading.current = true;
+      return () => window.clearInterval(id);
+    } else if (prevLoading.current) {
+      prevLoading.current = false;
+      setPct(100);
+      setJustDone(true);
+      const t = window.setTimeout(() => {
+        setPct(0);
+        setJustDone(false);
+      }, 900);
+      return () => window.clearTimeout(t);
+    }
+  }, [loading]);
+
+  const active = loading || justDone;
+
+  return (
+    <MagneticButton
+      type="button"
+      disabled={disabled || loading}
+      onClick={onClick}
+      className={`relative overflow-hidden transition-all duration-300 ${
+        active
+          ? "bg-[#221912] border border-[#E5A93C]/50 text-[#F6EFE6]"
+          : "gradient-btn-brand"
+      } ${className}`}
+    >
+      {active && (
+        <span
+          aria-hidden
+          style={{ width: `${pct}%` }}
+          className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F4BE52] transition-[width] duration-150 ease-out"
+        />
+      )}
+      <span
+        className={`relative z-10 font-bold ${
+          active && pct > 45 ? "text-[#140D07]" : active ? "text-[#F6EFE6]" : ""
+        }`}
+      >
+        {loading ? `${progressLabel} ${pct}%` : justDone ? doneLabel : idleLabel}
+      </span>
+    </MagneticButton>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 9. Hold to Confirm ("let go early, it drains back")                        */
+/* -------------------------------------------------------------------------- */
+interface HoldConfirmButtonProps {
+  idleLabel: string;
+  holdingLabel?: string;
+  releasedLabel?: string;
+  confirmedLabel?: string;
+  holdDurationMs?: number;
+  variant?: "danger" | "amber";
+  onConfirm: () => void | Promise<void>;
+  className?: string;
+}
+
+export function HoldConfirmButton({
+  idleLabel,
+  holdingLabel = "Keep holding...",
+  releasedLabel = "Released · Safe",
+  confirmedLabel = "Confirmed",
+  holdDurationMs = 900,
+  variant = "danger",
+  onConfirm,
+  className = "",
+}: HoldConfirmButtonProps) {
+  const [progress, setProgress] = useState(0);
+  const [state, setState] = useState<"idle" | "holding" | "released" | "confirmed">("idle");
+  const rafRef = useRef<number | null>(null);
+  const startRef = useRef<number>(0);
+
+  const stopTimer = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  };
+
+  useEffect(() => () => stopTimer(), []);
+
+  const beginHold = () => {
+    stopTimer();
+    setState("holding");
+    startRef.current = performance.now();
+
+    const tick = (now: number) => {
+      const pct = Math.min(100, ((now - startRef.current) / holdDurationMs) * 100);
+      setProgress(pct);
+      if (pct >= 100) {
+        stopTimer();
+        setState("confirmed");
+        void onConfirm();
+        window.setTimeout(() => {
+          setProgress(0);
+          setState("idle");
+        }, 1200);
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  const cancelHold = () => {
+    if (state !== "holding") return;
+    stopTimer();
+    setProgress(0);
+    setState("released");
+    window.setTimeout(() => setState("idle"), 1100);
+  };
+
+  const fillBg =
+    variant === "danger"
+      ? "bg-gradient-to-r from-[#A63528] to-[#D94E3E]"
+      : "bg-gradient-to-r from-[#CF6D28] to-[#E5A93C]";
+
+  return (
+    <button
+      type="button"
+      onPointerDown={beginHold}
+      onPointerUp={cancelHold}
+      onPointerLeave={cancelHold}
+      onPointerCancel={cancelHold}
+      className={`relative overflow-hidden select-none touch-none border transition-all duration-200 ${
+        variant === "danger"
+          ? "border-[#D94E3E]/40 bg-[#231412] text-[#F7C5BE] hover:border-[#D94E3E]/80"
+          : "border-[#E5A93C]/40 bg-[#211811] text-[#F6EFE6] hover:border-[#E5A93C]/80"
+      } ${className}`}
+    >
+      <span
+        aria-hidden
+        style={{
+          width: `${progress}%`,
+          transition: state === "holding" ? "none" : "width 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+        className={`absolute inset-y-0 left-0 ${fillBg}`}
+      />
+      <span className="relative z-10 font-bold">
+        {state === "holding"
+          ? holdingLabel
+          : state === "released"
+          ? releasedLabel
+          : state === "confirmed"
+          ? confirmedLabel
+          : idleLabel}
+      </span>
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 10. Liquid Bookmark Button ("fills, sloshes, settles")                     */
+/* -------------------------------------------------------------------------- */
+interface LiquidBookmarkButtonProps {
+  active: boolean;
+  onToggle: () => void;
+  activeText?: string;
+  idleText?: string;
+  className?: string;
+}
+
+export function LiquidBookmarkButton({
+  active,
+  onToggle,
+  activeText = "Saved",
+  idleText = "Save Q",
+  className = "",
+}: LiquidBookmarkButtonProps) {
+  const [sloshing, setSloshing] = useState(false);
+
+  const handleClick = () => {
+    setSloshing(true);
+    onToggle();
+    window.setTimeout(() => setSloshing(false), 680);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      className={`relative overflow-hidden px-3 py-1.5 rounded-xl border text-xs font-bold transition-all duration-300 ${
+        active
+          ? "border-[#E5A93C] text-[#140D07]"
+          : "border-[#36271C] bg-[#18120D] text-[#B8A592] hover:border-[#E5A93C]/50 hover:text-[#F6EFE6]"
+      } ${className}`}
+    >
+      <span
+        aria-hidden
+        style={{
+          transform: active ? "translateY(0%)" : "translateY(115%)",
+          transition: "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)",
+        }}
+        className={`absolute inset-0 bg-gradient-to-t from-[#D48A24] via-[#E5A93C] to-[#F7CA63] ${
+          sloshing ? "animate-liquid-slosh" : ""
+        }`}
+      />
+      <span className="relative z-10">{active ? activeText : idleText}</span>
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. Skeleton Handoff Card ("the shine leaves the real content behind")      */
+/* -------------------------------------------------------------------------- */
+export function SkeletonHandoff({ lines = 3 }: { lines?: number }) {
+  return (
+    <div className="espresso-card rounded-2xl p-5 space-y-3">
+      <div className="h-4 w-1/3 rounded-lg skeleton-shimmer" />
+      {Array.from({ length: lines }).map((_, idx) => (
+        <div
+          key={idx}
+          className={`h-3.5 rounded-lg skeleton-shimmer ${idx === lines - 1 ? "w-2/3" : "w-full"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 8b. Velocity Tilt Interactive Card                                         */
+/* -------------------------------------------------------------------------- */
+export function VelocityTiltCard({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const lastX = useRef<number | null>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, skew: 0 });
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+    const ny = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+    const dx = lastX.current !== null ? Math.max(-18, Math.min(18, e.clientX - lastX.current)) : 0;
+    lastX.current = e.clientX;
+
+    setTilt({
+      rx: -ny * 4,
+      ry: nx * 5,
+      skew: dx * 0.12,
+    });
+  };
+
+  return (
+    <div
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={() => {
+        lastX.current = null;
+        setTilt({ rx: 0, ry: 0, skew: 0 });
+      }}
+      style={{
+        transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) skewX(${tilt.skew}deg)`,
+        transition:
+          tilt.rx === 0 && tilt.ry === 0
+            ? "transform 480ms cubic-bezier(0.22, 1.32, 0.36, 1)"
+            : "transform 120ms ease-out",
+      }}
+      className={className}
+    >
+      {children}
+    </div>
+  );
+}

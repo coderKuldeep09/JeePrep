@@ -4,39 +4,271 @@
 
 @import "katex/dist/katex.min.css";
 
+:root {
+  --bg-espresso: #0d0907;
+  --surface-espresso: #17110c;
+  --surface-elevated: #211811;
+  --border-warm: #36271c;
+  --text-latte: #f6efe6;
+  --text-muted: #ab9884;
+  --accent-amber: #e5a93c;
+  --accent-amber-bright: #f4be52;
+  --danger-terra: #d94e3e;
+  --success-mint: #38c993;
+  --spring-snappy: cubic-bezier(0.22, 1.32, 0.36, 1);
+  --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: var(--font-jakarta), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
-  background: radial-gradient(circle at 12% 10%, rgba(110, 69, 255, 0.08), transparent 40%),
-    radial-gradient(circle at 88% 15%, rgba(255, 130, 92, 0.1), transparent 42%), #f7f5fa;
-  color: #14141f;
+  background:
+    radial-gradient(circle at 14% 8%, rgba(229, 169, 60, 0.13), transparent 42%),
+    radial-gradient(circle at 86% 16%, rgba(196, 108, 46, 0.1), transparent 44%),
+    radial-gradient(circle at 50% 95%, rgba(229, 169, 60, 0.06), transparent 50%),
+    var(--bg-espresso);
+  background-attachment: fixed;
+  color: var(--text-latte);
+}
+
+/* Custom Espresso Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #120d09;
+}
+::-webkit-scrollbar-thumb {
+  background: #3a2a1e;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #e5a93c;
+}
+
+/* Select / Input dark refinement */
+select option {
+  background-color: #19130e;
+  color: #f6efe6;
 }
 
 .gradient-text-brand {
-  background: linear-gradient(95deg, #6e45ff 0%, #c04ec4 52%, #ff7f54 100%);
+  background: linear-gradient(100deg, #f8d483 0%, #e5a93c 48%, #e47838 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .gradient-btn-brand {
-  background: linear-gradient(95deg, #7446ff 0%, #b953c4 52%, #ff8259 100%);
-  box-shadow: 0 10px 25px -6px rgba(132, 74, 240, 0.4);
+  background: linear-gradient(100deg, #f2be54 0%, #e0982e 55%, #cf6d28 100%);
+  color: #140d07;
+  box-shadow:
+    0 12px 28px -8px rgba(229, 169, 60, 0.42),
+    inset 0 1px 0 rgba(255, 245, 224, 0.45);
+  transition:
+    transform 240ms var(--spring-snappy),
+    filter 200ms ease,
+    box-shadow 260ms ease;
 }
 
 .gradient-btn-brand:hover {
-  filter: brightness(1.04);
-  box-shadow: 0 14px 28px -6px rgba(255, 130, 89, 0.45);
+  filter: brightness(1.06);
+  box-shadow:
+    0 16px 34px -6px rgba(242, 190, 84, 0.52),
+    inset 0 1px 0 rgba(255, 245, 224, 0.6);
 }
 
 .gradient-frame-brand {
-  background: linear-gradient(135deg, #6e45ff 0%, #b456cc 48%, #ff8659 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(242, 190, 84, 0.42) 0%,
+    rgba(130, 82, 40, 0.28) 50%,
+    rgba(229, 169, 60, 0.36) 100%
+  );
 }
 
 .soft-blush-card {
-  background: linear-gradient(145deg, #ffffff 0%, #fdf5f6 55%, #fceee9 100%);
+  background: linear-gradient(155deg, #1d150f 0%, #150f0b 55%, #1a120d 100%);
 }
 
+.espresso-card {
+  background: linear-gradient(165deg, rgba(31, 23, 17, 0.96) 0%, rgba(21, 15, 11, 0.98) 100%);
+  border: 1px solid rgba(229, 169, 60, 0.16);
+  box-shadow: 0 14px 40px -14px rgba(0, 0, 0, 0.65);
+}
+
+.espresso-card-interactive {
+  transition:
+    transform 320ms var(--spring-snappy),
+    border-color 240ms ease,
+    box-shadow 320ms ease;
+}
+
+.espresso-card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: rgba(229, 169, 60, 0.38);
+  box-shadow:
+    0 20px 44px -14px rgba(0, 0, 0, 0.78),
+    0 0 24px -10px rgba(229, 169, 60, 0.22);
+}
+
+/* ==================== REEL 10 ANIMATIONS KEYFRAMES ==================== */
+
+/* 2. Skeleton Handoff directional warm shine */
+@keyframes espressoShimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #1c1510;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 190, 82, 0.14) 45%,
+    rgba(244, 190, 82, 0.28) 50%,
+    rgba(244, 190, 82, 0.14) 55%,
+    transparent 100%
+  );
+  animation: espressoShimmer 1.45s var(--spring-smooth) infinite;
+}
+
+/* 4. Toggle Squash spring stretch */
+@keyframes toggleSquashPulse {
+  0% {
+    transform: scaleX(1) scaleY(1);
+  }
+  38% {
+    transform: scaleX(1.36) scaleY(0.76);
+  }
+  72% {
+    transform: scaleX(0.92) scaleY(1.06);
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+.animate-toggle-squash {
+  animation: toggleSquashPulse 420ms var(--spring-snappy);
+}
+
+/* 5. Origin-Aware Menu / Modal pop-in */
+@keyframes originMenuPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-origin-pop {
+  transform-origin: top center;
+  animation: originMenuPop 260ms var(--spring-snappy) forwards;
+}
+
+/* Sidebar / Drawer smooth slide-in */
+@keyframes drawerSlideDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-drawer-slide {
+  animation: drawerSlideDown 300ms var(--spring-snappy) forwards;
+}
+
+/* Smooth staggered reveal for cards & sections */
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-reveal {
+  animation: fadeSlideUp 460ms var(--spring-smooth) both;
+}
+
+.animate-reveal-delay-1 {
+  animation: fadeSlideUp 460ms var(--spring-smooth) 70ms both;
+}
+
+.animate-reveal-delay-2 {
+  animation: fadeSlideUp 460ms var(--spring-smooth) 140ms both;
+}
+
+.animate-reveal-delay-3 {
+  animation: fadeSlideUp 460ms var(--spring-smooth) 210ms both;
+}
+
+/* 10. Liquid Heart / Liquid Fill Wave */
+@keyframes liquidWaveSlosh {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  30% {
+    transform: translateX(-18%) rotate(-4deg);
+  }
+  65% {
+    transform: translateX(12%) rotate(3deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+.animate-liquid-slosh {
+  animation: liquidWaveSlosh 680ms var(--spring-smooth);
+}
+
+/* Animated Equalizer Bars */
+@keyframes barFloat {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.72);
+  }
+}
+
+.animate-bar-breathe {
+  transform-origin: bottom;
+  animation: barFloat 2.8s ease-in-out infinite;
+}
+
+/* KaTeX dark mode legibility */
 .katex-display {
   margin: 0.75rem 0;
   overflow-x: auto;
@@ -45,5 +277,15 @@ body {
 }
 
 .katex {
-  font-size: 1.03em;
+  font-size: 1.04em;
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

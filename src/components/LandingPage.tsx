@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { MagneticLink, VelocityTiltCard } from "./MotionPrimitives";
 
 interface LandingPageProps {
   qCount: number;
@@ -10,19 +11,19 @@ interface LandingPageProps {
 
 export function LandingPage({ qCount, pCount }: LandingPageProps) {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
-        {/* Framed SaaS Hero Section */}
-        <section className="gradient-frame-brand p-2 sm:p-2.5 rounded-[36px] shadow-[0_24px_65px_-18px_rgba(110,69,255,0.28)]">
-          <div className="soft-blush-card rounded-[28px] overflow-hidden border border-white/80">
+        {/* Framed Espresso & Amber Hero Section (Navbar hidden per preference) */}
+        <section className="gradient-frame-brand p-[2px] rounded-[36px] shadow-[0_28px_80px_-20px_rgba(229,169,60,0.22)] animate-reveal">
+          <div className="soft-blush-card rounded-[34px] overflow-hidden">
             <div className="px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Hero Left Copy */}
               <div className="lg:col-span-7 space-y-7">
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-rose-100 text-xs font-bold text-[#14141F] shadow-sm">
+                <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52] shadow-sm animate-reveal">
                   2002–2025 JEE Main &amp; AIEEE Complete PYQ Suite · No Login Needed
                 </div>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#14141F]">
+                <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#F6EFE6] animate-reveal-delay-1">
                   <span className="gradient-text-brand">Smart practice</span>
                   <br />
                   for JEE Main
@@ -30,85 +31,89 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                   rank mastery
                 </h1>
 
-                <p className="text-slate-600 text-base sm:text-lg leading-relaxed max-w-xl">
+                <p className="text-[#B8A592] text-base sm:text-lg leading-relaxed max-w-xl animate-reveal-delay-2">
                   Customize subjects, syllabus units, chapters, difficulty, and timer across{" "}
-                  <strong className="text-[#14141F]">{qCount.toLocaleString()}+ solved PYQs</strong>{" "}
-                  plus all <strong className="text-[#14141F]">{pCount} Official Shift PDFs</strong>{" "}
+                  <strong className="text-[#F6EFE6]">{qCount.toLocaleString()}+ solved PYQs</strong>{" "}
+                  plus all <strong className="text-[#F6EFE6]">{pCount} Official Shift PDFs</strong>{" "}
                   in real NTA CBT mock mode with step-by-step solutions.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                  <Link
+                <div className="flex flex-wrap items-center gap-3.5 pt-1 animate-reveal-delay-3">
+                  <MagneticLink
                     href="/mock-test"
-                    className="gradient-btn-brand text-white px-7 py-3.5 rounded-2xl font-semibold text-sm inline-flex items-center transition-all"
+                    className="gradient-btn-brand px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center"
                   >
                     Start Mock Test
-                  </Link>
+                  </MagneticLink>
 
-                  <Link
+                  <MagneticLink
                     href="/practice"
-                    className="bg-white hover:bg-slate-50 border border-slate-200 text-[#14141F] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm transition-all"
+                    className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm transition-colors"
                   >
                     Custom Practice
-                  </Link>
+                  </MagneticLink>
 
-                  <Link
+                  <MagneticLink
                     href="/dashboard"
-                    className="px-4 py-3.5 rounded-2xl text-slate-700 hover:text-[#14141F] font-semibold text-sm inline-flex items-center"
+                    strength={7}
+                    className="px-4 py-3.5 rounded-2xl text-[#AB9884] hover:text-[#F4BE52] font-semibold text-sm inline-flex items-center transition-colors"
                   >
                     Overview &amp; Reports
-                  </Link>
+                  </MagneticLink>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-500 pt-1">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#AB9884] pt-1">
                   <span>{qCount.toLocaleString()}+ Verified Questions</span>
                   <span>Zero-Repeat Mock Engine</span>
                   <span>Instant Access · Free Forever</span>
                 </div>
               </div>
 
-              {/* Hero Right Interactive Showcase Card */}
-              <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                <div className="w-full max-w-[360px] rounded-[30px] bg-[#0B0C10] text-white p-6 shadow-[0_28px_60px_-15px_rgba(11,12,16,0.45)] border border-slate-800 space-y-5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span className="font-semibold text-white">NTA CBT Simulator</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] text-rose-300 font-semibold">
+              {/* Hero Right Velocity-Tilt Showcase Card */}
+              <div className="lg:col-span-5 flex justify-center lg:justify-end animate-reveal-delay-2">
+                <VelocityTiltCard className="w-full max-w-[360px] rounded-[30px] bg-[#120D09] text-[#F6EFE6] p-6 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85)] border border-[#3E2D20] space-y-5">
+                  <div className="flex items-center justify-between text-xs text-[#AB9884]">
+                    <span className="font-bold text-[#F6EFE6]">NTA CBT Simulator</span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#241B14] border border-[#E5A93C]/30 text-[11px] text-[#F4BE52] font-bold">
                       +4 / -1 Marking
                     </span>
                   </div>
 
-                  {/* Mock Performance Bars */}
-                  <div className="rounded-2xl bg-[#14161D] border border-slate-800/80 p-4">
+                  {/* Animated Performance Bars */}
+                  <div className="rounded-2xl bg-[#1A130D] border border-[#36271C] p-4">
                     <div className="flex items-end justify-between h-14 gap-1.5">
                       {[42, 68, 55, 86, 72, 94, 64, 84, 92, 58, 80, 90].map((h, i) => (
                         <span
                           key={i}
-                          style={{ height: `${h}%` }}
-                          className={`flex-1 rounded-full ${
+                          style={{
+                            height: `${h}%`,
+                            animationDelay: `${i * 160}ms`,
+                          }}
+                          className={`flex-1 rounded-full animate-bar-breathe ${
                             i % 3 === 0
-                              ? "bg-[#6E45FF]"
+                              ? "bg-[#E5A93C]"
                               : i % 3 === 1
-                              ? "bg-[#FF8259]"
-                              : "bg-slate-600"
+                              ? "bg-[#CF6D28]"
+                              : "bg-[#4A382A]"
                           }`}
                         />
                       ))}
                     </div>
-                    <div className="flex items-center justify-between mt-3.5 text-xs text-slate-400">
-                      <span className="font-mono text-white">03:00:00</span>
-                      <span className="text-emerald-400 font-medium">Zero-Repeat</span>
+                    <div className="flex items-center justify-between mt-3.5 text-xs text-[#AB9884]">
+                      <span className="font-mono text-[#F6EFE6]">03:00:00</span>
+                      <span className="text-[#38C993] font-semibold">Zero-Repeat</span>
                     </div>
                   </div>
 
-                  {/* Floating Inner Card */}
-                  <div className="bg-white text-[#14141F] rounded-2xl p-4 shadow-md space-y-2">
+                  {/* Inner Card */}
+                  <div className="bg-[#211811] text-[#F6EFE6] rounded-2xl p-4 border border-[#3E2D20] space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold">PCM Chapter Filter</span>
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[#6E45FF] font-bold text-[10px]">
+                      <span className="px-2 py-0.5 rounded-full bg-[#E5A93C]/15 text-[#F4BE52] font-bold text-[10px]">
                         2002–2025
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
+                    <p className="text-xs text-[#B8A592] leading-relaxed">
                       Pick Organic Chemistry, Mechanics, or Calculus units and get instant
                       step-by-step solutions after every attempt.
                     </p>
@@ -116,69 +121,53 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
 
                   {/* Bottom Stats */}
                   <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="rounded-xl bg-[#14161D] px-3.5 py-2.5">
-                      <div className="text-slate-400 text-[11px]">Question Bank</div>
-                      <div className="text-white font-bold text-sm mt-0.5">
+                    <div className="rounded-xl bg-[#1A130D] border border-[#36271C] px-3.5 py-2.5">
+                      <div className="text-[#AB9884] text-[11px]">Question Bank</div>
+                      <div className="text-[#F6EFE6] font-bold text-sm mt-0.5">
                         {qCount.toLocaleString()}+ Qs
                       </div>
                     </div>
-                    <div className="rounded-xl bg-[#14161D] px-3.5 py-2.5">
-                      <div className="text-slate-400 text-[11px]">Official Shifts</div>
-                      <div className="text-emerald-400 font-bold text-sm mt-0.5">
+                    <div className="rounded-xl bg-[#1A130D] border border-[#36271C] px-3.5 py-2.5">
+                      <div className="text-[#AB9884] text-[11px]">Official Shifts</div>
+                      <div className="text-[#38C993] font-bold text-sm mt-0.5">
                         {pCount} Papers
                       </div>
                     </div>
                   </div>
-                </div>
+                </VelocityTiltCard>
               </div>
             </div>
 
             {/* Bottom Strip Inside Hero Frame */}
             <div
               id="pyq-bank"
-              className="bg-white/95 border-t border-rose-100/80 px-7 sm:px-12 py-6 space-y-4"
+              className="bg-[#120D09]/95 border-t border-[#36271C] px-7 sm:px-12 py-6 space-y-4"
             >
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#AB9884]">
                 <span>
                   Every session saves your answers, marks, time spent, and full chapter analytics.
                 </span>
-                <Link
-                  href="/reports"
-                  className="text-[#D45B5B] hover:underline font-semibold"
-                >
+                <Link href="/reports" className="text-[#F4BE52] hover:underline font-semibold">
                   Open Reports &amp; Analytics
                 </Link>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                <Link
-                  href="/practice"
-                  className="py-2.5 px-3 rounded-xl bg-rose-50/40 hover:bg-rose-50 border border-rose-100/70 transition-colors"
-                >
-                  <div className="text-sm font-extrabold text-[#14141F]">Practice Studio</div>
-                  <div className="text-xs text-slate-500 mt-0.5">Topic &amp; Unit Drills</div>
-                </Link>
-                <Link
-                  href="/mock-test"
-                  className="py-2.5 px-3 rounded-xl bg-rose-50/40 hover:bg-rose-50 border border-rose-100/70 transition-colors"
-                >
-                  <div className="text-sm font-extrabold text-[#14141F]">NTA Mock CBT</div>
-                  <div className="text-xs text-slate-500 mt-0.5">Custom &amp; 2002–2025 PYQs</div>
-                </Link>
-                <Link
-                  href="/reports"
-                  className="py-2.5 px-3 rounded-xl bg-rose-50/40 hover:bg-rose-50 border border-rose-100/70 transition-colors"
-                >
-                  <div className="text-sm font-extrabold text-[#14141F]">Deep Reports</div>
-                  <div className="text-xs text-slate-500 mt-0.5">Filterable Analytics</div>
-                </Link>
-                <Link
-                  href="/archive"
-                  className="py-2.5 px-3 rounded-xl bg-rose-50/40 hover:bg-rose-50 border border-rose-100/70 transition-colors"
-                >
-                  <div className="text-sm font-extrabold text-[#14141F]">{pCount} Official PDFs</div>
-                  <div className="text-xs text-slate-500 mt-0.5">Split-Screen CBT OMR Mode</div>
-                </Link>
+                {[
+                  { href: "/practice", title: "Practice Studio", sub: "Topic & Unit Drills" },
+                  { href: "/mock-test", title: "NTA Mock CBT", sub: "Custom & 2002–2025 PYQs" },
+                  { href: "/reports", title: "Deep Reports", sub: "Filterable Analytics" },
+                  { href: "/archive", title: `${pCount} Official PDFs`, sub: "Split-Screen CBT OMR" },
+                ].map((tile) => (
+                  <Link
+                    key={tile.href}
+                    href={tile.href}
+                    className="py-3 px-3 rounded-xl bg-[#1A130D] hover:bg-[#241B14] border border-[#36271C] hover:border-[#E5A93C]/50 transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <div className="text-sm font-extrabold text-[#F6EFE6]">{tile.title}</div>
+                    <div className="text-xs text-[#AB9884] mt-0.5">{tile.sub}</div>
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
@@ -187,10 +176,10 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
         {/* How It Works */}
         <section id="how-it-works" className="space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#6E45FF]">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#E5A93C]">
               How It Works
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#14141F] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
               From syllabus selection to detailed rank analytics in 3 steps
             </h2>
           </div>
@@ -215,13 +204,13 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
             ].map((item) => (
               <div
                 key={item.step}
-                className="bg-white/95 rounded-3xl border border-white p-7 shadow-[0_10px_35px_rgb(20,20,31,0.04)] space-y-3"
+                className="espresso-card espresso-card-interactive rounded-3xl p-7 space-y-3"
               >
-                <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-[#6E45FF] text-xs font-extrabold">
+                <span className="inline-block px-2.5 py-1 rounded-lg bg-[#E5A93C]/15 border border-[#E5A93C]/30 text-[#F4BE52] text-xs font-extrabold">
                   Step {item.step}
                 </span>
-                <h3 className="text-base font-bold text-[#14141F]">{item.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                <h3 className="text-base font-bold text-[#F6EFE6]">{item.title}</h3>
+                <p className="text-sm text-[#B8A592] leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -230,10 +219,10 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
         {/* Core Features Grid */}
         <section id="features" className="space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#FF8259]">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#E47838]">
               Built for Serious Aspirants
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#14141F] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
               Everything required to master JEE Main PYQs
             </h2>
           </div>
@@ -259,10 +248,10 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
             ].map((feat) => (
               <div
                 key={feat.title}
-                className="bg-white/95 rounded-3xl border border-white p-7 shadow-[0_10px_35px_rgb(20,20,31,0.04)] space-y-1.5"
+                className="espresso-card espresso-card-interactive rounded-3xl p-7 space-y-1.5"
               >
-                <h3 className="text-base font-bold text-[#14141F]">{feat.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{feat.desc}</p>
+                <h3 className="text-base font-bold text-[#F6EFE6]">{feat.title}</h3>
+                <p className="text-sm text-[#B8A592] leading-relaxed">{feat.desc}</p>
               </div>
             ))}
           </div>
@@ -271,8 +260,8 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
         {/* FAQ */}
         <section id="faq" className="space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#6E45FF]">FAQ</span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#14141F] tracking-tight">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#E5A93C]">FAQ</span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
               Frequently Asked Questions
             </h2>
           </div>
@@ -298,40 +287,41 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
             ].map((item) => (
               <div
                 key={item.q}
-                className="bg-white/95 rounded-2xl border border-slate-200/80 p-6 space-y-2"
+                className="espresso-card espresso-card-interactive rounded-2xl p-6 space-y-2"
               >
-                <h3 className="text-sm font-bold text-[#14141F]">{item.q}</h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.a}</p>
+                <h3 className="text-sm font-bold text-[#F6EFE6]">{item.q}</h3>
+                <p className="text-xs sm:text-sm text-[#B8A592] leading-relaxed">{item.a}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Final Bottom CTA */}
-        <section className="gradient-frame-brand p-1.5 rounded-[30px] shadow-md">
-          <div className="soft-blush-card rounded-[24px] px-7 py-10 sm:px-12 flex flex-col md:flex-row items-center justify-between gap-6">
+        <section className="gradient-frame-brand p-[2px] rounded-[30px] shadow-md">
+          <div className="soft-blush-card rounded-[28px] px-7 py-10 sm:px-12 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-2 text-center md:text-left">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#14141F] tracking-tight">
-                Ready to start your next <span className="gradient-text-brand">JEE mock test?</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
+                Ready to start your next{" "}
+                <span className="gradient-text-brand">JEE mock test?</span>
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-[#B8A592]">
                 Jump right into all {qCount.toLocaleString()}+ solved PYQs and {pCount} official
                 shift papers immediately.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
+              <MagneticLink
                 href="/archive"
-                className="bg-white hover:bg-slate-50 border border-slate-200 text-[#14141F] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm"
+                className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-[#F6EFE6] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm"
               >
                 Explore {pCount} Shifts
-              </Link>
-              <Link
+              </MagneticLink>
+              <MagneticLink
                 href="/mock-test"
-                className="gradient-btn-brand text-white px-6 py-3 rounded-2xl font-semibold text-sm inline-flex items-center"
+                className="gradient-btn-brand px-6 py-3 rounded-2xl font-extrabold text-sm inline-flex items-center"
               >
                 Launch Mock Test
-              </Link>
+              </MagneticLink>
             </div>
           </div>
         </section>

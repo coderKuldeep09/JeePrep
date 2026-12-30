@@ -3,6 +3,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  HoldConfirmButton,
+  ProgressActionButton,
+  TabPillGlide,
+} from "./MotionPrimitives";
 import type { PyqPaper, Subject } from "@/types";
 import { syncBackupToBrowser, upsertSessionInBrowserBackup } from "@/lib/local-backup";
 
@@ -484,27 +489,27 @@ export function PaperOmsWorkspace({
   }, [totalQuestions, showAllInGrader, responses]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-reveal">
       {/* Header Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="espresso-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/archive"
-            className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700"
+            className="px-3 py-2 rounded-xl border border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6]"
             title="Back to 173 PYQ Papers"
           >
             Back
           </Link>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold">
                 {paper.exam_name} · {paper.year}
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-[#38C993]/15 text-[#38C993] text-[11px] font-bold">
                 Zero-Limit Split CBT OMR
               </span>
             </div>
-            <h1 className="text-base sm:text-lg font-extrabold text-slate-900 truncate mt-0.5">
+            <h1 className="text-base sm:text-lg font-extrabold text-[#F6EFE6] truncate mt-0.5">
               {paper.title}
             </h1>
           </div>
@@ -512,59 +517,56 @@ export function PaperOmsWorkspace({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Timer pill */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-mono font-bold">
-            <span>{timeLimitMins > 0 ? formatClock(remainingSec) : formatClock(elapsedSec)}</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-xs font-mono font-bold">
+            <span className="text-[#F4BE52]">
+              {timeLimitMins > 0 ? formatClock(remainingSec) : formatClock(elapsedSec)}
+            </span>
             <button
               type="button"
               onClick={() => setTimerRunning((v) => !v)}
-              className="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 font-sans text-[11px] font-semibold"
+              className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 font-sans text-[11px] font-semibold"
               title={timerRunning ? "Pause timer" : "Resume timer"}
             >
               {timerRunning ? "Pause" : "Resume"}
             </button>
           </div>
 
-          {/* Layout switcher */}
-          <div className="inline-flex rounded-xl border border-slate-200 p-0.5 bg-slate-50 text-xs font-semibold">
-            {(["SPLIT", "PDF", "OMR"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setLayoutMode(m)}
-                className={`px-2.5 py-1 rounded-lg ${
-                  layoutMode === m ? "bg-white text-indigo-600 shadow-sm" : "text-slate-600"
-                }`}
-              >
-                {m === "SPLIT" ? "Split View" : m === "PDF" ? "PDF Focus" : "OMR Focus"}
-              </button>
-            ))}
-          </div>
+          {/* Layout switcher with Elastic Pill Glide */}
+          <TabPillGlide
+            activeId={layoutMode}
+            onSelect={(m) => setLayoutMode(m as "SPLIT" | "PDF" | "OMR")}
+            items={[
+              { id: "SPLIT", label: "Split View" },
+              { id: "PDF", label: "PDF Focus" },
+              { id: "OMR", label: "OMR Focus" },
+            ]}
+          />
 
-          <button
-            type="button"
-            disabled={holdingTest || savingResult}
-            onClick={() => void submitOmrPaper("IN_PROGRESS")}
-            className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
-            title="Hold test and resume later from Reports"
-          >
-            {holdingTest ? "Holding..." : "Hold & Exit"}
-          </button>
+          <HoldConfirmButton
+            idleLabel={holdingTest ? "Holding..." : "Hold & Exit"}
+            holdingLabel="Saving..."
+            releasedLabel="Keep Solving"
+            confirmedLabel="Saved!"
+            holdDurationMs={700}
+            variant="amber"
+            onConfirm={() => void submitOmrPaper("IN_PROGRESS")}
+            className="px-3.5 py-2 rounded-xl text-xs"
+          />
 
-          <button
-            type="button"
+          <ProgressActionButton
+            idleLabel={`Final Submit (${stats.answered}/${totalQuestions})`}
+            loading={savingResult}
+            progressLabel="Generating Report"
+            doneLabel="Report Ready"
             disabled={savingResult || holdingTest}
             onClick={handleTopFinalSubmitClick}
-            className="gradient-btn-brand px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm disabled:opacity-60"
-          >
-            {savingResult
-              ? "Generating Report..."
-              : `Final Submit (${stats.answered}/${totalQuestions})`}
-          </button>
+            className="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm disabled:opacity-60"
+          />
         </div>
       </div>
 
       {saveError && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+        <div className="p-3 rounded-xl bg-[#2A1412] border border-[#D94E3E]/40 text-[#F7C5BE] text-xs font-medium">
           {saveError}
         </div>
       )}
@@ -575,22 +577,22 @@ export function PaperOmsWorkspace({
           layoutMode === "SPLIT" ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1"
         }`}
       >
-        {/* LEFT: QUESTION PAPER ONLY (LAST ANSWER KEY PAGE HIDDEN DURING CBT) */}
+        {/* LEFT: QUESTION PAPER ONLY */}
         {layoutMode !== "OMR" && (
           <div
-            className={`bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col ${
+            className={`espresso-card rounded-2xl overflow-hidden flex flex-col ${
               layoutMode === "SPLIT" ? "lg:col-span-7" : ""
             }`}
           >
-            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="text-slate-700 font-medium">
+            <div className="px-4 py-2.5 bg-[#140E0A] border-b border-[#36271C] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="text-[#B8A592] font-medium">
                 Question Paper Only · Answer Key last page hidden while solving CBT
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIframeVersion((v) => v + 1)}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold"
+                  className="px-2.5 py-1 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-[#F6EFE6] font-semibold"
                 >
                   Reload
                 </button>
@@ -598,7 +600,7 @@ export function PaperOmsWorkspace({
                   href={questionsPdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold"
+                  className="px-2.5 py-1 rounded-lg bg-[#2C2014] border border-[#E5A93C]/35 text-[#F4BE52] hover:border-[#E5A93C] font-semibold"
                 >
                   Full Tab
                 </a>
@@ -608,7 +610,7 @@ export function PaperOmsWorkspace({
               key={`${paper.id}-${iframeVersion}`}
               src={questionsPdfUrl}
               title={paper.title}
-              className="w-full h-[65vh] lg:h-[calc(100vh-14rem)] bg-slate-100"
+              className="w-full h-[65vh] lg:h-[calc(100vh-14rem)] bg-[#FAF6F0]"
             />
           </div>
         )}
@@ -616,19 +618,19 @@ export function PaperOmsWorkspace({
         {/* RIGHT: INTERACTIVE OMR SHEET OR ANSWER KEY GRADER */}
         {layoutMode !== "PDF" && (
           <div
-            className={`bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-4 ${
+            className={`espresso-card rounded-2xl p-4 flex flex-col gap-4 ${
               layoutMode === "SPLIT" ? "lg:col-span-5" : ""
             }`}
           >
             {!gradingOpen ? (
               <>
                 {/* Pattern & Customizer */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#36271C]">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <select
                       value={pattern}
                       onChange={(e) => setPattern(e.target.value as PatternPreset)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold bg-white"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#36271C] font-semibold bg-[#140E0A] text-[#F6EFE6]"
                     >
                       <option value="2025_75">75 Qs (2025 Pattern)</option>
                       <option value="LEGACY_90">90 Qs (Standard PCM)</option>
@@ -654,14 +656,14 @@ export function PaperOmsWorkspace({
                           setCustomTotal(parsed);
                           setCustomTotalInput(String(parsed));
                         }}
-                        className="w-16 px-2 py-1.5 rounded-lg border border-slate-200 font-semibold"
+                        className="w-16 px-2 py-1.5 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] font-semibold"
                         title="Total Questions"
                       />
                     )}
                     <select
                       value={timeLimitMins}
                       onChange={(e) => setTimeLimitMins(Number(e.target.value))}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold bg-white"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#36271C] font-semibold bg-[#140E0A] text-[#F6EFE6]"
                     >
                       <option value={180}>180 min</option>
                       <option value={120}>120 min</option>
@@ -674,14 +676,14 @@ export function PaperOmsWorkspace({
                     <button
                       type="button"
                       onClick={() => setGradingOpen(true)}
-                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                      className="text-xs font-semibold text-[#F4BE52] hover:underline"
                     >
                       Manual Key Check
                     </button>
                     <button
                       type="button"
                       onClick={handleClearAll}
-                      className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                      className="text-xs font-semibold text-[#D94E3E] hover:underline"
                     >
                       Reset OMR
                     </button>
@@ -689,43 +691,38 @@ export function PaperOmsWorkspace({
                 </div>
 
                 {pattern !== "CUSTOM" && (
-                  <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                    {(["ALL", "Physics", "Chemistry", "Mathematics"] as const).map((sub) => (
-                      <button
-                        key={sub}
-                        type="button"
-                        onClick={() => {
-                          setSubjectFilter(sub);
-                          if (sub !== "ALL") {
-                            const firstForSub = Array.from(
-                              { length: totalQuestions },
-                              (_, idx) => idx + 1
-                            ).find((n) => getSubjectForQuestion(n, totalQuestions) === sub);
-                            if (firstForSub) setCurrentQ(firstForSub);
-                          }
-                        }}
-                        className={`py-1.5 rounded-lg transition-colors ${
-                          subjectFilter === sub
-                            ? "bg-white text-indigo-600 shadow-sm"
-                            : "text-slate-600 hover:text-slate-900"
-                        }`}
-                      >
-                        {sub === "ALL" ? "All" : sub === "Mathematics" ? "Maths" : sub}
-                      </button>
-                    ))}
-                  </div>
+                  <TabPillGlide
+                    activeId={subjectFilter}
+                    onSelect={(sub) => {
+                      const typed = sub as "ALL" | Subject;
+                      setSubjectFilter(typed);
+                      if (typed !== "ALL") {
+                        const firstForSub = Array.from(
+                          { length: totalQuestions },
+                          (_, idx) => idx + 1
+                        ).find((n) => getSubjectForQuestion(n, totalQuestions) === typed);
+                        if (firstForSub) setCurrentQ(firstForSub);
+                      }
+                    }}
+                    items={[
+                      { id: "ALL", label: "All" },
+                      { id: "Physics", label: "Physics" },
+                      { id: "Chemistry", label: "Chemistry" },
+                      { id: "Mathematics", label: "Maths" },
+                    ]}
+                  />
                 )}
 
                 {/* Active Question Controls */}
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3">
+                <div className="rounded-2xl border border-[#E5A93C]/30 bg-[#140E0A] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="text-xs font-bold text-indigo-600 uppercase tracking-wide">
+                      <div className="text-xs font-bold text-[#F4BE52] uppercase tracking-wide">
                         {pattern !== "CUSTOM"
                           ? getSubjectForQuestion(currentQ, totalQuestions)
                           : "Paper Question"}
                       </div>
-                      <div className="text-xl font-extrabold text-slate-900">
+                      <div className="text-xl font-extrabold text-[#F6EFE6]">
                         Question #{currentQ}
                       </div>
                     </div>
@@ -739,7 +736,7 @@ export function PaperOmsWorkspace({
                             answer: "",
                           })
                         }
-                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        className="px-2.5 py-1 rounded-lg bg-[#211811] border border-[#36271C] text-xs font-bold text-[#F6EFE6] hover:border-[#E5A93C]/60"
                       >
                         Mode: {currentKind === "MCQ" ? "MCQ (A-D)" : "Numerical"}
                       </button>
@@ -750,8 +747,8 @@ export function PaperOmsWorkspace({
                         }
                         className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${
                           currentResp.marked
-                            ? "bg-amber-500 border-amber-500 text-white"
-                            : "bg-white border-slate-200 text-slate-600"
+                            ? "bg-[#E5A93C] border-[#E5A93C] text-[#140D07]"
+                            : "bg-[#211811] border-[#36271C] text-[#B8A592]"
                         }`}
                       >
                         {currentResp.marked ? "Marked" : "Review"}
@@ -768,16 +765,16 @@ export function PaperOmsWorkspace({
                             key={opt.value}
                             type="button"
                             onClick={() => handleOptionClick(opt.value)}
-                            className={`py-3 rounded-xl border-2 font-bold text-sm transition-all ${
+                            className={`py-3 rounded-xl border-2 font-bold text-sm transition-all active:scale-95 ${
                               selected
-                                ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
-                                : "bg-white border-slate-200 text-slate-800 hover:border-indigo-300"
+                                ? "bg-[#E5A93C] border-[#E5A93C] text-[#140D07] shadow-sm"
+                                : "bg-[#1C1510] border-[#36271C] text-[#F6EFE6] hover:border-[#E5A93C]/60"
                             }`}
                           >
                             {opt.label}{" "}
                             <span
                               className={`text-xs font-medium ${
-                                selected ? "text-indigo-100" : "text-slate-400"
+                                selected ? "text-[#140D07]/75" : "text-[#AB9884]"
                               }`}
                             >
                               ({opt.alt})
@@ -788,7 +785,7 @@ export function PaperOmsWorkspace({
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      <label className="block text-xs font-semibold text-[#AB9884] mb-1">
                         Enter Numerical Value (Integer / Decimal)
                       </label>
                       <input
@@ -796,7 +793,7 @@ export function PaperOmsWorkspace({
                         value={currentResp.answer}
                         onChange={(e) => updateResponse(currentQ, { answer: e.target.value })}
                         placeholder="e.g. 42 or 3.14"
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2.5 rounded-xl border border-[#36271C] bg-[#1C1510] text-[#F6EFE6] text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#E5A93C]"
                       />
                     </div>
                   )}
@@ -805,7 +802,7 @@ export function PaperOmsWorkspace({
                     <button
                       type="button"
                       onClick={() => updateResponse(currentQ, { answer: "" })}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      className="px-3 py-1.5 rounded-lg border border-[#36271C] bg-[#1C1510] text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
                     >
                       Clear Response
                     </button>
@@ -814,7 +811,7 @@ export function PaperOmsWorkspace({
                         type="button"
                         disabled={currentQ <= 1}
                         onClick={() => handleSelectQ(Math.max(1, currentQ - 1))}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold disabled:opacity-40"
+                        className="px-3 py-1.5 rounded-lg border border-[#36271C] bg-[#1C1510] text-[#F6EFE6] text-xs font-semibold disabled:opacity-40"
                       >
                         Prev
                       </button>
@@ -823,7 +820,7 @@ export function PaperOmsWorkspace({
                         onClick={() =>
                           handleSelectQ(currentQ < totalQuestions ? currentQ + 1 : 1)
                         }
-                        className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                        className="px-4 py-1.5 rounded-lg gradient-btn-brand text-xs font-extrabold"
                       >
                         Save & Next
                       </button>
@@ -833,27 +830,28 @@ export function PaperOmsWorkspace({
 
                 {/* Question Palette */}
                 <div className="space-y-2 flex-1 flex flex-col min-h-0">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#AB9884]">
                     <span>OMR Palette</span>
                     <span>
-                      Answered: <strong className="text-emerald-600">{stats.answered}</strong> ·
-                      Marked: <strong className="text-amber-600">{stats.marked}</strong> · Left:{" "}
-                      <strong>{stats.unattempted}</strong>
+                      Answered: <strong className="text-[#38C993]">{stats.answered}</strong> ·
+                      Marked: <strong className="text-[#F4BE52]">{stats.marked}</strong> · Left:{" "}
+                      <strong className="text-[#F6EFE6]">{stats.unattempted}</strong>
                     </span>
                   </div>
-                  <div className="grid grid-cols-5 gap-2.5 p-2.5 mt-1 border-t border-slate-100 max-h-[300px] overflow-y-auto">
+                  <div className="grid grid-cols-5 gap-2.5 p-2.5 mt-1 border-t border-[#36271C] max-h-[300px] overflow-y-auto">
                     {questionNumbers.map((num) => {
                       const r = responses[num];
                       const hasAns = Boolean(r?.answer?.trim());
                       const isCurrent = num === currentQ;
 
-                      let cls = "bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-400";
+                      let cls =
+                        "bg-[#16100B] text-[#B8A592] border-[#36271C] hover:border-[#E5A93C]/60";
                       if (hasAns && r?.marked) {
-                        cls = "bg-purple-600 text-white border-purple-700";
+                        cls = "bg-[#E5A93C] text-[#140D07] border-[#F4BE52] ring-2 ring-[#38C993]";
                       } else if (hasAns) {
-                        cls = "bg-emerald-600 text-white border-emerald-700";
+                        cls = "bg-[#38C993] text-[#140D07] border-[#38C993]";
                       } else if (r?.marked) {
-                        cls = "bg-amber-400 text-slate-900 border-amber-500";
+                        cls = "bg-[#E5A93C] text-[#140D07] border-[#F4BE52]";
                       }
 
                       return (
@@ -861,8 +859,8 @@ export function PaperOmsWorkspace({
                           key={num}
                           type="button"
                           onClick={() => handleSelectQ(num)}
-                          className={`min-h-[42px] py-1.5 px-1.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center leading-tight transition-colors ${cls} ${
-                            isCurrent ? "ring-2 ring-slate-900 ring-offset-2" : ""
+                          className={`min-h-[42px] py-1.5 px-1.5 rounded-xl border-2 text-xs font-extrabold flex flex-col items-center justify-center leading-tight transition-colors ${cls} ${
+                            isCurrent ? "ring-2 ring-[#F6EFE6] ring-offset-2 ring-offset-[#17110C]" : ""
                           }`}
                         >
                           <span>{num}</span>
@@ -880,18 +878,16 @@ export function PaperOmsWorkspace({
             ) : (
               /* ANSWER KEY & SCORING VIEW */
               <div className="space-y-4">
-                <div className="rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4">
-                  <div className="text-xs font-semibold opacity-90">
-                    Live OMR Score (+4 / -1)
-                  </div>
+                <div className="rounded-2xl bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F4BE52] text-[#140D07] p-4">
+                  <div className="text-xs font-bold opacity-85">Live OMR Score (+4 / -1)</div>
                   <div className="flex items-baseline justify-between mt-1">
                     <div className="text-3xl font-extrabold">
                       {gradingStats.score}{" "}
-                      <span className="text-sm font-medium opacity-80">
+                      <span className="text-sm font-semibold opacity-80">
                         / {gradingStats.maxScore}
                       </span>
                     </div>
-                    <div className="text-right text-xs">
+                    <div className="text-right text-xs font-bold">
                       <div>Accuracy: {gradingStats.accuracy}%</div>
                       <div>
                         +{gradingStats.correct} Correct · -{gradingStats.wrong} Wrong
@@ -901,16 +897,16 @@ export function PaperOmsWorkspace({
                 </div>
 
                 {/* Quick Paste from PDF Answer Key */}
-                <div className="bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2">
+                <div className="bg-[#140E0A] rounded-xl border border-[#36271C] p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="block text-xs font-bold text-slate-800">
+                    <label className="block text-xs font-bold text-[#F6EFE6]">
                       Official Answer Key &amp; Solutions Sheet
                     </label>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setGradingOpen(false)}
-                        className="text-[11px] font-bold text-slate-600 hover:underline"
+                        className="text-[11px] font-bold text-[#B8A592] hover:underline"
                       >
                         Back to OMR
                       </button>
@@ -918,7 +914,7 @@ export function PaperOmsWorkspace({
                         href={answerKeyPdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-indigo-600 hover:underline"
+                        className="text-[11px] font-bold text-[#F4BE52] hover:underline"
                       >
                         Open Official Answer Key PDF
                       </a>
@@ -930,12 +926,12 @@ export function PaperOmsWorkspace({
                       value={bulkKeyText}
                       onChange={(e) => setBulkKeyText(e.target.value)}
                       placeholder="Paste copied text e.g.: 1. (2)  2. (4)  3. (1)  21. (15)..."
-                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#36271C] bg-[#1C1510] text-[#F6EFE6] text-xs"
                     />
                     <button
                       type="button"
                       onClick={applyBulkKeys}
-                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0"
+                      className="px-3 py-1.5 rounded-lg gradient-btn-brand text-xs font-extrabold shrink-0"
                     >
                       Auto-Match
                     </button>
@@ -943,10 +939,10 @@ export function PaperOmsWorkspace({
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-700">
+                  <span className="font-bold text-[#F6EFE6]">
                     Check Questions ({questionsToGrade.length})
                   </span>
-                  <label className="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-[#B8A592] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={showAllInGrader}
@@ -958,7 +954,7 @@ export function PaperOmsWorkspace({
 
                 <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1">
                   {questionsToGrade.length === 0 ? (
-                    <div className="text-xs text-slate-500 py-6 text-center">
+                    <div className="text-xs text-[#AB9884] py-6 text-center">
                       No attempted questions yet. Toggle &quot;Show unattempted too&quot; or go
                       back to OMR.
                     </div>
@@ -985,15 +981,15 @@ export function PaperOmsWorkspace({
                           key={qNum}
                           className={`p-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
                             isCorrect
-                              ? "bg-emerald-50 border-emerald-200"
+                              ? "bg-[#142019] border-[#38C993]/40"
                               : isWrong
-                              ? "bg-rose-50 border-rose-200"
-                              : "bg-white border-slate-200"
+                              ? "bg-[#231412] border-[#D94E3E]/40"
+                              : "bg-[#16100B] border-[#36271C]"
                           }`}
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-slate-900 w-8">Q{qNum}</span>
-                            <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-700">
+                            <span className="font-extrabold text-[#F6EFE6] w-8">Q{qNum}</span>
+                            <span className="px-2 py-0.5 rounded bg-[#241B14] font-bold text-[#F4BE52]">
                               Yours: {userAns || "—"}
                             </span>
                           </div>
@@ -1012,8 +1008,8 @@ export function PaperOmsWorkspace({
                                   }
                                   className={`px-2 py-1 rounded border font-bold ${
                                     normalizeAnswerValue(key) === opt.value
-                                      ? "bg-indigo-600 text-white border-indigo-600"
-                                      : "bg-white text-slate-600 border-slate-200"
+                                      ? "bg-[#E5A93C] text-[#140D07] border-[#E5A93C]"
+                                      : "bg-[#1C1510] text-[#B8A592] border-[#36271C]"
                                   }`}
                                 >
                                   {opt.label}({opt.alt})
@@ -1030,11 +1026,10 @@ export function PaperOmsWorkspace({
                                   }))
                                 }
                                 placeholder="Key"
-                                className="w-20 px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold"
+                                className="w-20 px-2 py-1 rounded border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] text-xs font-bold"
                               />
                             )}
 
-                            {/* Quick 1-tap self grade fallback */}
                             {userAns && (
                               <>
                                 <button
@@ -1047,7 +1042,7 @@ export function PaperOmsWorkspace({
                                     });
                                     setManualGrades((prev) => ({ ...prev, [qNum]: "correct" }));
                                   }}
-                                  className="px-2 py-0.5 rounded border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+                                  className="px-2 py-0.5 rounded border border-[#38C993]/40 text-xs font-bold text-[#38C993] hover:bg-[#142019]"
                                   title="Mark Correct (+4)"
                                 >
                                   Right
@@ -1062,7 +1057,7 @@ export function PaperOmsWorkspace({
                                     });
                                     setManualGrades((prev) => ({ ...prev, [qNum]: "wrong" }));
                                   }}
-                                  className="px-2 py-0.5 rounded border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                                  className="px-2 py-0.5 rounded border border-[#D94E3E]/40 text-xs font-bold text-[#F79A8E] hover:bg-[#231412]"
                                   title="Mark Wrong (-1)"
                                 >
                                   Wrong
@@ -1077,40 +1072,38 @@ export function PaperOmsWorkspace({
                 </div>
 
                 {saveError && (
-                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                  <div className="p-2.5 rounded-xl bg-[#2A1412] border border-[#D94E3E]/40 text-[#F7C5BE] text-xs">
                     {saveError}
                   </div>
                 )}
 
                 {savedSessionId ? (
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <div className="p-3 rounded-xl bg-[#142019] border border-[#38C993]/40 text-[#38C993] text-xs flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold">Saved to Reports &amp; Analytics!</span>
                     <div className="flex items-center gap-2">
                       <Link
                         href={`/session/${savedSessionId}`}
-                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                        className="px-3 py-1.5 rounded-lg gradient-btn-brand font-extrabold"
                       >
                         View Full History
                       </Link>
                       <Link
                         href="/reports"
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
+                        className="px-3 py-1.5 rounded-lg bg-[#38C993] text-[#140D07] font-extrabold"
                       >
                         All Reports
                       </Link>
                     </div>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={savingResult}
+                  <ProgressActionButton
+                    idleLabel="Final Submit & View Result"
+                    loading={savingResult}
+                    progressLabel="Submitting"
+                    doneLabel="Done"
                     onClick={() => void submitOmrPaper("COMPLETED")}
-                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm disabled:opacity-60"
-                  >
-                    {savingResult
-                      ? "Submitting & Updating Report..."
-                      : "Final Submit & View Result"}
-                  </button>
+                    className="w-full py-3 rounded-xl text-xs font-extrabold"
+                  />
                 )}
               </div>
             )}
@@ -1118,13 +1111,13 @@ export function PaperOmsWorkspace({
         )}
       </div>
 
-      {/* Bottom Separate Link for Hidden Answer Key (niche last mein anskey ek alag link se) */}
-      <div className="bg-white rounded-2xl border border-amber-200/80 bg-amber-50/30 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Bottom Separate Link for Hidden Answer Key */}
+      <div className="espresso-card rounded-2xl border-[#E5A93C]/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-extrabold text-slate-900">
+          <div className="text-xs font-extrabold text-[#F4BE52]">
             Official Answer Key (Hidden from Question Paper Above)
           </div>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className="text-xs text-[#AB9884] mt-0.5">
             The last page containing the Answer Key is removed during CBT solving. Open it
             anytime via its separate link below or just click Final Submit for automatic grading.
           </p>
@@ -1133,7 +1126,7 @@ export function PaperOmsWorkspace({
           <button
             type="button"
             onClick={() => void handleOpenAnswerKeyModal()}
-            className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 text-xs font-bold"
+            className="px-3.5 py-2 rounded-xl bg-[#241B14] border border-[#E5A93C]/40 hover:border-[#E5A93C] text-[#F4BE52] text-xs font-bold"
           >
             View Answer Key Table
           </button>
@@ -1141,7 +1134,7 @@ export function PaperOmsWorkspace({
             href={answerKeyPdfUrl}
             target="_blank"
             rel="noreferrer"
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+            className="px-3.5 py-2 rounded-xl gradient-btn-brand text-xs font-extrabold"
           >
             Open Answer Key PDF
           </a>
@@ -1150,14 +1143,14 @@ export function PaperOmsWorkspace({
 
       {/* Answer Key Table Modal */}
       {answerKeyModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#36271C] flex items-center justify-between gap-2">
               <div>
-                <div className="font-bold text-sm text-slate-900">
+                <div className="font-bold text-sm text-[#F6EFE6]">
                   Official Answer Key · {paper.title}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-[#AB9884]">
                   Extracted from the last page of the official paper PDF
                 </div>
               </div>
@@ -1166,14 +1159,14 @@ export function PaperOmsWorkspace({
                   href={answerKeyPdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
+                  className="px-3 py-1.5 rounded-lg gradient-btn-brand text-xs font-extrabold"
                 >
                   Open Answer Key PDF
                 </a>
                 <button
                   type="button"
                   onClick={() => setAnswerKeyModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                  className="px-3 py-1.5 rounded-lg border border-[#36271C] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
                 >
                   Close
                 </button>
@@ -1182,11 +1175,11 @@ export function PaperOmsWorkspace({
 
             <div className="p-5 overflow-y-auto flex-1">
               {answerKeyLoading ? (
-                <div className="py-10 text-center text-xs text-slate-500">
+                <div className="py-10 text-center text-xs text-[#AB9884]">
                   Extracting official answer key from PDF...
                 </div>
               ) : answerKeyModalError ? (
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 space-y-2">
+                <div className="p-4 rounded-xl bg-[#2A1412] border border-[#D94E3E]/40 text-xs text-[#F7C5BE] space-y-2">
                   <div>{answerKeyModalError}</div>
                   <a
                     href={answerKeyPdfUrl}
@@ -1215,16 +1208,16 @@ export function PaperOmsWorkspace({
                       return (
                         <div
                           key={qNum}
-                          className="p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs flex items-center justify-between"
+                          className="p-2 rounded-xl border border-[#36271C] bg-[#140E0A] text-xs flex items-center justify-between"
                         >
-                          <span className="font-bold text-slate-500">Q{qNum}</span>
-                          <span className="font-extrabold text-indigo-700">{disp}</span>
+                          <span className="font-bold text-[#AB9884]">Q{qNum}</span>
+                          <span className="font-extrabold text-[#F4BE52]">{disp}</span>
                         </div>
                       );
                     })}
                 </div>
               ) : (
-                <div className="py-8 text-center text-xs text-slate-600 space-y-3">
+                <div className="py-8 text-center text-xs text-[#B8A592] space-y-3">
                   <div>
                     This scanned PDF does not contain selectable key text. View the extracted Answer
                     Key page directly as PDF:
@@ -1233,7 +1226,7 @@ export function PaperOmsWorkspace({
                     href={answerKeyPdfUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"
+                    className="inline-block px-4 py-2 rounded-xl gradient-btn-brand font-extrabold"
                   >
                     Open Official Answer Key PDF
                   </a>

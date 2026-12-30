@@ -241,11 +241,11 @@ export function TabPillGlide({
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
-    // Exact reel behavior ("front edge first, back edge later"):
-    // Leading edge shoots ahead immediately (260ms), trailing edge lags cleanly (105ms delay, 380ms)
+    // Exact reel behavior ("front edge first, back edge later") tuned slow & silky:
+    // Leading edge glides out cleanly (440ms), trailing edge catches up gently (160ms delay, 580ms)
     pill.style.transition = movingRight
-      ? "right 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms, left 380ms cubic-bezier(0.22, 1, 0.36, 1) 105ms, opacity 160ms ease"
-      : "left 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms, right 380ms cubic-bezier(0.22, 1, 0.36, 1) 105ms, opacity 160ms ease";
+      ? "right 440ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, left 580ms cubic-bezier(0.16, 1, 0.3, 1) 160ms, opacity 220ms ease"
+      : "left 440ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, right 580ms cubic-bezier(0.16, 1, 0.3, 1) 160ms, opacity 220ms ease";
 
     pill.style.left = `${targetLeft}px`;
     pill.style.right = `${targetRight}px`;
@@ -261,11 +261,11 @@ export function TabPillGlide({
     const dx = Math.max(-1, Math.min(1, relX)) * magneticStrength;
     const dy = Math.max(-1, Math.min(1, relY)) * (magneticStrength * 0.65);
 
-    el.style.transition = "transform 110ms ease-out, color 260ms ease";
+    el.style.transition = "transform 120ms ease-out, color 460ms ease";
     el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
     const labelEl = el.firstElementChild as HTMLElement | null;
     if (labelEl) {
-      labelEl.style.transition = "transform 110ms ease-out";
+      labelEl.style.transition = "transform 120ms ease-out";
       labelEl.style.transform = `translate3d(${dx * 0.42}px, ${dy * 0.42}px, 0)`;
     }
   };
@@ -273,11 +273,11 @@ export function TabPillGlide({
   const handleItemLeave = (id: string) => {
     const el = itemRefs.current[id];
     if (!el) return;
-    el.style.transition = "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1), color 260ms ease";
+    el.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1), color 460ms ease";
     el.style.transform = "translate3d(0px, 0px, 0)";
     const labelEl = el.firstElementChild as HTMLElement | null;
     if (labelEl) {
-      labelEl.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)";
+      labelEl.style.transition = "transform 500ms cubic-bezier(0.22, 1.32, 0.36, 1)";
       labelEl.style.transform = "translate3d(0px, 0px, 0)";
     }
   };
@@ -302,7 +302,7 @@ export function TabPillGlide({
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
             : "px-3.5 py-2 rounded-xl text-xs sm:text-sm"
-        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-300 ${
+        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-500 ${
           isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
 

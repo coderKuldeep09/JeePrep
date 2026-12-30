@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 /* -------------------------------------------------------------------------- */
 /* 6. Magnetic Button / Link ("button leans, label leans more")               */
@@ -143,10 +144,16 @@ export interface GlideTabItem {
   href?: string;
 }
 
+// Preserves previous pill position across Next.js route changes so the navbar pill
+// glides smoothly from the previous page's active tab to the new one.
+const persistentPillBoxes = new Map<string, { left: number; width: number }>();
+
 interface TabPillGlideProps {
   items: GlideTabItem[];
   activeId: string;
   onSelect?: (id: string) => void;
+  persistenceKey?: string;
+  magneticStrength?: number;
   className?: string;
   pillClassName?: string;
 }
@@ -155,23 +162,39 @@ export function TabPillGlide({
   items,
   activeId,
   onSelect,
+  persistenceKey,
+  magneticStrength = 7,
   className = "",
   pillClassName = "",
 }: TabPillGlideProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
-  const prevBoxRef = useRef<{ left: number; width: number } | null>(null);
+  const prevBoxRef = useRef<{ left: number; width: number } | null>(
+    persistenceKey ? persistentPillBoxes.get(persistenceKey) ?? null : null
+  );
+  const [hoverOffsets, setHoverOffsets] = useState<Record<string, { x: number; y: number }>>({});
 
   const [pillStyle, setPillStyle] = useState<{
     left: number;
     width: number;
     transition: string;
     opacity: number;
-  }>({
-    left: 0,
-    width: 0,
-    transition: "none",
-    opacity: 0,
+  }>(() => {
+    const cached = persistenceKey ? persistentPillBoxes.get(persistenceKey) : undefined;
+    if (cached) {
+      return {
+        left: cached.left,
+        width: cached.width,
+        transition: "none",
+        opacity: 1,
+      };
+    }
+    return {
+      left: 0,
+      width: 0,
+      transition: "none",
+      opacity: 0,
+    };
   });
 
   useLayoutEffect(() => {
@@ -186,7 +209,19 @@ export function TabPillGlide({
 
     const prev = prevBoxRef.current;
     if (!prev) {
-      prevBoxRef.current = { left: targetLeft, width: targetWidth };
+      const nextBox = { left: targetLeft, width: targetWidth };
+      prevBoxRef.current = nextBox;
+      if (persistenceKey) persistentPillBoxes.set(persistenceKey, nextBox);
+      setPillStyle({
+        left: targetLeft,
+        width: targetWidth,
+        transition: "none",
+        opacity: 1,
+      });
+      return;
+    }
+
+    if (Math.abs(prev.left - targetLeft) < 1 && Math.abs(prev.width - targetWidth) < 1) {
       setPillStyle({
         left: targetLeft,
         width: targetWidth,
@@ -206,24 +241,49 @@ export function TabPillGlide({
     setPillStyle({
       left: stretchLeft,
       width: stretchWidth,
-      transition: "left 180ms cubic-bezier(0.16, 1, 0.3, 1), width 180ms cubic-bezier(0.16, 1, 0.3, 1)",
+      transition:
+        "transform 180ms cubic-bezier(0.16, 1, 0.3, 1), width 180ms cubic-bezier(0.16, 1, 0.3, 1)",
       opacity: 1,
     });
 
     // Phase 2: trailing edge catches up cleanly
     const t = window.setTimeout(() => {
+      const finalBox = { left: targetLeft, width: targetWidth };
       setPillStyle({
         left: targetLeft,
         width: targetWidth,
         transition:
-          "left 260ms cubic-bezier(0.22, 1.24, 0.36, 1), width 260ms cubic-bezier(0.22, 1.24, 0.36, 1)",
+          "transform 280ms cubic-bezier(0.22, 1.24, 0.36, 1), width 280ms cubic-bezier(0.22, 1.24, 0.36, 1)",
         opacity: 1,
       });
-      prevBoxRef.current = { left: targetLeft, width: targetWidth };
+      prevBoxRef.current = finalBox;
+      if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
     }, 95);
 
     return () => window.clearTimeout(t);
-  }, [activeId, items]);
+  }, [activeId, items, persistenceKey]);
+
+  const handleItemMove = (id: string, e: React.MouseEvent<HTMLElement>) => {
+    const el = itemRefs.current[id];
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
+    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
+    setHoverOffsets((prev) => ({
+      ...prev,
+      [id]: {
+        x: Math.max(-1, Math.min(1, relX)) * magneticStrength,
+        y: Math.max(-1, Math.min(1, relY)) * (magneticStrength * 0.65),
+      },
+    }));
+  };
+
+  const handleItemLeave = (id: string) => {
+    setHoverOffsets((prev) => {
+      if (!prev[id] || (prev[id].x === 0 && prev[id].y === 0)) return prev;
+      return { ...prev, [id]: { x: 0, y: 0 } };
+    });
+  };
 
   return (
     <div
@@ -236,17 +296,31 @@ export function TabPillGlide({
           transform: `translate3d(${pillStyle.left}px, 0, 0)`,
           width: `${pillStyle.width}px`,
           opacity: pillStyle.opacity,
-          transition: pillStyle.transition
-            .replace(/left/g, "transform")
-            .replace(/, width/g, ", width"),
+          transition: pillStyle.transition,
         }}
         className={`absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-[0_6px_18px_-4px_rgba(229,169,60,0.5)] pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
         const isActive = item.id === activeId;
-        const innerClass = `relative z-10 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors duration-200 whitespace-nowrap ${
+        const off = hoverOffsets[item.id] ?? { x: 0, y: 0 };
+        const isIdle = off.x === 0 && off.y === 0;
+        const innerClass = `relative z-10 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap inline-flex items-center justify-center ${
           isActive ? "text-[#140D07]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
+
+        const buttonStyle: React.CSSProperties = {
+          transform: `translate3d(${off.x}px, ${off.y}px, 0)`,
+          transition: isIdle
+            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1), color 200ms ease"
+            : "transform 110ms ease-out, color 200ms ease",
+        };
+
+        const labelStyle: React.CSSProperties = {
+          transform: `translate3d(${off.x * 0.42}px, ${off.y * 0.42}px, 0)`,
+          transition: isIdle
+            ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
+            : "transform 110ms ease-out",
+        };
 
         if (item.href) {
           return (
@@ -256,9 +330,14 @@ export function TabPillGlide({
               ref={(el) => {
                 itemRefs.current[item.id] = el;
               }}
+              onMouseMove={(e) => handleItemMove(item.id, e)}
+              onMouseLeave={() => handleItemLeave(item.id)}
+              style={buttonStyle}
               className={innerClass}
             >
-              {item.label}
+              <span style={labelStyle} className="pointer-events-none">
+                {item.label}
+              </span>
             </Link>
           );
         }
@@ -270,10 +349,15 @@ export function TabPillGlide({
             ref={(el) => {
               itemRefs.current[item.id] = el;
             }}
+            onMouseMove={(e) => handleItemMove(item.id, e)}
+            onMouseLeave={() => handleItemLeave(item.id)}
             onClick={() => onSelect?.(item.id)}
+            style={buttonStyle}
             className={innerClass}
           >
-            {item.label}
+            <span style={labelStyle} className="pointer-events-none">
+              {item.label}
+            </span>
           </button>
         );
       })}
@@ -865,6 +949,69 @@ export function VelocityTiltCard({
       className={className}
     >
       {children}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Smooth Top Route Transition Bar across Next.js page changes                */
+/* -------------------------------------------------------------------------- */
+export function RouteTransitionBar() {
+  const pathname = usePathname();
+  const [visible, setVisible] = useState(false);
+  const [widthPct, setWidthPct] = useState(0);
+  const trickleRef = useRef<number | null>(null);
+  const hideRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const anchor = (e.target as HTMLElement | null)?.closest("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href || !href.startsWith("/") || anchor.target === "_blank") return;
+      const targetPath = href.split("?")[0].split("#")[0];
+      if (targetPath === pathname) return;
+
+      if (hideRef.current) window.clearTimeout(hideRef.current);
+      if (trickleRef.current) window.clearInterval(trickleRef.current);
+      setVisible(true);
+      setWidthPct(22);
+
+      trickleRef.current = window.setInterval(() => {
+        setWidthPct((prev) => (prev < 84 ? prev + Math.max(2, (86 - prev) * 0.2) : prev));
+      }, 80);
+    };
+
+    document.addEventListener("click", onDocClick);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      if (trickleRef.current) window.clearInterval(trickleRef.current);
+      if (hideRef.current) window.clearTimeout(hideRef.current);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!visible) return;
+    if (trickleRef.current) window.clearInterval(trickleRef.current);
+    setWidthPct(100);
+    hideRef.current = window.setTimeout(() => {
+      setVisible(false);
+      setWidthPct(0);
+    }, 260);
+  }, [pathname]);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      aria-hidden
+      className="fixed top-0 left-0 right-0 z-[100] h-[3px] pointer-events-none bg-transparent"
+    >
+      <div
+        style={{ width: `${widthPct}%` }}
+        className="h-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_14px_rgba(244,190,82,0.85)] transition-[width] duration-200 ease-out"
+      />
     </div>
   );
 }

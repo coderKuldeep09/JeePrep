@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RouteTransitionBar } from "@/components/MotionPrimitives";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen antialiased bg-[#0D0907] text-[#F6EFE6] font-sans selection:bg-[#E5A93C] selection:text-[#140D07]">
+        <RouteTransitionBar />
         {children}
       </body>
     </html>

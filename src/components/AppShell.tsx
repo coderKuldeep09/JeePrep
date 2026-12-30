@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@/types";
-import { MagneticLink, TabPillGlide } from "./MotionPrimitives";
+import { MagneticButton, MagneticLink, TabPillGlide } from "./MotionPrimitives";
 
 interface AppShellProps {
   user: User;
@@ -29,36 +29,50 @@ export function AppShell({ user, children }: AppShellProps) {
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <header className="sticky top-0 z-30 pt-3 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto rounded-2xl bg-[#16100B]/90 backdrop-blur-xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.75)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 animate-reveal">
+        <div className="max-w-7xl mx-auto rounded-2xl bg-[#16100B]/90 backdrop-blur-xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.75)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <button
+            <MagneticButton
               type="button"
+              strength={7}
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden px-3.5 py-1.5 rounded-xl border border-[#36271C] bg-[#1E1610] text-xs font-bold text-[#F6EFE6] hover:border-[#E5A93C]/60 transition-all active:scale-95"
+              className="lg:hidden px-3.5 py-1.5 rounded-xl border border-[#36271C] bg-[#1E1610] text-xs font-bold text-[#F6EFE6] hover:border-[#E5A93C]/60 active:scale-95"
               aria-label="Open navigation sidebar"
             >
               Menu
-            </button>
-            <Link
+            </MagneticButton>
+            <MagneticLink
               href="/"
-              className="font-extrabold text-[#F6EFE6] tracking-tight text-sm sm:text-base transition-transform hover:scale-[1.03]"
+              strength={7}
+              className="font-extrabold text-[#F6EFE6] tracking-tight text-sm sm:text-base px-2 py-1 rounded-xl hover:bg-[#1E1610]/70"
             >
-              JEE<span className="gradient-text-brand">Prep</span>
-            </Link>
+              <span>
+                JEE<span className="gradient-text-brand">Prep</span>
+              </span>
+            </MagneticLink>
           </div>
 
           <nav className="hidden lg:flex items-center">
-            <TabPillGlide items={NAV_ITEMS} activeId={activeNavId} />
+            <TabPillGlide
+              items={NAV_ITEMS}
+              activeId={activeNavId}
+              persistenceKey="main-navbar"
+              magneticStrength={8}
+            />
           </nav>
 
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] text-xs">
+            <MagneticLink
+              href="/reports"
+              strength={6}
+              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
+              title="Open Student Reports"
+            >
               <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
               <span className="text-[#AB9884]">· {user.target_exam}</span>
-            </div>
+            </MagneticLink>
             <MagneticLink
               href="/"
-              strength={6}
+              strength={7}
               className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6] transition-colors"
               title="Home / Landing Page"
             >
@@ -87,16 +101,23 @@ export function AppShell({ user, children }: AppShellProps) {
         >
           <div className="space-y-6">
             <div className="flex items-center justify-between border-b border-[#36271C] pb-4">
-              <span className="font-extrabold text-base tracking-tight text-[#F6EFE6]">
-                JEE<span className="gradient-text-brand">Prep</span>
-              </span>
-              <button
+              <MagneticLink
+                href="/"
+                strength={6}
+                className="font-extrabold text-base tracking-tight text-[#F6EFE6]"
+              >
+                <span>
+                  JEE<span className="gradient-text-brand">Prep</span>
+                </span>
+              </MagneticLink>
+              <MagneticButton
                 type="button"
+                strength={6}
                 onClick={() => setSidebarOpen(false)}
                 className="px-3 py-1 rounded-lg border border-[#36271C] bg-[#1E1610] text-xs font-bold text-[#AB9884] hover:text-[#F6EFE6]"
               >
                 Close
-              </button>
+              </MagneticButton>
             </div>
 
             <div className="space-y-1.5">

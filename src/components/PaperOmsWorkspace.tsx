@@ -117,6 +117,7 @@ export function PaperOmsWorkspace({
   const [showAllInGrader, setShowAllInGrader] = useState(false);
   const [savingResult, setSavingResult] = useState(false);
   const [holdingTest, setHoldingTest] = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [savedSessionId, setSavedSessionId] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [answerKeyModalOpen, setAnswerKeyModalOpen] = useState(false);
@@ -478,6 +479,7 @@ export function PaperOmsWorkspace({
   }
 
   const remainingSec = Math.max(0, timeLimitMins * 60 - elapsedSec);
+  const isLowTime = timeLimitMins > 0 && remainingSec <= 300;
   const questionsPdfUrl = `/api/pyq-papers/${paper.id}/pdf?part=questions#toolbar=1&view=FitH`;
   const answerKeyPdfUrl = `/api/pyq-papers/${paper.id}/pdf?part=answer-key`;
 
@@ -489,85 +491,87 @@ export function PaperOmsWorkspace({
 
   return (
     <div className="space-y-4 animate-reveal">
-      {/* Header Toolbar */}
-      <div className="espresso-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <Link
-            href="/archive"
-            className="px-3 py-2 rounded-xl border border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6]"
-            title="Back to 173 PYQ Papers"
-          >
-            Back
-          </Link>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold">
-                {paper.exam_name} · {paper.year}
-              </span>
-              <span className="px-2 py-0.5 rounded-md bg-[#38C993]/15 text-[#38C993] text-[11px] font-bold">
-                Zero-Limit Split CBT OMR
-              </span>
-            </div>
-            <h1 className="text-base sm:text-lg font-extrabold text-[#F6EFE6] truncate mt-0.5">
+      {/* Top Bar (matches NTA Mock Test header bar) */}
+      <div className="espresso-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#E5A93C]/20 text-[#F4BE52]">
+              MOCK TEST · {paper.year}
+            </span>
+            <h1 className="font-bold text-[#F6EFE6] text-sm sm:text-base truncate">
               {paper.title}
             </h1>
           </div>
+          <div className="text-xs text-[#AB9884] mt-0.5">
+            Question {currentQ} of {totalQuestions} · Marking: +4 / -1 · {stats.answered} Answered
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Timer pill */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-xs font-mono font-bold">
-            <span className="text-[#F4BE52]">
-              {timeLimitMins > 0 ? formatClock(remainingSec) : formatClock(elapsedSec)}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div
+            className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border font-mono text-sm font-bold ${
+              isLowTime
+                ? "bg-[#2A1412] border-[#D94E3E] text-[#F79A8E] animate-pulse"
+                : "bg-[#140E0A] border-[#36271C] text-[#F6EFE6]"
+            }`}
+          >
+            <span>
+              {timeLimitMins > 0
+                ? `Time Left: ${formatClock(remainingSec)}`
+                : `Elapsed: ${formatClock(elapsedSec)}`}
             </span>
             <button
               type="button"
               onClick={() => setTimerRunning((v) => !v)}
-              className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 font-sans text-[11px] font-semibold"
+              className="px-2 py-0.5 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 font-sans text-[11px] font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
               title={timerRunning ? "Pause timer" : "Resume timer"}
             >
               {timerRunning ? "Pause" : "Resume"}
             </button>
           </div>
 
-          {/* Layout switcher with Elastic Pill Glide */}
-          <TabPillGlide
-            activeId={layoutMode}
-            onSelect={(m) => setLayoutMode(m as "SPLIT" | "PDF" | "OMR")}
-            items={[
-              { id: "SPLIT", label: "Split View" },
-              { id: "PDF", label: "PDF Focus" },
-              { id: "OMR", label: "OMR Focus" },
-            ]}
-          />
-
           <HoldConfirmButton
             idleLabel={holdingTest ? "Holding..." : "Hold & Exit"}
-            holdingLabel="Saving..."
+            holdingLabel="Saving Hold..."
             releasedLabel="Keep Solving"
             confirmedLabel="Saved!"
             holdDurationMs={700}
             variant="amber"
+            disabled={savingResult || holdingTest}
             onConfirm={() => void submitOmrPaper("IN_PROGRESS")}
-            className="px-3.5 py-2 rounded-xl text-xs"
+            className="px-3.5 py-2 rounded-xl text-xs sm:text-sm"
           />
 
-          <HoldConfirmButton
-            idleLabel={
-              savingResult
-                ? "Generating Report..."
-                : `Hold to Submit (${stats.answered}/${totalQuestions})`
-            }
-            holdingLabel="Keep holding..."
-            releasedLabel="Released · Safe"
-            confirmedLabel="Report Ready"
-            holdDurationMs={650}
-            variant="amber"
+          <button
+            type="button"
             disabled={savingResult || holdingTest}
-            onConfirm={handleTopFinalSubmitClick}
-            className="px-3.5 py-2 rounded-xl text-xs font-medium shadow-sm"
-          />
+            onClick={() => setShowSubmitModal(true)}
+            className="px-4 py-2 rounded-xl bg-[#211811] border border-[#E5A93C]/55 hover:border-[#E5A93C] text-[#F6EFE6] text-sm font-medium shadow-sm transition-all disabled:opacity-50"
+          >
+            {savingResult ? "Submitting..." : "Submit Test"}
+          </button>
         </div>
+      </div>
+
+      {/* Layout & Archive Controls Strip (matches Mock Test sub-bar) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabPillGlide
+          activeId={layoutMode}
+          onSelect={(m) => setLayoutMode(m as "SPLIT" | "PDF" | "OMR")}
+          items={[
+            { id: "SPLIT", label: "Split View" },
+            { id: "PDF", label: "PDF Focus" },
+            { id: "OMR", label: "OMR Focus" },
+          ]}
+        />
+
+        <Link
+          href="/archive"
+          className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+          title="Back to 173 PYQ Papers"
+        >
+          Back to Archive
+        </Link>
       </div>
 
       {saveError && (
@@ -1242,6 +1246,62 @@ export function PaperOmsWorkspace({
                   </a>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Submit Confirmation Modal (matches Mock Test modal) */}
+      {showSubmitModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-md w-full p-6 space-y-4">
+            <div>
+              <h3 className="font-bold text-base text-[#F6EFE6]">Submit CBT OMR Test?</h3>
+              <p className="text-xs text-[#AB9884]">
+                Your responses will be graded against the official answer key and saved to
+                Reports.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center bg-[#140E0A] p-3 rounded-xl border border-[#36271C] text-xs">
+              <div>
+                <div className="text-lg font-bold text-[#38C993]">{stats.answered}</div>
+                <div className="text-[#AB9884]">Answered</div>
+              </div>
+              <div>
+                <div className="text-lg font-bold text-[#F4BE52]">{stats.marked}</div>
+                <div className="text-[#AB9884]">Marked</div>
+              </div>
+              <div>
+                <div className="text-lg font-bold text-[#F6EFE6]">
+                  {Math.max(0, totalQuestions - stats.answered)}
+                </div>
+                <div className="text-[#AB9884]">Unanswered</div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSubmitModal(false)}
+                className="px-4 py-2 rounded-xl border border-[#36271C] text-sm font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+              >
+                Continue Solving
+              </button>
+              <HoldConfirmButton
+                idleLabel={savingResult ? "Submitting..." : "Hold to Confirm & Submit"}
+                holdingLabel="Keep holding..."
+                releasedLabel="Released · Keep solving"
+                confirmedLabel="Submitted!"
+                holdDurationMs={650}
+                variant="amber"
+                disabled={savingResult}
+                onConfirm={() => {
+                  setShowSubmitModal(false);
+                  handleTopFinalSubmitClick();
+                }}
+                className="px-4 py-2 rounded-xl text-sm font-medium"
+              />
             </div>
           </div>
         </div>

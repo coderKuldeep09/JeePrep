@@ -3,21 +3,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Sliders,
-  Play,
-  BookOpenCheck,
-  Timer,
-  Sparkles,
-  Check,
-  Bookmark,
-  Filter,
-  Search,
-  Layers,
-  FileText,
-  PlayCircle,
-  Calendar,
-} from "lucide-react";
 import type { Difficulty, PyqPaper, QuestionType, SessionMode, Subject } from "@/types";
 import { getUnitsForSubjects, type SyllabusUnit } from "@/lib/syllabus";
 
@@ -243,27 +228,18 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
       <div className="gradient-frame-brand p-1.5 rounded-[30px] shadow-md">
         <div className="soft-blush-card rounded-[24px] px-6 py-7 sm:px-9 sm:py-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#14141F] text-white flex items-center justify-center shrink-0">
-                {isMock ? (
-                  <Timer className="w-6 h-6 text-[#FF8659]" />
-                ) : (
-                  <BookOpenCheck className="w-6 h-6 text-[#8A6BFF]" />
-                )}
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14141F]">
-                  <span className="gradient-text-brand">
-                    {isMock ? "Custom Mock Test" : "Custom Practice"}
-                  </span>{" "}
-                  {isMock ? "Builder (NTA CBT)" : "Studio"}
-                </h1>
-                <p className="text-slate-600 text-sm mt-1.5 max-w-2xl leading-relaxed">
-                  {isMock
-                    ? "Pick subjects, main units (e.g. Organic Chemistry, Mechanics, Trigonometry), chapters, difficulty, and timer for zero-repeat NTA mock tests."
-                    : "Customize subjects, units, chapters, difficulty, and optional timer with instant KaTeX solutions."}
-                </p>
-              </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14141F]">
+                <span className="gradient-text-brand">
+                  {isMock ? "Custom Mock Test" : "Custom Practice"}
+                </span>{" "}
+                {isMock ? "Builder (NTA CBT)" : "Studio"}
+              </h1>
+              <p className="text-slate-600 text-sm mt-1.5 max-w-2xl leading-relaxed">
+                {isMock
+                  ? "Pick subjects, main units (e.g. Organic Chemistry, Mechanics, Trigonometry), chapters, difficulty, and timer for zero-repeat NTA mock tests."
+                  : "Customize subjects, units, chapters, difficulty, and optional timer with instant KaTeX solutions."}
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -286,8 +262,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
       {/* Quick Presets */}
       <div className="bg-white/95 rounded-3xl border border-white p-6 sm:p-7 shadow-[0_8px_30px_rgb(20,20,31,0.04)]">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
-          <Sparkles className="w-4 h-4 text-[#6E45FF]" />
+        <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
           Quick Presets
         </div>
         <div
@@ -496,8 +471,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
       {/* Main Customizer Form with Generous Spacing */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
         <div className="lg:col-span-8 space-y-7 bg-white/95 rounded-3xl border border-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(20,20,31,0.04)]">
-          <div className="flex items-center gap-2.5 text-base font-bold text-[#14141F]">
-            <Sliders className="w-4 h-4 text-[#6E45FF]" />
+          <div className="text-base font-bold text-[#14141F]">
             Customize Syllabus, Difficulty & Chapters
           </div>
 
@@ -559,12 +533,9 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           {/* Step 2: Main Sub-Units (Organic, Inorganic, Physical, Mechanics, Trigonometry, Calculus, etc.) */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#FF8259]" />
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  2. Select Main Units (1-Click Branch Filter)
-                </label>
-              </div>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                2. Select Main Units (1-Click Branch Filter)
+              </label>
               {chapters.length > 0 ? (
                 <button
                   type="button"
@@ -611,7 +582,6 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                                 : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
                             }`}
                           >
-                            {allSelected && <Check className="w-3.5 h-3.5" />}
                             <span>{unit.name}</span>
                             <span
                               className={`text-[10px] px-1.5 py-0.5 rounded-md ${
@@ -646,14 +616,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 </span>
               </label>
 
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <div className="w-full sm:w-64">
                 <input
                   type="text"
                   value={chapterSearch}
                   onChange={(e) => setChapterSearch(e.target.value)}
                   placeholder="Filter chapter or unit..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#6E45FF]/30"
+                  className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#6E45FF]/30"
                 />
               </div>
             </div>
@@ -701,13 +670,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                           >
                             <span className="truncate">{chap}</span>
                             <span
-                              className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
                                 selected
-                                  ? "bg-[#6E45FF] border-[#6E45FF] text-white"
-                                  : "border-slate-300 bg-white"
+                                  ? "bg-[#6E45FF] text-white"
+                                  : "bg-slate-100 text-slate-500"
                               }`}
                             >
-                              {selected && <Check className="w-3 h-3" />}
+                              {selected ? "ON" : "+"}
                             </span>
                           </button>
                         );
@@ -733,13 +702,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                       key={d}
                       type="button"
                       onClick={() => toggleItem(difficulties, d, setDifficulties)}
-                      className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                      className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
                         active
                           ? "border-[#14141F] bg-[#14141F] text-white"
                           : "border-slate-200 text-slate-600 hover:bg-slate-50"
                       }`}
                     >
-                      {active && <Check className="w-3.5 h-3.5" />}
                       {d} ({meta?.byDifficulty[d] ?? 0})
                     </button>
                   );
@@ -759,13 +727,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                       key={t}
                       type="button"
                       onClick={() => toggleItem(questionTypes, t, setQuestionTypes)}
-                      className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                      className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
                         active
                           ? "border-[#14141F] bg-[#14141F] text-white"
                           : "border-slate-200 text-slate-600 hover:bg-slate-50"
                       }`}
                     >
-                      {active && <Check className="w-3.5 h-3.5" />}
                       {t === "MCQ" ? "MCQ" : "Numerical"} ({meta?.byType[t] ?? 0})
                     </button>
                   );
@@ -797,13 +764,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     key={opt.id}
                     type="button"
                     onClick={() => setYearFilter(opt.id)}
-                    className={`px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                    className={`px-4 py-2 rounded-xl border text-xs font-semibold transition-all ${
                       active
                         ? "border-[#14141F] bg-[#14141F] text-white"
                         : "border-slate-200 text-slate-600 hover:bg-slate-50"
                     }`}
                   >
-                    <Calendar className="w-3.5 h-3.5" />
                     {opt.label}
                   </button>
                 );
@@ -833,7 +799,6 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 onChange={(e) => setOnlyBookmarked(e.target.checked)}
                 className="rounded border-slate-300 text-[#6E45FF] focus:ring-[#6E45FF]"
               />
-              <Bookmark className="w-3.5 h-3.5 text-amber-500" />
               Only Bookmarked
             </label>
             <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
@@ -843,7 +808,6 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 onChange={(e) => setOnlyUnattempted(e.target.checked)}
                 className="rounded border-slate-300 text-[#6E45FF] focus:ring-[#6E45FF]"
               />
-              <Filter className="w-3.5 h-3.5 text-[#6E45FF]" />
               Only Unattempted
             </label>
             <label className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 cursor-pointer">
@@ -853,7 +817,6 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 onChange={(e) => setAutoGenerateFresh(e.target.checked)}
                 className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
               />
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
               Auto-generate fresh variations (never repeat)
             </label>
           </div>
@@ -1075,7 +1038,6 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               disabled={starting || (matchingCount === 0 && !onlyBookmarked && !onlyUnattempted)}
               className="gradient-btn-brand w-full py-3.5 px-4 rounded-2xl text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
             >
-              <Play className="w-4 h-4 fill-current" />
               {starting
                 ? "Creating Session..."
                 : isMock
@@ -1091,8 +1053,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
         <div className="bg-white/95 rounded-3xl border border-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(20,20,31,0.04)] space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold mb-2">
-                <FileText className="w-3.5 h-3.5" />
+              <div className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold mb-2">
                 ALL 173 OFFICIAL SHIFTS (2002–2025) · ZERO AI LIMIT
               </div>
               <h2 className="text-lg sm:text-xl font-extrabold text-[#14141F]">
@@ -1118,14 +1079,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 ))}
               </select>
 
-              <div className="relative min-w-[210px]">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <div className="min-w-[210px]">
                 <input
                   type="text"
                   value={pyqSearch}
                   onChange={(e) => setPyqSearch(e.target.value)}
                   placeholder="Search Jan, April, Shift 1..."
-                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
                 />
               </div>
             </div>
@@ -1154,9 +1114,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 <div className="flex items-center gap-2">
                   <Link
                     href={`/papers/${p.id}`}
-                    className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center"
                   >
-                    <PlayCircle className="w-3.5 h-3.5" />
                     Start CBT ({p.year >= 2025 ? "75Q" : "90Q"})
                   </Link>
                 </div>

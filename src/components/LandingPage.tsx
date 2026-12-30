@@ -2,19 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BarChart3,
-  BookOpenCheck,
-  CheckCircle2,
-  Clock,
-  FileArchive,
-  Layers,
-  ShieldCheck,
-  Sliders,
-  Sparkles,
-  Timer,
-} from "lucide-react";
 
 interface LandingPageProps {
   qCount: number;
@@ -24,50 +11,6 @@ interface LandingPageProps {
 export function LandingPage({ qCount, pCount }: LandingPageProps) {
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Floating SaaS Navigation */}
-      <header className="sticky top-0 z-30 pt-4 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto rounded-2xl bg-white/85 backdrop-blur-md border border-white/90 shadow-[0_8px_30px_rgb(20,20,31,0.05)] px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-[#14141F] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              <Sparkles className="w-4 h-4 text-[#FF8659]" />
-            </div>
-            <span className="font-extrabold text-[#14141F] tracking-tight text-base">
-              JEE<span className="gradient-text-brand">Prep</span>
-            </span>
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
-            <a href="#how-it-works" className="hover:text-[#14141F] transition-colors">
-              How it works
-            </a>
-            <a href="#features" className="hover:text-[#14141F] transition-colors">
-              Features
-            </a>
-            <a href="#pyq-bank" className="hover:text-[#14141F] transition-colors">
-              PYQ Bank
-            </a>
-            <a href="#faq" className="hover:text-[#14141F] transition-colors">
-              FAQ
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/dashboard"
-              className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#14141F] text-xs sm:text-sm font-semibold transition-colors"
-            >
-              Dashboard
-            </Link>
-            <Link
-              href="/mock-test"
-              className="gradient-btn-brand text-white px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
-            >
-              Start Mock Test <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
         {/* Framed SaaS Hero Section */}
         <section className="gradient-frame-brand p-2 sm:p-2.5 rounded-[36px] shadow-[0_24px_65px_-18px_rgba(110,69,255,0.28)]">
@@ -75,8 +18,7 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
             <div className="px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Hero Left Copy */}
               <div className="lg:col-span-7 space-y-7">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-rose-100 text-xs font-bold text-[#14141F] shadow-sm">
-                  <Sparkles className="w-3.5 h-3.5 text-[#6E45FF]" />
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-rose-100 text-xs font-bold text-[#14141F] shadow-sm">
                   2002–2025 JEE Main &amp; AIEEE Complete PYQ Suite · No Login Needed
                 </div>
 
@@ -98,40 +40,30 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                 <div className="flex flex-wrap items-center gap-3.5 pt-1">
                   <Link
                     href="/mock-test"
-                    className="gradient-btn-brand text-white px-7 py-3.5 rounded-2xl font-semibold text-sm inline-flex items-center gap-2 transition-all"
+                    className="gradient-btn-brand text-white px-7 py-3.5 rounded-2xl font-semibold text-sm inline-flex items-center transition-all"
                   >
-                    Start Mock Test <ArrowRight className="w-4 h-4" />
+                    Start Mock Test
                   </Link>
 
                   <Link
                     href="/practice"
-                    className="bg-white hover:bg-slate-50 border border-slate-200 text-[#14141F] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center gap-2 shadow-sm transition-all"
+                    className="bg-white hover:bg-slate-50 border border-slate-200 text-[#14141F] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm transition-all"
                   >
-                    <BookOpenCheck className="w-4 h-4 text-[#6E45FF]" />
                     Custom Practice
                   </Link>
 
                   <Link
                     href="/dashboard"
-                    className="px-4 py-3.5 rounded-2xl text-slate-700 hover:text-[#14141F] font-semibold text-sm inline-flex items-center gap-1.5"
+                    className="px-4 py-3.5 rounded-2xl text-slate-700 hover:text-[#14141F] font-semibold text-sm inline-flex items-center"
                   >
-                    Overview &amp; Reports &rarr;
+                    Overview &amp; Reports
                   </Link>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-500 pt-1">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    {qCount.toLocaleString()}+ Verified Questions
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    Zero-Repeat Mock Engine
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    Instant Access · Free Forever
-                  </span>
+                  <span>{qCount.toLocaleString()}+ Verified Questions</span>
+                  <span>Zero-Repeat Mock Engine</span>
+                  <span>Instant Access · Free Forever</span>
                 </div>
               </div>
 
@@ -163,12 +95,8 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                       ))}
                     </div>
                     <div className="flex items-center justify-between mt-3.5 text-xs text-slate-400">
-                      <span className="flex items-center gap-1.5 font-mono text-white">
-                        <Clock className="w-3.5 h-3.5 text-[#FF8259]" /> 03:00:00
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                        <Sparkles className="w-3.5 h-3.5" /> Zero-Repeat
-                      </span>
+                      <span className="font-mono text-white">03:00:00</span>
+                      <span className="text-emerald-400 font-medium">Zero-Repeat</span>
                     </div>
                   </div>
 
@@ -181,7 +109,7 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Pick Organic Chemistry, Mechanics, or Calculus units and get instant KaTeX
+                      Pick Organic Chemistry, Mechanics, or Calculus units and get instant
                       step-by-step solutions after every attempt.
                     </p>
                   </div>
@@ -216,9 +144,9 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                 </span>
                 <Link
                   href="/reports"
-                  className="text-[#D45B5B] hover:underline font-semibold inline-flex items-center gap-1"
+                  className="text-[#D45B5B] hover:underline font-semibold"
                 >
-                  Open Reports &amp; Analytics <ArrowRight className="w-3 h-3" />
+                  Open Reports &amp; Analytics
                 </Link>
               </div>
 
@@ -273,38 +201,29 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                 step: "01",
                 title: "Customize Every Parameter",
                 desc: "Choose Physics, Chemistry, Maths, whole units like Organic Chemistry, specific chapters, year (2002–2025), difficulty, and exact question count.",
-                icon: Sliders,
               },
               {
                 step: "02",
                 title: "Solve in Practice or NTA Mock Mode",
                 desc: "Practice with instant formula hints and step-by-step solutions, or run timed NTA CBT mocks where questions never repeat across sessions.",
-                icon: Timer,
               },
               {
                 step: "03",
                 title: "Inspect Deep Reports & Weak Chapters",
                 desc: "Filter historical tests by mode, subject, difficulty, and date range. Spot low-accuracy chapters and bookmark tricky questions for revision.",
-                icon: BarChart3,
               },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.step}
-                  className="bg-white/95 rounded-3xl border border-white p-7 shadow-[0_10px_35px_rgb(20,20,31,0.04)] space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-[#6E45FF] flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-extrabold text-slate-300">{item.step}</span>
-                  </div>
-                  <h3 className="text-base font-bold text-[#14141F]">{item.title}</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
-                </div>
-              );
-            })}
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="bg-white/95 rounded-3xl border border-white p-7 shadow-[0_10px_35px_rgb(20,20,31,0.04)] space-y-3"
+              >
+                <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-[#6E45FF] text-xs font-extrabold">
+                  Step {item.step}
+                </span>
+                <h3 className="text-base font-bold text-[#14141F]">{item.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -323,41 +242,29 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
             {[
               {
                 title: `${qCount.toLocaleString()}+ Interactive PYQs (2002–2025)`,
-                desc: "Filter by any single exam year or full 24-year corpus with clean LaTeX math, MCQ & numerical types, and complete step-by-step explanations.",
-                icon: BookOpenCheck,
+                desc: "Filter by any single exam year or full 24-year corpus with clean math rendering, MCQ & numerical types, and complete step-by-step explanations.",
               },
               {
                 title: `Split-Screen CBT OMR for ${pCount} Shift PDFs`,
                 desc: "Open any original JEE Main / AIEEE shift paper beside an interactive OMR + countdown timer, verify against official keys, and save scores to Reports.",
-                icon: FileArchive,
               },
               {
                 title: "Unit-Wise & Chapter-Wise Customizer",
                 desc: "Select entire units like Electromagnetism, Calculus, or Organic Chemistry in one click or drill individual chapters with custom +4/-1 marking.",
-                icon: Layers,
               },
               {
                 title: "Zero-Friction Access & Saved Analytics",
                 desc: "Jump straight into practice or mock tests with zero sign-up barriers while saving every test attempt, accuracy trend, and bookmark to the database.",
-                icon: ShieldCheck,
               },
-            ].map((feat) => {
-              const Icon = feat.icon;
-              return (
-                <div
-                  key={feat.title}
-                  className="bg-white/95 rounded-3xl border border-white p-7 shadow-[0_10px_35px_rgb(20,20,31,0.04)] flex items-start gap-4"
-                >
-                  <div className="w-11 h-11 rounded-2xl bg-[#14141F] text-white flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5 text-[#FF8659]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <h3 className="text-base font-bold text-[#14141F]">{feat.title}</h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">{feat.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
+            ].map((feat) => (
+              <div
+                key={feat.title}
+                className="bg-white/95 rounded-3xl border border-white p-7 shadow-[0_10px_35px_rgb(20,20,31,0.04)] space-y-1.5"
+              >
+                <h3 className="text-base font-bold text-[#14141F]">{feat.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{feat.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -415,15 +322,15 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 href="/archive"
-                className="bg-white hover:bg-slate-50 border border-slate-200 text-[#14141F] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center gap-2 shadow-sm"
+                className="bg-white hover:bg-slate-50 border border-slate-200 text-[#14141F] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm"
               >
                 Explore {pCount} Shifts
               </Link>
               <Link
                 href="/mock-test"
-                className="gradient-btn-brand text-white px-6 py-3 rounded-2xl font-semibold text-sm inline-flex items-center gap-2"
+                className="gradient-btn-brand text-white px-6 py-3 rounded-2xl font-semibold text-sm inline-flex items-center"
               >
-                Launch Mock Test <ArrowRight className="w-4 h-4" />
+                Launch Mock Test
               </Link>
             </div>
           </div>

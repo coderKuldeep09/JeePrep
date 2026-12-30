@@ -3,23 +3,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Clock,
-  Bookmark,
-  CheckCircle2,
-  XCircle,
-  Flag,
-  ChevronLeft,
-  ChevronRight,
-  Send,
-  Lightbulb,
-  BookOpen,
-  RotateCcw,
-  Award,
-  AlertTriangle,
-  ExternalLink,
-  Pause,
-} from "lucide-react";
 import { MathText } from "./MathText";
 import {
   findSessionInBrowserBackup,
@@ -476,8 +459,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           <div className="soft-blush-card rounded-[22px] p-6 sm:p-7">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-rose-100 text-xs font-semibold text-[#14141F] mb-2">
-                  <Award className="w-3.5 h-3.5 text-[#FF8259]" />
+                <div className="inline-block px-3 py-1 rounded-full bg-white border border-rose-100 text-xs font-semibold text-[#14141F] mb-2">
                   {session.mode === "MOCK" ? "Mock Test Completed" : "Practice Session Completed"}
                 </div>
                 <h1 className="text-2xl font-extrabold text-[#14141F]">{session.title}</h1>
@@ -638,9 +620,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       href={`/api/pyq-papers/${omrDetails.paperId}/pdf?part=answer-key`}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-semibold"
                     >
-                      Official Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                      Official Answer Key PDF
                     </a>
                   )}
                   {omrDetails?.pdfUrl && (
@@ -648,9 +630,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       href={omrDetails.pdfUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
                     >
-                      Full Question Paper PDF <ExternalLink className="w-3.5 h-3.5" />
+                      Full Question Paper PDF
                     </a>
                   )}
                   {omrDetails?.paperId && (
@@ -736,13 +718,12 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                 <button
                                   type="button"
                                   onClick={() => void handleToggleOmrSol(row.qNum, row.subject)}
-                                  className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition-colors ${
+                                  className={`px-3 py-1 rounded-lg font-bold transition-colors ${
                                     isSolOpen
                                       ? "bg-slate-900 text-white"
                                       : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700"
                                   }`}
                                 >
-                                  <BookOpen className="w-3 h-3" />
                                   {isSolOpen ? "Hide Sol" : "View Sol"}
                                 </button>
                               </td>
@@ -783,9 +764,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                           href={answerKeyLink}
                                           target="_blank"
                                           rel="noreferrer"
-                                          className="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-xs inline-flex items-center gap-1"
+                                          className="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-xs"
                                         >
-                                          Answer Key PDF <ExternalLink className="w-3 h-3" />
+                                          Answer Key PDF
                                         </a>
                                       )}
                                     </div>
@@ -828,19 +809,15 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                       )}
 
                                       {qDisplay.formula_hint && (
-                                        <div className="flex items-start gap-2 text-xs text-indigo-900 bg-indigo-50/70 px-3 py-2 rounded-lg border border-indigo-100">
-                                          <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                                          <div>
-                                            <span className="font-bold">Key Formula: </span>
-                                            <MathText text={qDisplay.formula_hint} />
-                                          </div>
+                                        <div className="text-xs text-indigo-900 bg-indigo-50/70 px-3 py-2 rounded-lg border border-indigo-100">
+                                          <span className="font-bold">Key Formula: </span>
+                                          <MathText text={qDisplay.formula_hint} />
                                         </div>
                                       )}
 
                                       {hasRealSteps ? (
                                         <div className="rounded-xl bg-emerald-50/50 border border-emerald-200 p-3.5 space-y-1.5">
-                                          <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                                            <BookOpen className="w-3.5 h-3.5" />
+                                          <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                                             Step-by-Step Solution
                                           </div>
                                           <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
@@ -863,9 +840,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                             )}`}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                                            className="inline-block px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
                                           >
-                                            Lookup Full Worked Solution <ExternalLink className="w-3 h-3" />
+                                            Lookup Full Worked Solution
                                           </a>
                                         </div>
                                       )}
@@ -892,10 +869,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                             )}`}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                                            className="inline-block px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
                                           >
-                                            Lookup Detailed Worked Solution{" "}
-                                            <ExternalLink className="w-3 h-3" />
+                                            Lookup Detailed Worked Solution
                                           </a>
                                         )}
 
@@ -982,37 +958,36 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                         Skipped (0)
                       </span>
                     ) : a.is_correct ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Correct (+{a.marks_awarded})
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
+                        Correct (+{a.marks_awarded})
                       </span>
                     ) : (
-                      <span className="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold flex items-center gap-1">
-                        <XCircle className="w-3.5 h-3.5" /> Wrong ({a.marks_awarded})
+                      <span className="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">
+                        Wrong ({a.marks_awarded})
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={() => toggleAttemptSolution(a.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                         openAttemptSolIds.has(a.id)
                           ? "bg-slate-900 text-white"
                           : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700"
                       }`}
                     >
-                      <BookOpen className="w-3.5 h-3.5" />
                       {openAttemptSolIds.has(a.id) ? "Hide Sol" : "View Sol"}
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleBookmark(q.id)}
-                      className={`p-1.5 rounded-lg border transition-colors ${
+                      className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                         isBookmarked
-                          ? "bg-amber-50 border-amber-300 text-amber-600"
-                          : "border-slate-200 text-slate-400 hover:text-amber-500"
+                          ? "bg-amber-50 border-amber-300 text-amber-700"
+                          : "border-slate-200 text-slate-600 hover:text-amber-600"
                       }`}
                       title="Bookmark question"
                     >
-                      <Bookmark className={`w-4 h-4 ${isBookmarked ? "fill-current" : ""}`} />
+                      {isBookmarked ? "Bookmarked" : "Bookmark"}
                     </button>
                   </div>
                 </div>
@@ -1045,10 +1020,14 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                             <MathText text={opt} />
                           </div>
                           {isCorrectOpt && (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            <span className="text-[11px] font-bold text-emerald-700 shrink-0">
+                              Correct
+                            </span>
                           )}
                           {isUserOpt && !isCorrectOpt && (
-                            <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                            <span className="text-[11px] font-bold text-red-600 shrink-0">
+                              Your Pick
+                            </span>
                           )}
                         </div>
                       );
@@ -1092,16 +1071,12 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       </span>
                     </div>
                     {q.formula_hint && (
-                      <div className="flex items-start gap-2 text-xs text-indigo-800 bg-white/80 px-3 py-2 rounded-lg border border-indigo-100">
-                        <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-bold">Key Formula / Concept: </span>
-                          <MathText text={q.formula_hint} />
-                        </div>
+                      <div className="text-xs text-indigo-800 bg-white/80 px-3 py-2 rounded-lg border border-indigo-100">
+                        <span className="font-bold">Key Formula / Concept: </span>
+                        <MathText text={q.formula_hint} />
                       </div>
                     )}
-                    <div className="text-xs font-bold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5 pt-1">
-                      <BookOpen className="w-3.5 h-3.5" />
+                    <div className="text-xs font-bold uppercase tracking-wider text-indigo-800 pt-1">
                       Step-by-Step Solution
                     </div>
                     <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
@@ -1115,10 +1090,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
+                          className="inline-block px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold"
                         >
-                          Search Full Worked Derivation{" "}
-                          <ExternalLink className="w-3 h-3" />
+                          Search Full Worked Derivation
                         </a>
                       </div>
                     )}
@@ -1197,13 +1171,12 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
 
         <div className="flex items-center gap-3">
           <div
-            className={`px-3.5 py-2 rounded-xl border font-mono text-sm font-bold flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-xl border font-mono text-sm font-bold ${
               isLowTime
                 ? "bg-red-50 border-red-300 text-red-700 animate-pulse"
                 : "bg-slate-50 border-slate-200 text-slate-800"
             }`}
           >
-            <Clock className="w-4 h-4" />
             {remainingSec !== null ? (
               <span>Time Left: {formatClock(remainingSec)}</span>
             ) : (
@@ -1214,19 +1187,17 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           <button
             type="button"
             onClick={() => void handleHoldSession()}
-            className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold"
             title="Hold test and resume later from Reports"
           >
-            <Pause className="w-4 h-4" />
             Hold &amp; Exit
           </button>
 
           <button
             type="button"
             onClick={() => setShowSubmitModal(true)}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm"
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm"
           >
-            <Send className="w-4 h-4" />
             {isMock ? "Submit Test" : "Finish & Save"}
           </button>
         </div>
@@ -1292,16 +1263,14 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               <button
                 type="button"
                 onClick={() => toggleBookmark(currentQ.id)}
-                className={`p-2 rounded-lg border transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                   bookmarkedIds.has(currentQ.id)
-                    ? "bg-amber-50 border-amber-300 text-amber-600"
-                    : "border-slate-200 text-slate-400 hover:text-amber-500"
+                    ? "bg-amber-50 border-amber-300 text-amber-700"
+                    : "border-slate-200 text-slate-600 hover:text-amber-600"
                 }`}
                 title="Bookmark question"
               >
-                <Bookmark
-                  className={`w-4 h-4 ${bookmarkedIds.has(currentQ.id) ? "fill-current" : ""}`}
-                />
+                {bookmarkedIds.has(currentQ.id) ? "Bookmarked" : "Bookmark"}
               </button>
             </div>
 
@@ -1403,22 +1372,19 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       });
                       setChecking(false);
                     }}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2"
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
                     {checking ? "Checking..." : "Check Answer & View Solution"}
                   </button>
                 ) : (
                   <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       {currentAttempt.is_correct ? (
-                        <span className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4" />
+                        <span className="text-sm font-bold text-emerald-700">
                           Correct! (+{currentAttempt.marks_awarded} marks)
                         </span>
                       ) : (
-                        <span className="text-sm font-bold text-red-700 flex items-center gap-1.5">
-                          <XCircle className="w-4 h-4" />
+                        <span className="text-sm font-bold text-red-700">
                           Incorrect ({currentAttempt.marks_awarded} marks) · Correct Answer:{" "}
                           {currentQ.type === "MCQ"
                             ? String.fromCharCode(65 + Number(currentQ.correct_answer))
@@ -1450,18 +1416,16 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                 type="button"
                 onClick={() => jumpToQuestion(currentIndex - 1)}
                 disabled={currentIndex === 0}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 flex items-center gap-1"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
               >
-                <ChevronLeft className="w-4 h-4" />
                 Previous
               </button>
               <button
                 type="button"
                 onClick={() => saveAttemptPatch(currentAttempt, { userAnswer: null })}
                 disabled={!isMock && currentAttempt.is_correct !== null}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 flex items-center gap-1"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
                 Clear
               </button>
             </div>
@@ -1478,13 +1442,12 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     jumpToQuestion(currentIndex + 1);
                   }
                 }}
-                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold ${
                   currentAttempt.is_marked_review
                     ? "bg-purple-600 text-white border-purple-600"
                     : "border-purple-300 text-purple-700 hover:bg-purple-50"
                 }`}
               >
-                <Flag className="w-3.5 h-3.5" />
                 {currentAttempt.is_marked_review ? "Marked (Next)" : "Mark for Review & Next"}
               </button>
 
@@ -1498,10 +1461,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     jumpToQuestion(currentIndex + 1);
                   }
                 }}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1"
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
               >
                 {currentIndex === attempts.length - 1 ? "Save Response" : "Save & Next"}
-                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -1566,18 +1528,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center gap-3 text-slate-900">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-base">
-                  {isMock ? "Submit Mock Test?" : "Finish Practice Session?"}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Your answers and analytics will be saved to your database.
-                </p>
-              </div>
+            <div>
+              <h3 className="font-bold text-base text-slate-900">
+                {isMock ? "Submit Mock Test?" : "Finish Practice Session?"}
+              </h3>
+              <p className="text-xs text-slate-500">
+                Your answers and analytics will be saved to your database.
+              </p>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">

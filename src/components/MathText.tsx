@@ -8,27 +8,52 @@ interface MathTextProps {
   className?: string;
 }
 
+const KATEX_MACROS: Record<string, string> = {
+  "\\adj": "\\operatorname{adj}",
+  "\\cosec": "\\csc",
+};
+
 function renderTexSegment(tex: string, displayMode: boolean): string {
+  const cleaned = tex
+    .replace(/\\buildrel\s*\{([^}]*)\}\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
+    .replace(/\\buildrel\s*(\\[a-zA-Z]+|[^\s\\]+)\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
+    .replace(/\\buildrel\s*\\,\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\longrightarrow")
+    .replace(/\\mspace\s*\{[^}]*\}/g, " ")
+    .replace(/_{3,}/g, "\\text{ \\_\\_\\_\\_ }")
+    .trim();
+
   try {
-    return katex.renderToString(tex, {
+    return katex.renderToString(cleaned, {
       displayMode,
       throwOnError: false,
       strict: false,
+      macros: KATEX_MACROS,
     });
   } catch {
-    return tex;
+    return cleaned
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
   }
+}
+
+function preCleanInput(raw: string): string {
+  return raw
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n")
+    .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, "")
+    .replace(/<source\b[^>]*>/gi, "")
+    .replace(/<\/?br\s*\/?>/gi, "\n")
+    .replace(/\\\((.+?)\\\)/gs, (_, inner) => `$${inner}$`)
+    .replace(/\\\[(.+?)\\\]/gs, (_, inner) => `$$${inner}$$`);
 }
 
 export function MathText({ text, className = "" }: MathTextProps) {
   const html = useMemo(() => {
     if (!text) return "";
 
-    const normalizedText = text
-      .replace(/\\\((.+?)\\\)/gs, (_, inner) => `$${inner}$`)
-      .replace(/\\\[(.+?)\\\]/gs, (_, inner) => `$$${inner}$$`);
+    const normalizedText = preCleanInput(text);
 
-    // Escape HTML entities outside math blocks first, then substitute $$...$$ and $...$
     const tokens: Array<{ type: "text" | "inline" | "display"; content: string }> = [];
     let i = 0;
 
@@ -49,7 +74,6 @@ export function MathText({ text, className = "" }: MathTextProps) {
           continue;
         }
       }
-      // Consume plain text until next $
       const nextDollar = normalizedText.indexOf("$", i + 1);
       if (nextDollar === -1) {
         tokens.push({ type: "text", content: normalizedText.slice(i) });
@@ -68,7 +92,6 @@ export function MathText({ text, className = "" }: MathTextProps) {
         if (tok.type === "inline") {
           return renderTexSegment(tok.content, false);
         }
-        // Simple bold **text**, markdown images (https:// only), and newlines in plain text
         const escaped = tok.content
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")

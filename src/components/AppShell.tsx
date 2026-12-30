@@ -3,17 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  BookOpenCheck,
-  Timer,
-  BarChart3,
-  FileArchive,
-  Menu,
-  X,
-  Sparkles,
-  Globe,
-} from "lucide-react";
 import type { User } from "@/types";
 
 interface AppShellProps {
@@ -22,11 +11,11 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/practice", label: "Practice", icon: BookOpenCheck },
-  { href: "/mock-test", label: "Mock Tests", icon: Timer },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
-  { href: "/archive", label: "PYQ Archive", icon: FileArchive },
+  { href: "/dashboard", label: "Overview" },
+  { href: "/practice", label: "Practice" },
+  { href: "/mock-test", label: "Mock Tests" },
+  { href: "/reports", label: "Reports" },
+  { href: "/archive", label: "PYQ Archive" },
 ];
 
 export function AppShell({ user, children }: AppShellProps) {
@@ -41,18 +30,13 @@ export function AppShell({ user, children }: AppShellProps) {
             <button
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="lg:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100"
+              className="lg:hidden px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               aria-label="Toggle menu"
             >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileOpen ? "Close" : "Menu"}
             </button>
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-[#14141F] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-                <Sparkles className="w-4 h-4 text-[#FF8659]" />
-              </div>
-              <div className="font-extrabold text-[#14141F] tracking-tight text-sm sm:text-base">
-                JEE<span className="gradient-text-brand">Prep</span>
-              </div>
+            <Link href="/" className="font-extrabold text-[#14141F] tracking-tight text-sm sm:text-base">
+              JEE<span className="gradient-text-brand">Prep</span>
             </Link>
           </div>
 
@@ -77,16 +61,15 @@ export function AppShell({ user, children }: AppShellProps) {
 
           <div className="flex items-center gap-2">
             <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50/60 border border-rose-100 text-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               <span className="font-semibold text-[#14141F]">{user.name}</span>
               <span className="text-slate-500">· {user.target_exam}</span>
             </div>
             <Link
               href="/"
-              className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700"
+              className="px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
               title="Home / Landing Page"
             >
-              <Globe className="w-4 h-4" />
+              Home
             </Link>
           </div>
         </div>
@@ -94,20 +77,18 @@ export function AppShell({ user, children }: AppShellProps) {
         {mobileOpen && (
           <div className="lg:hidden mt-2 max-w-7xl mx-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-3 space-y-1 shadow-lg">
             {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
               const active = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
+                  className={`block px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
                     active
                       ? "bg-[#14141F] text-white"
                       : "text-slate-600 hover:bg-rose-50/70"
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
                   {item.label}
                 </Link>
               );

@@ -2,20 +2,6 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import {
-  FileText,
-  ExternalLink,
-  Search,
-  BookOpen,
-  Plus,
-  Bookmark,
-  Eye,
-  X,
-  Lightbulb,
-  Upload,
-  PlayCircle,
-  KeyRound,
-} from "lucide-react";
 import { MathText } from "./MathText";
 import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
 import type { Difficulty, PyqPaper, Question, QuestionType, Subject } from "@/types";
@@ -334,7 +320,6 @@ export function ArchiveClient() {
             }}
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
           >
-            <Upload className="w-4 h-4 text-indigo-600" />
             Bulk Import JSON
           </button>
           <button
@@ -342,7 +327,6 @@ export function ArchiveClient() {
             onClick={() => setShowAddModal(true)}
             className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
           >
-            <Plus className="w-4 h-4" />
             Add Custom Question
           </button>
         </div>
@@ -375,14 +359,13 @@ export function ArchiveClient() {
               <option value="AIEEE">AIEEE (2002–2012)</option>
             </select>
 
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <div className="flex-1 min-w-[200px]">
               <input
                 type="text"
                 value={paperSearch}
                 onChange={(e) => setPaperSearch(e.target.value)}
                 placeholder="Search by shift, date, January, April..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
             </div>
 
@@ -414,7 +397,6 @@ export function ArchiveClient() {
                     href={`/papers/${p.id}`}
                     className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
                   >
-                    <PlayCircle className="w-3.5 h-3.5" />
                     CBT OMR
                   </Link>
                   <button
@@ -422,7 +404,6 @@ export function ArchiveClient() {
                     onClick={() => setPreviewPaper(p)}
                     className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
                   >
-                    <Eye className="w-3.5 h-3.5" />
                     Preview
                   </button>
                   <a
@@ -432,17 +413,16 @@ export function ArchiveClient() {
                     className="py-1.5 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center justify-center gap-1"
                     title="Open Official Answer Key Only (Last Page)"
                   >
-                    <KeyRound className="w-3.5 h-3.5" />
                     Ans Key
                   </a>
                   <a
                     href={`/api/pyq-papers/${p.id}/pdf?part=full`}
                     target="_blank"
                     rel="noreferrer"
-                    className="py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
+                    className="py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
                     title="Open Full Paper PDF (From Your GitHub Archive)"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    PDF
                   </a>
                 </div>
               </div>
@@ -477,14 +457,13 @@ export function ArchiveClient() {
               <option value="Hard">Hard</option>
             </select>
 
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <div className="flex-1 min-w-[200px]">
               <input
                 type="text"
                 value={qSearch}
                 onChange={(e) => setQSearch(e.target.value)}
                 placeholder="Search chapter, topic, or question text..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
             </div>
           </div>
@@ -511,13 +490,13 @@ export function ArchiveClient() {
                     <button
                       type="button"
                       onClick={() => toggleBookmark(q.id)}
-                      className={`p-1.5 rounded-lg border ${
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                         isBookmarked
-                          ? "bg-amber-50 border-amber-300 text-amber-600"
-                          : "border-slate-200 text-slate-400 hover:text-amber-500"
+                          ? "bg-amber-50 border-amber-300 text-amber-700"
+                          : "border-slate-200 text-slate-600 hover:text-amber-600"
                       }`}
                     >
-                      <Bookmark className={`w-4 h-4 ${isBookmarked ? "fill-current" : ""}`} />
+                      {isBookmarked ? "Bookmarked" : "Bookmark"}
                     </button>
                   </div>
 
@@ -544,7 +523,6 @@ export function ArchiveClient() {
                     onClick={() => toggleSolution(q.id)}
                     className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1.5"
                   >
-                    <BookOpen className="w-3.5 h-3.5" />
                     {expanded ? "Hide Answer & Solution" : "View Answer & Step-by-Step Solution"}
                   </button>
 
@@ -558,7 +536,7 @@ export function ArchiveClient() {
                       </div>
                       {q.formula_hint && (
                         <div className="bg-white/80 p-2 rounded-lg border border-indigo-100 text-indigo-800 flex items-start gap-1.5">
-                          <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                          <span className="font-bold shrink-0">Hint:</span>
                           <MathText text={q.formula_hint} />
                         </div>
                       )}
@@ -589,14 +567,13 @@ export function ArchiveClient() {
               <option value="Mathematics">Mathematics (26)</option>
             </select>
 
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <div className="flex-1 min-w-[200px]">
               <input
                 type="text"
                 value={noteSearch}
                 onChange={(e) => setNoteSearch(e.target.value)}
                 placeholder="Search chapter, unit, Organic, Calculus, Electrostatics..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
             </div>
           </div>
@@ -637,7 +614,6 @@ export function ArchiveClient() {
                     onClick={() => setPreviewNote(n)}
                     className="flex-1 py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
                   >
-                    <Eye className="w-3.5 h-3.5" />
                     Preview PDF
                   </button>
                   <a
@@ -646,7 +622,7 @@ export function ArchiveClient() {
                     rel="noreferrer"
                     className="flex-1 py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
                   >
-                    Open Drive <ExternalLink className="w-3.5 h-3.5" />
+                    Open Drive
                   </a>
                 </div>
               </div>
@@ -717,7 +693,7 @@ export function ArchiveClient() {
                   href={`/papers/${previewPaper.id}`}
                   className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
-                  <PlayCircle className="w-3.5 h-3.5" /> Solve CBT OMR
+                  Solve CBT OMR
                 </Link>
                 <a
                   href={`/api/pyq-papers/${previewPaper.id}/pdf?part=answer-key`}
@@ -725,7 +701,7 @@ export function ArchiveClient() {
                   rel="noreferrer"
                   className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold inline-flex items-center gap-1"
                 >
-                  <KeyRound className="w-3.5 h-3.5" /> Answer Key PDF
+                  Answer Key PDF
                 </a>
                 <a
                   href={`/api/pyq-papers/${previewPaper.id}/pdf?part=full`}
@@ -733,14 +709,14 @@ export function ArchiveClient() {
                   rel="noreferrer"
                   className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
-                  Full Paper PDF <ExternalLink className="w-3.5 h-3.5" />
+                  Full Paper PDF
                 </a>
                 <button
                   type="button"
                   onClick={() => setPreviewPaper(null)}
-                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
                 >
-                  <X className="w-5 h-5" />
+                  Close
                 </button>
               </div>
             </div>
@@ -771,14 +747,14 @@ export function ArchiveClient() {
                   rel="noreferrer"
                   className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
-                  Open in New Tab <ExternalLink className="w-3.5 h-3.5" />
+                  Open in New Tab
                 </a>
                 <button
                   type="button"
                   onClick={() => setPreviewNote(null)}
-                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
                 >
-                  <X className="w-5 h-5" />
+                  Close
                 </button>
               </div>
             </div>
@@ -796,18 +772,15 @@ export function ArchiveClient() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-bold text-base text-slate-900">
-                  Add Question & Solution to Database
-                </h3>
-              </div>
+              <h3 className="font-bold text-base text-slate-900">
+                Add Question & Solution to Database
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="p-1 rounded-lg hover:bg-slate-100"
+                className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
               >
-                <X className="w-5 h-5" />
+                Close
               </button>
             </div>
 
@@ -1008,18 +981,15 @@ export function ArchiveClient() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <Upload className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-bold text-base text-slate-900">
-                  Bulk Import Questions (No Duplicates)
-                </h3>
-              </div>
+              <h3 className="font-bold text-base text-slate-900">
+                Bulk Import Questions (No Duplicates)
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowBulkModal(false)}
-                className="p-1 rounded-lg hover:bg-slate-100"
+                className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
               >
-                <X className="w-5 h-5" />
+                Close
               </button>
             </div>
 

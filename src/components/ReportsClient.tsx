@@ -3,20 +3,6 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  BarChart3,
-  Filter,
-  Search,
-  Trash2,
-  Eye,
-  TrendingUp,
-  Target,
-  Clock,
-  CheckCircle2,
-  Layers,
-  Download,
-  Upload,
-} from "lucide-react";
 import type { TestSession } from "@/types";
 import {
   readBrowserBackup,
@@ -253,19 +239,14 @@ export function ReportsClient() {
       <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
         <div className="soft-blush-card rounded-[22px] p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#14141F] text-white flex items-center justify-center shrink-0">
-                <BarChart3 className="w-5 h-5 text-[#FF8659]" />
-              </div>
-              <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
-                  <span className="gradient-text-brand">Reports</span> & Performance Analytics
-                </h1>
-                <p className="text-slate-600 text-sm mt-1">
-                  Your private browser profile keeps your mock tests separate from other students and
-                  auto-syncs to browser storage. Download a backup file anytime to move devices.
-                </p>
-              </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
+                <span className="gradient-text-brand">Reports</span> & Performance Analytics
+              </h1>
+              <p className="text-slate-600 text-sm mt-1">
+                Your private browser profile keeps your mock tests separate from other students and
+                auto-syncs to browser storage. Download a backup file anytime to move devices.
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button
@@ -273,7 +254,6 @@ export function ReportsClient() {
                 onClick={handleExportBackup}
                 className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F] inline-flex items-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5 text-indigo-600" />
                 Save Backup (.json)
               </button>
               <button
@@ -281,7 +261,6 @@ export function ReportsClient() {
                 onClick={() => fileInputRef.current?.click()}
                 className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F] inline-flex items-center gap-1.5"
               >
-                <Upload className="w-3.5 h-3.5 text-emerald-600" />
                 Restore Backup
               </button>
               <input
@@ -316,8 +295,7 @@ export function ReportsClient() {
       {/* Filters Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <Filter className="w-4 h-4 text-indigo-600" />
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Filter Records & Analytics
           </div>
           <button
@@ -410,16 +388,13 @@ export function ReportsClient() {
 
           <div>
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">Search</label>
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search title..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search title..."
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
           </div>
         </div>
       </div>
@@ -428,10 +403,7 @@ export function ReportsClient() {
       {ov && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>Completed Records</span>
-              <Layers className="w-4 h-4 text-indigo-600" />
-            </div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Completed Records</div>
             <div className="text-2xl font-bold text-slate-900">{ov.totalSessions}</div>
             <div className="text-xs text-slate-500 mt-1">
               {ov.practiceSessions} Practice · {ov.mockSessions} Mock
@@ -439,10 +411,7 @@ export function ReportsClient() {
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>Overall Accuracy</span>
-              <Target className="w-4 h-4 text-emerald-600" />
-            </div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Overall Accuracy</div>
             <div className="text-2xl font-bold text-emerald-600">{ov.overallAccuracy}%</div>
             <div className="text-xs text-slate-500 mt-1">
               {ov.totalCorrect} right / {ov.totalWrong} wrong
@@ -450,10 +419,7 @@ export function ReportsClient() {
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>Avg Score %</span>
-              <TrendingUp className="w-4 h-4 text-violet-600" />
-            </div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Avg Score %</div>
             <div className="text-2xl font-bold text-slate-900">{ov.avgScorePercent}%</div>
             <div className="text-xs text-slate-500 mt-1">
               {ov.totalSolved} attempted of {ov.totalQuestionsSeen}
@@ -461,10 +427,7 @@ export function ReportsClient() {
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>Total Study Time</span>
-              <Clock className="w-4 h-4 text-amber-600" />
-            </div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Total Study Time</div>
             <div className="text-2xl font-bold text-slate-900">
               {Math.round(ov.totalTimeSec / 60)}m
             </div>
@@ -727,8 +690,8 @@ export function ReportsClient() {
                   </td>
                   <td className="py-3 px-3">
                     {s.status === "COMPLETED" ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Completed
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-xs font-semibold text-emerald-700">
+                        Completed
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-xs font-semibold">
@@ -745,16 +708,15 @@ export function ReportsClient() {
                         href={rowHref}
                         className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1"
                       >
-                        <Eye className="w-3.5 h-3.5" />
                         {s.status === "COMPLETED" ? "Full History" : "Resume"}
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleDelete(s.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
                         title="Delete record"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        Delete
                       </button>
                     </div>
                   </td>

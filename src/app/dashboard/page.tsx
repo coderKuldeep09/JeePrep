@@ -2,16 +2,6 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/db";
 import { AppShell } from "@/components/AppShell";
-import {
-  BookOpenCheck,
-  Timer,
-  BarChart3,
-  FileArchive,
-  ArrowRight,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -97,11 +87,8 @@ export default async function DashboardPage() {
                 <div className="flex flex-wrap items-center gap-4 pt-1">
                   <Link
                     href="/mock-test"
-                    className="gradient-btn-brand text-white px-7 py-3.5 rounded-2xl font-semibold text-sm inline-flex items-center gap-2.5 transition-all"
+                    className="gradient-btn-brand text-white px-7 py-3.5 rounded-2xl font-semibold text-sm inline-flex items-center transition-all"
                   >
-                    <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
                     Start Mock Test
                   </Link>
                   <Link
@@ -145,12 +132,8 @@ export default async function DashboardPage() {
                       ))}
                     </div>
                     <div className="flex items-center justify-between mt-3.5 text-xs text-slate-400">
-                      <span className="flex items-center gap-1.5 font-mono text-white">
-                        <Clock className="w-3.5 h-3.5 text-[#FF8259]" /> 02:45:19
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-rose-300 font-medium">
-                        <Sparkles className="w-3.5 h-3.5" /> Zero-Repeat
-                      </span>
+                      <span className="font-mono text-white">02:45:19</span>
+                      <span className="text-rose-300 font-medium">Zero-Repeat</span>
                     </div>
                   </div>
 
@@ -191,39 +174,35 @@ export default async function DashboardPage() {
                 </span>
                 <Link
                   href="/reports"
-                  className="text-[#D45B5B] hover:underline font-semibold inline-flex items-center gap-1 ml-1"
+                  className="text-[#D45B5B] hover:underline font-semibold ml-1"
                 >
-                  Open Reports <ArrowRight className="w-3 h-3" />
+                  Open Reports
                 </Link>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <Link
                   href="/practice"
-                  className="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                  className="flex items-center justify-center py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
                 >
-                  <BookOpenCheck className="w-4 h-4 text-[#6E45FF]" />
                   Practice Studio
                 </Link>
                 <Link
                   href="/mock-test"
-                  className="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                  className="flex items-center justify-center py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
                 >
-                  <Timer className="w-4 h-4 text-[#FF8259]" />
                   NTA Mock CBT
                 </Link>
                 <Link
                   href="/reports"
-                  className="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                  className="flex items-center justify-center py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
                 >
-                  <BarChart3 className="w-4 h-4 text-[#B456CC]" />
                   Deep Reports
                 </Link>
                 <Link
                   href="/archive"
-                  className="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                  className="flex items-center justify-center py-3 px-4 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
                 >
-                  <FileArchive className="w-4 h-4 text-amber-600" />
                   173 PYQ PDFs
                 </Link>
               </div>
@@ -267,7 +246,9 @@ export default async function DashboardPage() {
                           In Progress
                         </span>
                       ) : (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+                          Completed
+                        </span>
                       )}
                     </div>
                     <div className="text-xs text-slate-500 mt-1.5">

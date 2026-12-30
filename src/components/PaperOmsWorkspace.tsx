@@ -3,23 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  EyeOff,
-  Flag,
-  KeyRound,
-  Maximize2,
-  Pause,
-  Play,
-  RotateCcw,
-  Sparkles,
-  Trophy,
-  X,
-  XCircle,
-} from "lucide-react";
 import type { PyqPaper, Subject } from "@/types";
 import { syncBackupToBrowser, upsertSessionInBrowserBackup } from "@/lib/local-backup";
 
@@ -507,18 +490,18 @@ export function PaperOmsWorkspace({
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/archive"
-            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700"
+            className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700"
             title="Back to 173 PYQ Papers"
           >
-            <ArrowLeft className="w-4 h-4" />
+            Back
           </Link>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
                 {paper.exam_name} · {paper.year}
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold inline-flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Zero-Limit Split CBT OMR
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                Zero-Limit Split CBT OMR
               </span>
             </div>
             <h1 className="text-base sm:text-lg font-extrabold text-slate-900 truncate mt-0.5">
@@ -530,15 +513,14 @@ export function PaperOmsWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           {/* Timer pill */}
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-mono font-bold">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
             <span>{timeLimitMins > 0 ? formatClock(remainingSec) : formatClock(elapsedSec)}</span>
             <button
               type="button"
               onClick={() => setTimerRunning((v) => !v)}
-              className="p-1 rounded hover:bg-slate-700"
+              className="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 font-sans text-[11px] font-semibold"
               title={timerRunning ? "Pause timer" : "Resume timer"}
             >
-              {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              {timerRunning ? "Pause" : "Resume"}
             </button>
           </div>
 
@@ -565,7 +547,6 @@ export function PaperOmsWorkspace({
             className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
             title="Hold test and resume later from Reports"
           >
-            <Pause className="w-3.5 h-3.5" />
             {holdingTest ? "Holding..." : "Hold & Exit"}
           </button>
 
@@ -575,7 +556,6 @@ export function PaperOmsWorkspace({
             onClick={handleTopFinalSubmitClick}
             className="gradient-btn-brand px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm disabled:opacity-60"
           >
-            <Trophy className="w-3.5 h-3.5" />
             {savingResult
               ? "Generating Report..."
               : `Final Submit (${stats.answered}/${totalQuestions})`}
@@ -603,27 +583,24 @@ export function PaperOmsWorkspace({
             }`}
           >
             <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="text-slate-700 font-medium inline-flex items-center gap-1.5">
-                <EyeOff className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>
-                  Question Paper Only · Answer Key last page hidden while solving CBT
-                </span>
+              <div className="text-slate-700 font-medium">
+                Question Paper Only · Answer Key last page hidden while solving CBT
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIframeVersion((v) => v + 1)}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold"
                 >
-                  <RotateCcw className="w-3 h-3" /> Reload
+                  Reload
                 </button>
                 <a
                   href={questionsPdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold"
                 >
-                  <Maximize2 className="w-3 h-3" /> Full Tab <ExternalLink className="w-3 h-3" />
+                  Full Tab
                 </a>
               </div>
             </div>
@@ -771,13 +748,12 @@ export function PaperOmsWorkspace({
                         onClick={() =>
                           updateResponse(currentQ, { marked: !currentResp.marked })
                         }
-                        className={`px-2.5 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1 ${
+                        className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${
                           currentResp.marked
                             ? "bg-amber-500 border-amber-500 text-white"
                             : "bg-white border-slate-200 text-slate-600"
                         }`}
                       >
-                        <Flag className="w-3 h-3" />
                         {currentResp.marked ? "Marked" : "Review"}
                       </button>
                     </div>
@@ -942,9 +918,9 @@ export function PaperOmsWorkspace({
                         href={answerKeyPdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline"
                       >
-                        Open Official Answer Key PDF <ExternalLink className="w-3 h-3" />
+                        Open Official Answer Key PDF
                       </a>
                     </div>
                   </div>
@@ -1071,10 +1047,10 @@ export function PaperOmsWorkspace({
                                     });
                                     setManualGrades((prev) => ({ ...prev, [qNum]: "correct" }));
                                   }}
-                                  className="p-1 rounded text-emerald-700 hover:bg-emerald-100"
+                                  className="px-2 py-0.5 rounded border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
                                   title="Mark Correct (+4)"
                                 >
-                                  <CheckCircle2 className="w-4 h-4" />
+                                  Right
                                 </button>
                                 <button
                                   type="button"
@@ -1086,10 +1062,10 @@ export function PaperOmsWorkspace({
                                     });
                                     setManualGrades((prev) => ({ ...prev, [qNum]: "wrong" }));
                                   }}
-                                  className="p-1 rounded text-rose-700 hover:bg-rose-100"
+                                  className="px-2 py-0.5 rounded border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100"
                                   title="Mark Wrong (-1)"
                                 >
-                                  <XCircle className="w-4 h-4" />
+                                  Wrong
                                 </button>
                               </>
                             )}
@@ -1144,35 +1120,30 @@ export function PaperOmsWorkspace({
 
       {/* Bottom Separate Link for Hidden Answer Key (niche last mein anskey ek alag link se) */}
       <div className="bg-white rounded-2xl border border-amber-200/80 bg-amber-50/30 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-            <KeyRound className="w-4 h-4" />
+        <div>
+          <div className="text-xs font-extrabold text-slate-900">
+            Official Answer Key (Hidden from Question Paper Above)
           </div>
-          <div>
-            <div className="text-xs font-extrabold text-slate-900">
-              Official Answer Key (Hidden from Question Paper Above)
-            </div>
-            <p className="text-xs text-slate-600 mt-0.5">
-              The last page containing the Answer Key is removed during CBT solving. Open it
-              anytime via its separate link below or just click Final Submit for automatic grading.
-            </p>
-          </div>
+          <p className="text-xs text-slate-600 mt-0.5">
+            The last page containing the Answer Key is removed during CBT solving. Open it
+            anytime via its separate link below or just click Final Submit for automatic grading.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void handleOpenAnswerKeyModal()}
-            className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 text-xs font-bold"
           >
-            <KeyRound className="w-3.5 h-3.5" /> View Answer Key Table
+            View Answer Key Table
           </button>
           <a
             href={answerKeyPdfUrl}
             target="_blank"
             rel="noreferrer"
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
           >
-            Open Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+            Open Answer Key PDF
           </a>
         </div>
       </div>
@@ -1195,16 +1166,16 @@ export function PaperOmsWorkspace({
                   href={answerKeyPdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
                 >
-                  Open Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                  Open Answer Key PDF
                 </a>
                 <button
                   type="button"
                   onClick={() => setAnswerKeyModalOpen(false)}
-                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700"
                 >
-                  <X className="w-5 h-5" />
+                  Close
                 </button>
               </div>
             </div>
@@ -1221,9 +1192,9 @@ export function PaperOmsWorkspace({
                     href={answerKeyPdfUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-bold underline"
+                    className="inline-block font-bold underline"
                   >
-                    Open Answer Key PDF directly <ExternalLink className="w-3 h-3" />
+                    Open Answer Key PDF directly
                   </a>
                 </div>
               ) : extractedKeysModal && Object.keys(extractedKeysModal).length > 0 ? (
@@ -1262,9 +1233,9 @@ export function PaperOmsWorkspace({
                     href={answerKeyPdfUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"
+                    className="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold"
                   >
-                    Open Official Answer Key PDF <ExternalLink className="w-3.5 h-3.5" />
+                    Open Official Answer Key PDF
                   </a>
                 </div>
               )}

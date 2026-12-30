@@ -880,7 +880,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               <label className="block text-xs font-semibold text-[#B8A592] mb-2">
                 Time Limit (Minutes) {mode === "PRACTICE" && "· 0 = Untimed"}
               </label>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -901,10 +901,11 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     setTimeLimitMinutes(parsed);
                     setTimeLimitInput(String(parsed));
                   }}
-                  className="w-24 px-3 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold"
+                  className="w-16 shrink-0 px-2.5 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold text-center"
                 />
                 <TabPillGlide
                   compact
+                  className="shrink-0"
                   activeId={String(timeLimitMinutes)}
                   onSelect={(id) => setTimeLimitMinutes(Number(id))}
                   items={(isMock ? [10, 30, 60, 120, 180] : [0, 10, 30, 60]).map((mins) => ({

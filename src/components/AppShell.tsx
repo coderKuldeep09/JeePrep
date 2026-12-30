@@ -30,7 +30,7 @@ export function AppShell({ user, children }: AppShellProps) {
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <header className="sticky top-0 z-30 pt-3">
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#16100B]/96 border border-[#36271C] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.75)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[#120D09]/88 backdrop-blur-3xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <MagneticButton
                 type="button"

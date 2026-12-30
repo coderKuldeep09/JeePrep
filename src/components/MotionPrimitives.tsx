@@ -150,9 +150,9 @@ export interface GlideTabItem {
   href?: string;
 }
 
-// Preserves previous pill position across Next.js route changes so the navbar pill
+// Preserves previous pill edges across Next.js route changes so the navbar pill
 // glides smoothly from the previous page's active tab to the new one.
-const persistentPillBoxes = new Map<string, { left: number; width: number }>();
+const persistentPillBoxes = new Map<string, { left: number; right: number }>();
 
 interface TabPillGlideProps {
   items: GlideTabItem[];
@@ -178,8 +178,7 @@ export function TabPillGlide({
   const containerRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
-  const activeAnimRef = useRef<Animation | null>(null);
-  const prevBoxRef = useRef<{ left: number; width: number } | null>(
+  const prevBoxRef = useRef<{ left: number; right: number } | null>(
     persistenceKey ? persistentPillBoxes.get(persistenceKey) ?? null : null
   );
 
@@ -193,101 +192,64 @@ export function TabPillGlide({
     if (!container || !pill) return;
 
     if (!activeEl) {
-      activeAnimRef.current?.cancel();
-      activeAnimRef.current = null;
+      pill.style.transition = "opacity 160ms ease";
       pill.style.opacity = "0";
       return;
     }
 
-    const cRect = container.getBoundingClientRect();
-    const aRect = activeEl.getBoundingClientRect();
-    const targetLeft = aRect.left - cRect.left;
-    const targetWidth = aRect.width;
-    if (targetWidth === 0) return;
+    const cw = container.clientWidth;
+    if (cw === 0 || activeEl.offsetWidth === 0) return;
 
-    const finalBox = { left: targetLeft, width: targetWidth };
+    const targetLeft = activeEl.offsetLeft;
+    const targetRight = Math.max(0, cw - (targetLeft + activeEl.offsetWidth));
+    const finalBox = { left: targetLeft, right: targetRight };
 
-    // Snapshot current mid-flight pill rect if already animating
-    let startBox = prevBoxRef.current;
-    if (activeAnimRef.current && pill.style.opacity !== "0") {
-      const pRect = pill.getBoundingClientRect();
-      if (pRect.width > 0) {
-        startBox = { left: pRect.left - cRect.left, width: pRect.width };
-      }
-      activeAnimRef.current.cancel();
-      activeAnimRef.current = null;
-    }
-
-    const applyFinalBox = () => {
-      pill.style.width = `${targetWidth}px`;
-      pill.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1)`;
-      pill.style.opacity = "1";
-    };
-
-    if (!startBox) {
+    const prev = prevBoxRef.current;
+    if (!prev) {
       prevBoxRef.current = finalBox;
       if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
-      applyFinalBox();
+      pill.style.transition = "none";
+      pill.style.left = `${targetLeft}px`;
+      pill.style.right = `${targetRight}px`;
+      pill.style.opacity = "1";
       return;
     }
 
     if (
-      Math.abs(startBox.left - targetLeft) < 0.75 &&
-      Math.abs(startBox.width - targetWidth) < 0.75
+      Math.abs(prev.left - targetLeft) < 0.75 &&
+      Math.abs(prev.right - targetRight) < 0.75
     ) {
-      prevBoxRef.current = finalBox;
-      if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
-      applyFinalBox();
+      if (pill.style.opacity !== "1") {
+        pill.style.transition = "opacity 180ms ease";
+        pill.style.left = `${targetLeft}px`;
+        pill.style.right = `${targetRight}px`;
+        pill.style.opacity = "1";
+      }
       return;
+    }
+
+    const movingRight = targetLeft > prev.left;
+
+    // Seed starting edges without transition on initial cross-route mount if needed
+    if (!pill.style.left || pill.style.opacity === "0") {
+      pill.style.transition = "none";
+      pill.style.left = `${prev.left}px`;
+      pill.style.right = `${prev.right}px`;
+      void pill.offsetWidth;
     }
 
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
-    // Pure GPU-compositor animation: set target width once, then animate transform ONLY
-    const dist = targetLeft - startBox.left;
-    const startScaleX = Math.max(0.25, startBox.width / targetWidth);
-    const stretchBonus = Math.min(0.18, Math.abs(dist) / Math.max(140, targetWidth * 3.2));
-    const midScaleX = startScaleX + (1 - startScaleX) * 0.42 + stretchBonus;
-    const movingRight = dist >= 0;
-    const midLeft = movingRight
-      ? startBox.left + dist * 0.36
-      : startBox.left + dist * 0.44 - targetWidth * stretchBonus * 0.3;
+    // Exact reel behavior ("front edge first, back edge later"):
+    // Leading edge shoots ahead immediately (260ms), trailing edge lags cleanly (105ms delay, 380ms)
+    pill.style.transition = movingRight
+      ? "right 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms, left 380ms cubic-bezier(0.22, 1, 0.36, 1) 105ms, opacity 160ms ease"
+      : "left 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms, right 380ms cubic-bezier(0.22, 1, 0.36, 1) 105ms, opacity 160ms ease";
 
-    pill.style.width = `${targetWidth}px`;
+    pill.style.left = `${targetLeft}px`;
+    pill.style.right = `${targetRight}px`;
     pill.style.opacity = "1";
-
-    if (typeof pill.animate === "function") {
-      const anim = pill.animate(
-        [
-          {
-            transform: `translate3d(${startBox.left}px, 0, 0) scaleX(${startScaleX})`,
-          },
-          {
-            transform: `translate3d(${midLeft}px, 0, 0) scaleX(${midScaleX})`,
-            offset: 0.36,
-          },
-          {
-            transform: `translate3d(${targetLeft}px, 0, 0) scaleX(1)`,
-          },
-        ],
-        {
-          duration: 340,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          fill: "forwards",
-        }
-      );
-      activeAnimRef.current = anim;
-      anim.onfinish = () => {
-        if (activeAnimRef.current === anim) {
-          activeAnimRef.current = null;
-          applyFinalBox();
-          anim.cancel();
-        }
-      };
-    } else {
-      applyFinalBox();
-    }
   }, [activeId, itemsKey, persistenceKey]);
 
   const handleItemMove = (id: string, e: React.MouseEvent<HTMLElement>) => {
@@ -323,17 +285,16 @@ export function TabPillGlide({
   return (
     <div
       ref={containerRef}
-      style={{ transform: "translateZ(0)" }}
+      style={{ isolation: "isolate", contain: "layout style" }}
       className={`relative inline-flex items-center p-1 rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
     >
       <span
         ref={pillRef}
         aria-hidden
         style={{
-          transformOrigin: "left center",
-          willChange: "transform",
+          willChange: "left, right",
         }}
-        className={`opacity-0 absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
+        className={`opacity-0 absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
         const isActive = item.id === activeId;

@@ -5,136 +5,107 @@
 @import "katex/dist/katex.min.css";
 
 :root {
-  --bg-espresso: #0d0907;
-  --surface-espresso: #17110c;
-  --surface-elevated: #211811;
-  --border-warm: #36271c;
-  --text-latte: #f6efe6;
-  --text-muted: #ab9884;
-  --accent-amber: #e5a93c;
-  --accent-amber-bright: #f4be52;
-  --danger-terra: #d94e3e;
-  --success-mint: #38c993;
-  --spring-snappy: cubic-bezier(0.22, 1.32, 0.36, 1);
-  --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --bg-canvas: #fafafa;
+  --surface-primary: #ffffff;
+  --surface-subtle: #f4f4f5;
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent-primary: #18181b;
+  --accent-indigo: #4f46e5;
+  --success-emerald: #059669;
+  --danger-rose: #e11d48;
+  --warning-amber: #d97706;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   scroll-behavior: smooth;
 }
 
 body {
-  font-family: var(--font-jakarta), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    sans-serif;
-  background-color: var(--bg-espresso);
-  background-image:
-    radial-gradient(circle at 14% 8%, rgba(229, 169, 60, 0.13), transparent 42%),
-    radial-gradient(circle at 86% 16%, rgba(196, 108, 46, 0.1), transparent 44%),
-    radial-gradient(circle at 50% 95%, rgba(229, 169, 60, 0.06), transparent 50%);
-  background-repeat: no-repeat;
-  color: var(--text-latte);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
-/* Custom Espresso Scrollbar */
+/* Subtle minimal scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #120d09;
+  background: #fafafa;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3a2a1e;
+  background: #d4d4d8;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #e5a93c;
+  background: #a1a1aa;
 }
 
-/* Select / Input dark refinement */
 select option {
-  background-color: #19130e;
-  color: #f6efe6;
+  background-color: #ffffff;
+  color: #09090b;
 }
 
-.gradient-text-brand {
-  background: linear-gradient(100deg, #f8d483 0%, #e5a93c 48%, #e47838 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Clean surface utilities */
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
 }
 
-.gradient-btn-brand {
-  background: linear-gradient(100deg, #f2be54 0%, #e0982e 55%, #cf6d28 100%);
-  color: #2b1a0b;
-  font-weight: 600;
-  box-shadow:
-    0 12px 28px -8px rgba(229, 169, 60, 0.42),
-    inset 0 1px 0 rgba(255, 245, 224, 0.45);
-  transition:
-    transform 240ms var(--spring-snappy),
-    filter 200ms ease,
-    box-shadow 260ms ease;
+.surface-card-interactive {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.gradient-btn-brand:hover {
-  filter: brightness(1.06);
-  box-shadow:
-    0 16px 34px -6px rgba(242, 190, 84, 0.52),
-    inset 0 1px 0 rgba(255, 245, 224, 0.6);
+.surface-card-interactive:hover {
+  border-color: #d4d4d8;
+  box-shadow: 0 4px 12px -2px rgba(9, 9, 11, 0.06);
 }
 
-.gradient-frame-brand {
-  background: linear-gradient(
-    135deg,
-    rgba(242, 190, 84, 0.42) 0%,
-    rgba(130, 82, 40, 0.28) 50%,
-    rgba(229, 169, 60, 0.36) 100%
-  );
+.btn-primary {
+  background-color: #18181b;
+  color: #ffffff;
+  font-weight: 500;
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
-.soft-blush-card {
-  background: linear-gradient(155deg, #1d150f 0%, #150f0b 55%, #1a120d 100%);
+.btn-primary:hover {
+  background-color: #27272a;
 }
 
-.espresso-card {
-  background: linear-gradient(165deg, rgba(31, 23, 17, 0.96) 0%, rgba(21, 15, 11, 0.98) 100%);
-  border: 1px solid rgba(229, 169, 60, 0.16);
-  box-shadow: 0 14px 40px -14px rgba(0, 0, 0, 0.65);
+.btn-secondary {
+  background-color: #ffffff;
+  color: #18181b;
+  border: 1px solid #e4e4e7;
+  font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.espresso-card-interactive {
-  transition:
-    transform 320ms var(--spring-snappy),
-    border-color 240ms ease,
-    box-shadow 320ms ease;
+.btn-secondary:hover {
+  background-color: #f4f4f5;
+  border-color: #d4d4d8;
 }
 
-.espresso-card-interactive:hover {
-  transform: translateY(-3px);
-  border-color: rgba(229, 169, 60, 0.38);
-  box-shadow:
-    0 20px 44px -14px rgba(0, 0, 0, 0.78),
-    0 0 24px -10px rgba(229, 169, 60, 0.22);
-}
-
-/* ==================== REEL 10 ANIMATIONS KEYFRAMES ==================== */
-
-/* 2. Skeleton Handoff directional warm shine */
-@keyframes espressoShimmer {
+/* Skeleton shimmer */
+@keyframes neutralShimmer {
   0% {
-    transform: translateX(-120%) skewX(-18deg);
+    transform: translateX(-120%);
   }
   100% {
-    transform: translateX(220%) skewX(-18deg);
+    transform: translateX(220%);
   }
 }
 
 .skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background: #1c1510;
+  background: #f4f4f5;
 }
 
 .skeleton-shimmer::after {
@@ -144,39 +115,33 @@ select option {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(244, 190, 82, 0.14) 45%,
-    rgba(244, 190, 82, 0.28) 50%,
-    rgba(244, 190, 82, 0.14) 55%,
+    rgba(255, 255, 255, 0.7) 50%,
     transparent 100%
   );
-  animation: espressoShimmer 1.45s var(--spring-smooth) infinite;
+  animation: neutralShimmer 1.4s ease infinite;
 }
 
-/* 4. Toggle Squash spring stretch */
-@keyframes toggleSquashPulse {
+/* Subtle route enter transition */
+@keyframes pageRouteEnter {
   0% {
-    transform: scaleX(1) scaleY(1);
-  }
-  38% {
-    transform: scaleX(1.36) scaleY(0.76);
-  }
-  72% {
-    transform: scaleX(0.92) scaleY(1.06);
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
   }
   100% {
-    transform: scaleX(1) scaleY(1);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.animate-toggle-squash {
-  animation: toggleSquashPulse 420ms var(--spring-snappy);
+.animate-page-enter {
+  animation: pageRouteEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* 5. Origin-Aware Menu / Modal pop-in */
+/* Origin-aware menu pop */
 @keyframes originMenuPop {
   0% {
     opacity: 0;
-    transform: scale(0.86) translateY(-6px);
+    transform: scale(0.96) translateY(-4px);
   }
   100% {
     opacity: 1;
@@ -186,107 +151,18 @@ select option {
 
 .animate-origin-pop {
   transform-origin: top center;
-  animation: originMenuPop 260ms var(--spring-snappy) forwards;
+  animation: originMenuPop 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Sidebar / Drawer smooth slide-in */
-@keyframes drawerSlideDown {
-  0% {
-    opacity: 0;
-    transform: translateY(-12px) scale(0.98);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-origin-pop,
+  .skeleton-shimmer::after {
+    animation: none !important;
   }
 }
 
-.animate-drawer-slide {
-  animation: drawerSlideDown 300ms var(--spring-snappy) forwards;
-}
-
-/* Smooth staggered reveal for cards & sections */
-@keyframes fadeSlideUp {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.animate-reveal {
-  animation: fadeSlideUp 280ms var(--spring-smooth) both;
-}
-
-.animate-reveal-delay-1 {
-  animation: fadeSlideUp 280ms var(--spring-smooth) 45ms both;
-}
-
-.animate-reveal-delay-2 {
-  animation: fadeSlideUp 280ms var(--spring-smooth) 90ms both;
-}
-
-.animate-reveal-delay-3 {
-  animation: fadeSlideUp 280ms var(--spring-smooth) 135ms both;
-}
-
-/* 10. Liquid Heart / Liquid Fill Wave */
-@keyframes liquidWaveSlosh {
-  0% {
-    transform: translateX(0) rotate(0deg);
-  }
-  30% {
-    transform: translateX(-18%) rotate(-4deg);
-  }
-  65% {
-    transform: translateX(12%) rotate(3deg);
-  }
-  100% {
-    transform: translateX(0) rotate(0deg);
-  }
-}
-
-.animate-liquid-slosh {
-  animation: liquidWaveSlosh 680ms var(--spring-smooth);
-}
-
-/* Animated Equalizer Bars */
-@keyframes barFloat {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(0.72);
-  }
-}
-
-.animate-bar-breathe {
-  transform-origin: bottom;
-  animation: barFloat 2.8s ease-in-out infinite;
-}
-
-/* Smooth Page Change Transition (app/(portal)/template.tsx) - pure GPU transform/opacity */
-@keyframes pageRouteEnter {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.animate-page-enter {
-  will-change: transform, opacity;
-  animation: pageRouteEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* KaTeX dark mode legibility */
+/* KaTeX legibility */
 .katex-display {
   margin: 0.75rem 0;
   overflow-x: auto;
@@ -295,15 +171,6 @@ select option {
 }
 
 .katex {
-  font-size: 1.04em;
+  font-size: 1.03em;
   color: inherit;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
 }

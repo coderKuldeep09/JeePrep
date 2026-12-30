@@ -98,7 +98,7 @@ export function MathText({ text, className = "" }: MathTextProps) {
           .replace(/>/g, "&gt;")
           .replace(
             /!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,
-            '<img src="$2" alt="$1" loading="lazy" class="my-2.5 max-h-72 max-w-full rounded-xl border border-[#36271C] bg-[#FAF6F0] p-2" />'
+            '<img src="$2" alt="$1" loading="lazy" class="my-3 max-h-72 max-w-full rounded-lg border border-zinc-200 bg-white p-2" />'
           )
           .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
           .replace(/\n/g, "<br />");

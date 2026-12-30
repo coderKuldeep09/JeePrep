@@ -232,17 +232,17 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   return (
     <div className="space-y-8 animate-reveal">
       {/* Spacious Header Banner */}
-      <div className="gradient-frame-brand p-[2px] rounded-[30px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
-        <div className="soft-blush-card rounded-[28px] px-6 py-7 sm:px-9 sm:py-8">
+      <div className="surface-card rounded-xl">
+        <div className="bg-white rounded-xl px-6 py-7 sm:px-9 sm:py-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F6EFE6]">
-                <span className="gradient-text-brand">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-950">
+                <span className="text-zinc-950">
                   {isMock ? "Custom Mock Test" : "Custom Practice"}
                 </span>{" "}
                 {isMock ? "Builder (NTA CBT)" : "Studio"}
               </h1>
-              <p className="text-[#B8A592] text-sm mt-1.5 max-w-2xl leading-relaxed">
+              <p className="text-zinc-600 text-sm mt-1.5 max-w-2xl leading-relaxed">
                 {isMock
                   ? "Pick subjects, main units (e.g. Organic Chemistry, Mechanics, Trigonometry), chapters, difficulty, and timer for zero-repeat NTA mock tests."
                   : "Customize subjects, units, chapters, difficulty, and optional timer with instant KaTeX solutions."}
@@ -252,13 +252,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 href="/archive"
-                className="px-4 py-3 rounded-2xl bg-[#211811] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-bold shadow-sm transition-all"
+                className="px-4 py-3 rounded-2xl bg-white border border-zinc-200 hover:border-zinc-300 text-zinc-950 text-xs font-bold shadow-sm transition-all"
               >
                 All 173 Shift PDFs (2002–2025) CBT &rarr;
               </Link>
-              <div className="bg-[#18120D] border border-[#E5A93C]/35 rounded-2xl px-6 py-3 text-center shadow-sm">
-                <div className="text-2xl font-extrabold gradient-text-brand">{matchingCount}</div>
-                <div className="text-[11px] uppercase tracking-wider text-[#AB9884] font-semibold mt-0.5">
+              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl px-6 py-3 text-center shadow-sm">
+                <div className="text-2xl font-extrabold text-zinc-950">{matchingCount}</div>
+                <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold mt-0.5">
                   Bank ({meta?.unseenMatchingCount ?? matchingCount} Unseen)
                 </div>
               </div>
@@ -268,8 +268,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
       </div>
 
       {/* Quick Presets */}
-      <div className="espresso-card rounded-3xl p-6 sm:p-7">
-        <div className="text-xs font-bold uppercase tracking-wider text-[#E5A93C] mb-4">
+      <div className="surface-card rounded-xl p-6 sm:p-7">
+        <div className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-4">
           Quick Presets
         </div>
         <div
@@ -292,10 +292,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 1,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Full JEE Main (75Q)</div>
-                <div className="text-xs text-[#AB9884] mt-1">PCM · 180 min · +4/-1</div>
+                <div className="font-bold text-sm text-zinc-950">Full JEE Main (75Q)</div>
+                <div className="text-xs text-zinc-500 mt-1">PCM · 180 min · +4/-1</div>
               </button>
               <button
                 type="button"
@@ -311,10 +311,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     yearPool: "2025",
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#38C993]/40 bg-[#142019] hover:border-[#38C993] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 hover:border-emerald-500 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">2025 Real PYQs (75Q)</div>
-                <div className="text-xs text-[#38C993] mt-1">Jan 2025 Shifts · 180 min · +4/-1</div>
+                <div className="font-bold text-sm text-zinc-950">2025 Real PYQs (75Q)</div>
+                <div className="text-xs text-emerald-700 mt-1">Jan 2025 Shifts · 180 min · +4/-1</div>
               </button>
               <button
                 type="button"
@@ -329,10 +329,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 1,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Mini PCM Mock (30Q)</div>
-                <div className="text-xs text-[#AB9884] mt-1">PCM · 60 min · +4/-1</div>
+                <div className="font-bold text-sm text-zinc-950">Mini PCM Mock (30Q)</div>
+                <div className="text-xs text-zinc-500 mt-1">PCM · 60 min · +4/-1</div>
               </button>
               <button
                 type="button"
@@ -355,10 +355,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 1,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Organic Chem Mock (20Q)</div>
-                <div className="text-xs text-[#AB9884] mt-1">Organic Unit · 35 min</div>
+                <div className="font-bold text-sm text-zinc-950">Organic Chem Mock (20Q)</div>
+                <div className="text-xs text-zinc-500 mt-1">Organic Unit · 35 min</div>
               </button>
               <button
                 type="button"
@@ -380,10 +380,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 1,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Calculus + Trig (25Q)</div>
-                <div className="text-xs text-[#AB9884] mt-1">Math Units · 50 min</div>
+                <div className="font-bold text-sm text-zinc-950">Calculus + Trig (25Q)</div>
+                <div className="text-xs text-zinc-500 mt-1">Math Units · 50 min</div>
               </button>
             </>
           ) : (
@@ -401,10 +401,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 0,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Daily Mixed (15Q)</div>
-                <div className="text-xs text-[#AB9884] mt-1">PCM · Untimed · Solutions on</div>
+                <div className="font-bold text-sm text-zinc-950">Daily Mixed (15Q)</div>
+                <div className="text-xs text-zinc-500 mt-1">PCM · Untimed · Solutions on</div>
               </button>
               <button
                 type="button"
@@ -428,10 +428,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 1,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Mechanics Unit (15Q)</div>
-                <div className="text-xs text-[#AB9884] mt-1">Physics · 30 min</div>
+                <div className="font-bold text-sm text-zinc-950">Mechanics Unit (15Q)</div>
+                <div className="text-xs text-zinc-500 mt-1">Physics · 30 min</div>
               </button>
               <button
                 type="button"
@@ -446,10 +446,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 0,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Numerical Only (15Q)</div>
-                <div className="text-xs text-[#AB9884] mt-1">Integer/Decimal · Untimed</div>
+                <div className="font-bold text-sm text-zinc-950">Numerical Only (15Q)</div>
+                <div className="text-xs text-zinc-500 mt-1">Integer/Decimal · Untimed</div>
               </button>
               <button
                 type="button"
@@ -465,10 +465,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     bookmarked: true,
                   })
                 }
-                className="text-left p-4 rounded-2xl border border-[#36271C] bg-[#19120D] hover:border-[#E5A93C] hover:bg-[#241B14] transition-all duration-200 hover:-translate-y-0.5"
+                className="text-left p-4 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-100 transition-all duration-200"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">Bookmarked Revision</div>
-                <div className="text-xs text-[#AB9884] mt-1">Review saved questions</div>
+                <div className="font-bold text-sm text-zinc-950">Bookmarked Revision</div>
+                <div className="text-xs text-zinc-500 mt-1">Review saved questions</div>
               </button>
             </>
           )}
@@ -477,14 +477,14 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
       {/* Main Customizer Form with Generous Spacing */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
-        <div className="lg:col-span-8 space-y-7 espresso-card rounded-3xl p-6 sm:p-8">
-          <div className="text-base font-bold text-[#F6EFE6]">
+        <div className="lg:col-span-8 space-y-7 surface-card rounded-xl p-6 sm:p-8">
+          <div className="text-base font-bold text-zinc-950">
             Customize Syllabus, Difficulty & Chapters
           </div>
 
           {/* Title */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#AB9884] mb-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">
               Session Name (Optional)
             </label>
             <input
@@ -496,13 +496,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   ? "e.g. Organic + Calculus Mock Test #1"
                   : "e.g. Electrostatics & Trigonometry Practice"
               }
-              className="w-full px-4 py-3 rounded-2xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] placeholder:text-[#7D6C5A] text-sm focus:outline-none focus:ring-2 focus:ring-[#E5A93C]/40 focus:border-[#E5A93C]"
+              className="w-full px-4 py-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-950 placeholder:text-zinc-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-zinc-900"
             />
           </div>
 
           {/* Step 1: Subjects */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#AB9884] mb-2.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
               1. Select Subjects
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -523,12 +523,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     }}
                     className={`px-4 py-3.5 rounded-2xl border text-sm font-bold flex items-center justify-between transition-all duration-200 ${
                       selected
-                        ? "border-[#E5A93C] bg-[#E5A93C] text-[#140D07] shadow-[0_10px_22px_-8px_rgba(229,169,60,0.45)] scale-[1.01]"
-                        : "border-[#36271C] bg-[#16100B] text-[#B8A592] hover:border-[#E5A93C]/40 hover:text-[#F6EFE6]"
+                        ? "border-zinc-900 bg-zinc-900 text-white shadow-sm"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950"
                     }`}
                   >
                     <span>{s}</span>
-                    <span className={`text-xs ${selected ? "text-[#140D07]/75" : "text-[#8E7C69]"}`}>
+                    <span className={`text-xs ${selected ? "text-zinc-200" : "text-zinc-500"}`}>
                       {meta?.bySubject[s] ?? 0} Q
                     </span>
                   </button>
@@ -540,19 +540,19 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           {/* Step 2: Main Sub-Units */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#AB9884]">
+              <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                 2. Select Main Units (1-Click Branch Filter)
               </label>
               {chapters.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setChapters([])}
-                  className="text-xs font-semibold text-[#F4BE52] hover:underline"
+                  className="text-xs font-semibold text-indigo-600 hover:underline"
                 >
                   Clear Unit Filter (Use All Chapters)
                 </button>
               ) : (
-                <span className="text-xs text-[#8E7C69]">
+                <span className="text-xs text-zinc-500">
                   All units included · Click any unit to focus
                 </span>
               )}
@@ -564,9 +564,9 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 return (
                   <div
                     key={subj}
-                    className="rounded-2xl bg-[#150F0B] border border-[#36271C] p-4 space-y-2.5"
+                    className="rounded-2xl bg-zinc-50/80 border border-zinc-200 p-4 space-y-2.5"
                   >
-                    <div className="text-xs font-bold text-[#F4BE52]">{subj} Units</div>
+                    <div className="text-xs font-bold text-indigo-600">{subj} Units</div>
                     <div className="flex flex-wrap gap-2.5">
                       {subjUnits.map((unit) => {
                         const selectedCount = unit.chapters.filter((c) =>
@@ -583,18 +583,18 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                             onClick={() => toggleUnit(unit)}
                             className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all duration-200 flex items-center gap-2 ${
                               allSelected
-                                ? "bg-[#E5A93C] text-[#140D07] border-[#E5A93C] shadow-sm font-bold"
+                                ? "bg-zinc-900 text-white border-zinc-900 shadow-sm font-bold"
                                 : partial
-                                ? "bg-[#2C2014] text-[#F4BE52] border-[#E5A93C]/50"
-                                : "bg-[#1C1510] text-[#B8A592] border-[#36271C] hover:border-[#E5A93C]/40 hover:text-[#F6EFE6]"
+                                ? "bg-indigo-50 text-indigo-600 border-indigo-300"
+                                : "bg-zinc-100/80 text-zinc-600 border-zinc-200 hover:border-zinc-300 hover:text-zinc-950"
                             }`}
                           >
                             <span>{unit.name}</span>
                             <span
                               className={`text-[10px] px-1.5 py-0.5 rounded-md ${
                                 allSelected
-                                  ? "bg-[#140D07]/20 text-[#140D07]"
-                                  : "bg-[#120D09] text-[#AB9884]"
+                                  ? "bg-zinc-950/20 text-white"
+                                  : "bg-zinc-50 text-zinc-500"
                               }`}
                             >
                               {partial
@@ -614,9 +614,9 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           {/* Step 3: Scrollable Specific Chapters / Topics */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#AB9884]">
+              <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                 3. Specific Chapters / Topics (Scrollable){" "}
-                <span className="text-[#F4BE52] normal-case ml-1">
+                <span className="text-indigo-600 normal-case ml-1">
                   {chapters.length === 0
                     ? "· All Chapters Active"
                     : `· ${chapters.length} Selected`}
@@ -631,7 +631,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               />
             </div>
 
-            <div className="h-64 overflow-y-auto rounded-2xl border border-[#36271C] bg-[#140E0A] p-4 space-y-5">
+            <div className="h-64 overflow-y-auto rounded-2xl border border-zinc-200 bg-zinc-50 p-4 space-y-5">
               {unitsWithExtraChapters.map((unit) => {
                 const visibleChaps = unit.chapters.filter(
                   (c) =>
@@ -644,14 +644,14 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
                 return (
                   <div key={unit.id} className="space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#AB9884] px-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-500 px-1">
                       <span>
                         {unit.subject} · {unit.name}
                       </span>
                       <button
                         type="button"
                         onClick={() => toggleUnit(unit)}
-                        className="text-[#F4BE52] hover:underline normal-case font-semibold"
+                        className="text-indigo-600 hover:underline normal-case font-semibold"
                       >
                         {unit.chapters.every((c) => chapters.includes(c))
                           ? "Deselect unit"
@@ -668,16 +668,16 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                             onClick={() => toggleItem(chapters, chap, setChapters, false)}
                             className={`px-3.5 py-2.5 rounded-xl text-left text-xs font-medium border flex items-center justify-between gap-2 transition-all ${
                               selected
-                                ? "bg-[#2A2016] text-[#F6EFE6] border-[#E5A93C] font-semibold"
-                                : "bg-[#1A130D] text-[#B8A592] border-[#36271C] hover:border-[#E5A93C]/40"
+                                ? "bg-indigo-50 text-zinc-950 border-zinc-900 font-semibold"
+                                : "bg-zinc-50 text-zinc-600 border-zinc-200 hover:border-zinc-300"
                             }`}
                           >
                             <span className="truncate">{chap}</span>
                             <span
                               className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
                                 selected
-                                  ? "bg-[#E5A93C] text-[#140D07]"
-                                  : "bg-[#120D09] text-[#AB9884]"
+                                  ? "bg-zinc-900 text-white"
+                                  : "bg-zinc-50 text-zinc-500"
                               }`}
                             >
                               {selected ? "ON" : "+"}
@@ -695,7 +695,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           {/* Step 4: Difficulty & Format */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#AB9884] mb-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
                 4. Difficulty Level
               </label>
               <div className="flex flex-wrap gap-2.5">
@@ -708,8 +708,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                       onClick={() => toggleItem(difficulties, d, setDifficulties)}
                       className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
                         active
-                          ? "border-[#E5A93C] bg-[#E5A93C] text-[#140D07] font-bold"
-                          : "border-[#36271C] bg-[#16100B] text-[#B8A592] hover:border-[#E5A93C]/40"
+                          ? "border-zinc-900 bg-zinc-900 text-white font-bold"
+                          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
                       {d} ({meta?.byDifficulty[d] ?? 0})
@@ -720,7 +720,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#AB9884] mb-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
                 5. Question Format
               </label>
               <div className="flex flex-wrap gap-2.5">
@@ -733,8 +733,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                       onClick={() => toggleItem(questionTypes, t, setQuestionTypes)}
                       className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
                         active
-                          ? "border-[#E5A93C] bg-[#E5A93C] text-[#140D07] font-bold"
-                          : "border-[#36271C] bg-[#16100B] text-[#B8A592] hover:border-[#E5A93C]/40"
+                          ? "border-zinc-900 bg-zinc-900 text-white font-bold"
+                          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
                       {t === "MCQ" ? "MCQ" : "Numerical"} ({meta?.byType[t] ?? 0})
@@ -743,7 +743,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 })}
               </div>
               {!questionTypes.includes("NUMERICAL") && (
-                <p className="text-[11px] text-[#AB9884] mt-1.5">
+                <p className="text-[11px] text-zinc-500 mt-1.5">
                   Numerical is OFF by default (+{meta?.byType.NUMERICAL ?? 3114} more Qs when ON ·
                   Full DB: {meta?.totalQuestions ?? 13444} Qs)
                 </p>
@@ -752,8 +752,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           </div>
 
           {/* Year Pool Filter */}
-          <div className="pt-2 border-t border-[#36271C]">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#AB9884] mb-2.5">
+          <div className="pt-2 border-t border-zinc-200">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
               6. Question Bank Year Pool (2002–2025)
             </label>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -770,8 +770,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     onClick={() => setYearFilter(opt.id)}
                     className={`px-4 py-2 rounded-xl border text-xs font-semibold transition-all ${
                       active
-                        ? "border-[#E5A93C] bg-[#E5A93C] text-[#140D07] font-bold"
-                        : "border-[#36271C] bg-[#16100B] text-[#B8A592] hover:border-[#E5A93C]/40"
+                        ? "border-zinc-900 bg-zinc-900 text-white font-bold"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                     }`}
                   >
                     {opt.label}
@@ -781,7 +781,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               <select
                 value={yearFilter}
                 onChange={(e) => setYearFilter(e.target.value)}
-                className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] text-xs font-semibold text-[#F6EFE6]"
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold text-zinc-950"
                 title="Pick a specific exam year"
               >
                 <option value="All">Specific Year...</option>
@@ -795,7 +795,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           </div>
 
           {/* Smart Options with Squash Toggles */}
-          <div className="flex flex-wrap gap-3 pt-2 border-t border-[#36271C]">
+          <div className="flex flex-wrap gap-3 pt-2 border-t border-zinc-200">
             <ToggleSquash
               checked={onlyBookmarked}
               onChange={setOnlyBookmarked}
@@ -816,14 +816,14 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
         </div>
 
         {/* Right Summary & Animated Velocity Slider Card */}
-        <div className="lg:col-span-4 espresso-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6 h-fit lg:sticky lg:top-24">
+        <div className="lg:col-span-4 surface-card rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-6 h-fit lg:sticky lg:top-24">
           <div className="space-y-6">
-            <h2 className="text-base font-bold text-[#F6EFE6]">Count, Timer & Marking</h2>
+            <h2 className="text-base font-bold text-zinc-950">Count, Timer & Marking</h2>
 
             <div>
-              <div className="flex justify-between text-xs font-semibold text-[#B8A592] mb-1">
+              <div className="flex justify-between text-xs font-semibold text-zinc-600 mb-1">
                 <span>Number of Questions</span>
-                <span className="text-[#F4BE52] font-bold">
+                <span className="text-indigo-600 font-bold">
                   {(autoGenerateFresh && !onlyBookmarked
                     ? numQuestions
                     : Math.min(numQuestions, Math.max(1, matchingCount || numQuestions)))}{" "}
@@ -866,9 +866,9 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     setNumQuestions(parsed);
                     setNumQuestionsInput(String(parsed));
                   }}
-                  className="w-24 px-3 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold"
+                  className="w-24 px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-950 text-sm font-bold"
                 />
-                <span className="text-xs text-[#AB9884]">
+                <span className="text-xs text-zinc-500">
                   {autoGenerateFresh
                     ? `Fresh variations on (${matchingCount} in bank)`
                     : `Max available: ${matchingCount}`}
@@ -877,7 +877,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#B8A592] mb-2">
+              <label className="block text-xs font-semibold text-zinc-600 mb-2">
                 Time Limit (Minutes) {mode === "PRACTICE" && "· 0 = Untimed"}
               </label>
               <div className="flex flex-wrap items-center gap-2">
@@ -901,7 +901,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     setTimeLimitMinutes(parsed);
                     setTimeLimitInput(String(parsed));
                   }}
-                  className="w-24 px-3 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold"
+                  className="w-24 px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-950 text-sm font-bold"
                 />
                 <TabPillGlide
                   compact
@@ -917,7 +917,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
             <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#B8A592] mb-1.5">
+                <label className="block text-xs font-semibold text-zinc-600 mb-1.5">
                   Correct (+ Marks)
                 </label>
                 <input
@@ -941,11 +941,11 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     setPositiveMarks(parsed);
                     setPositiveMarksInput(String(parsed));
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-950 text-sm font-bold"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#B8A592] mb-1.5">
+                <label className="block text-xs font-semibold text-zinc-600 mb-1.5">
                   Wrong (- Marks)
                 </label>
                 <input
@@ -969,31 +969,31 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     setNegativeMarks(parsed);
                     setNegativeMarksInput(String(parsed));
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-950 text-sm font-bold"
                 />
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-4 text-xs space-y-2 text-[#B8A592]">
+            <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 text-xs space-y-2 text-zinc-600">
               <div className="flex justify-between">
                 <span>Mode:</span>
-                <span className="font-bold text-[#F6EFE6]">
+                <span className="font-bold text-zinc-950">
                   {isMock ? "NTA Mock Test" : "Practice Mode"}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Subjects:</span>
-                <span className="font-bold text-[#F6EFE6]">{activeSubjects.join(", ")}</span>
+                <span className="font-bold text-zinc-950">{activeSubjects.join(", ")}</span>
               </div>
               <div className="flex justify-between">
                 <span>Chapters Scope:</span>
-                <span className="font-bold text-[#F6EFE6]">
+                <span className="font-bold text-zinc-950">
                   {chapters.length === 0 ? "All Chapters" : `${chapters.length} Selected`}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Max Marks:</span>
-                <span className="font-bold text-[#F4BE52]">
+                <span className="font-bold text-indigo-600">
                   {(autoGenerateFresh && !onlyBookmarked
                     ? numQuestions
                     : Math.min(numQuestions, matchingCount || numQuestions)) * positiveMarks}
@@ -1001,7 +1001,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </div>
               <div className="flex justify-between">
                 <span>Solutions:</span>
-                <span className="font-bold text-[#38C993]">
+                <span className="font-bold text-emerald-700">
                   {isMock ? "After Submit" : "Instant Per Question"}
                 </span>
               </div>
@@ -1010,7 +1010,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
           <div className="space-y-3">
             {error && (
-              <div className="p-3.5 rounded-xl bg-[#2A1412] border border-[#D94E3E]/40 text-[#F7C5BE] text-xs">
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                 {error}
               </div>
             )}
@@ -1038,16 +1038,16 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
       {/* ALL 173 OFFICIAL SHIFT MOCK TESTS (2002-2025) RIGHT INSIDE MOCK TEST PAGE */}
       {isMock && (
-        <div className="espresso-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div className="surface-card rounded-xl p-6 sm:p-8 space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <div className="inline-block px-3 py-1 rounded-full bg-[#38C993]/15 border border-[#38C993]/35 text-[#38C993] text-[11px] font-bold mb-2">
+              <div className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold mb-2">
                 ALL 173 OFFICIAL SHIFTS (2002–2025) · ZERO AI LIMIT
               </div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#F6EFE6]">
+              <h2 className="text-lg sm:text-xl font-extrabold text-zinc-950">
                 Official Shift-Wise CBT Mock Tests (All Years & All Shifts)
               </h2>
-              <p className="text-xs text-[#AB9884] mt-1">
+              <p className="text-xs text-zinc-500 mt-1">
                 Kisi bhi saal aur kisi bhi shift ka real paper split-screen NTA OMR + Countdown Timer ke
                 saath solve karein aur score seedha Reports me save karein.
               </p>
@@ -1057,7 +1057,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               <select
                 value={pyqYearFilter}
                 onChange={(e) => setPyqYearFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] text-xs font-semibold"
+                className="px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-950 text-xs font-semibold"
               >
                 <option value="All">All Years (2002–2025)</option>
                 {pyqYears.map((y) => (
@@ -1080,18 +1080,18 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             {pyqPapers.map((p) => (
               <div
                 key={p.id}
-                className="rounded-2xl border border-[#36271C] bg-[#17110C] p-4 flex flex-col justify-between gap-3 hover:border-[#E5A93C]/70 transition-all duration-200 hover:-translate-y-0.5"
+                className="rounded-2xl border border-zinc-200 bg-white p-4 flex flex-col justify-between gap-3 hover:border-zinc-400/70 transition-all duration-200"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600 text-[11px] font-bold">
                       {p.exam_name} · {p.year}
                     </span>
-                    <span className="text-[11px] text-[#AB9884] font-medium">
+                    <span className="text-[11px] text-zinc-500 font-medium">
                       {p.session_or_mode}
                     </span>
                   </div>
-                  <div className="text-xs sm:text-sm font-bold text-[#F6EFE6] leading-snug">
+                  <div className="text-xs sm:text-sm font-bold text-zinc-950 leading-snug">
                     {p.title}
                   </div>
                 </div>
@@ -1099,7 +1099,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 <div className="flex items-center gap-2">
                   <Link
                     href={`/papers/${p.id}`}
-                    className="flex-1 py-2 px-3 rounded-xl gradient-btn-brand text-xs font-extrabold inline-flex items-center justify-center"
+                    className="flex-1 py-2 px-3 rounded-xl btn-primary text-xs font-extrabold inline-flex items-center justify-center"
                   >
                     Start CBT ({p.year >= 2025 ? "75Q" : "90Q"})
                   </Link>

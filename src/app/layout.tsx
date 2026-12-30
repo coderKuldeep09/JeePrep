@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { RouteTransitionBar } from "@/components/MotionPrimitives";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
   title: "JEE Mains Prep Pro — Practice, Custom Mock Tests & Analytics",
   description:
-    "Full-stack JEE Main preparation platform with customizable practice, NTA-style mock tests, step-by-step solutions, analytics reports, and 173 PYQ papers.",
+    "Minimalist JEE Main preparation platform with customizable practice, NTA-style mock tests, step-by-step solutions, analytics reports, and 173 PYQ papers.",
 };
 
 export default function RootLayout({
@@ -14,8 +25,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased bg-[#0D0907] text-[#F6EFE6] font-sans selection:bg-[#E5A93C] selection:text-[#140D07]">
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen antialiased bg-[#FAFAFA] text-zinc-950 font-sans selection:bg-indigo-100 selection:text-indigo-950">
         <RouteTransitionBar />
         {children}
       </body>

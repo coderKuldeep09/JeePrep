@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { MagneticLink, VelocityTiltCard } from "./MotionPrimitives";
+import { ArrowRight, BarChart3, BookOpen, CheckCircle2, FileText, Layers } from "lucide-react";
 
 interface LandingPageProps {
   qCount: number;
@@ -11,330 +11,371 @@ interface LandingPageProps {
 
 export function LandingPage({ qCount, pCount }: LandingPageProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
-        {/* Framed Espresso & Amber Hero Section (Navbar hidden per preference) */}
-        <section className="animate-reveal">
-          <VelocityTiltCard
-            perspective={1350}
-            intensity={0.78}
-            className="gradient-frame-brand p-[2px] rounded-[36px] shadow-2xl"
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-zinc-950">
+      {/* Clean Top Navigation */}
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 font-semibold text-zinc-950 tracking-tight text-sm"
           >
-          <div className="soft-blush-card rounded-[34px] overflow-hidden">
-            <div className="px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              {/* Hero Left Copy */}
-              <div className="lg:col-span-7 space-y-7">
-                <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52] shadow-sm animate-reveal">
-                  2002–2025 JEE Main &amp; AIEEE Complete PYQ Suite · No Login Needed
-                </div>
+            <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-zinc-950 text-white text-[11px] font-bold">
+              J
+            </span>
+            <span>JEE Prep Pro</span>
+          </Link>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#F6EFE6] animate-reveal-delay-1">
-                  <span className="gradient-text-brand">Smart practice</span>
-                  <br />
-                  for JEE Main
-                  <br />
-                  rank mastery
-                </h1>
+          <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-zinc-600">
+            <Link href="/practice" className="hover:text-zinc-950 transition-colors">
+              Practice
+            </Link>
+            <Link href="/mock-test" className="hover:text-zinc-950 transition-colors">
+              Mock Tests
+            </Link>
+            <Link href="/archive" className="hover:text-zinc-950 transition-colors">
+              PYQ Archive
+            </Link>
+            <Link href="/reports" className="hover:text-zinc-950 transition-colors">
+              Reports
+            </Link>
+          </nav>
 
-                <p className="text-[#B8A592] text-base sm:text-lg leading-relaxed max-w-xl animate-reveal-delay-2">
-                  Customize subjects, syllabus units, chapters, difficulty, and timer across{" "}
-                  <strong className="text-[#F6EFE6]">{qCount.toLocaleString()}+ solved PYQs</strong>{" "}
-                  plus all <strong className="text-[#F6EFE6]">{pCount} Official Shift PDFs</strong>{" "}
-                  in real NTA CBT mock mode with step-by-step solutions.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3.5 pt-1 animate-reveal-delay-3">
-                  <MagneticLink
-                    href="/mock-test"
-                    className="gradient-btn-brand px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center"
-                  >
-                    Start Mock Test
-                  </MagneticLink>
-
-                  <MagneticLink
-                    href="/practice"
-                    className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm transition-colors"
-                  >
-                    Custom Practice
-                  </MagneticLink>
-
-                  <MagneticLink
-                    href="/dashboard"
-                    strength={7}
-                    className="px-4 py-3.5 rounded-2xl text-[#AB9884] hover:text-[#F4BE52] font-semibold text-sm inline-flex items-center transition-colors"
-                  >
-                    Overview &amp; Reports
-                  </MagneticLink>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#AB9884] pt-1">
-                  <span>{qCount.toLocaleString()}+ Verified Questions</span>
-                  <span>Zero-Repeat Mock Engine</span>
-                  <span>Instant Access · Free Forever</span>
-                </div>
-              </div>
-
-              {/* Hero Right Velocity-Tilt Showcase Card */}
-              <div className="lg:col-span-5 flex justify-center lg:justify-end animate-reveal-delay-2">
-                <VelocityTiltCard
-                  intensity={0.55}
-                  className="w-full max-w-[360px] rounded-[30px] bg-[#120D09] text-[#F6EFE6] p-6 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85)] border border-[#3E2D20] space-y-5"
-                >
-                  <div className="flex items-center justify-between text-xs text-[#AB9884]">
-                    <span className="font-bold text-[#F6EFE6]">NTA CBT Simulator</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#241B14] border border-[#E5A93C]/30 text-[11px] text-[#F4BE52] font-bold">
-                      +4 / -1 Marking
-                    </span>
-                  </div>
-
-                  {/* Animated Performance Bars */}
-                  <div className="rounded-2xl bg-[#1A130D] border border-[#36271C] p-4">
-                    <div className="flex items-end justify-between h-14 gap-1.5">
-                      {[42, 68, 55, 86, 72, 94, 64, 84, 92, 58, 80, 90].map((h, i) => (
-                        <span
-                          key={i}
-                          style={{
-                            height: `${h}%`,
-                            animationDelay: `${i * 160}ms`,
-                          }}
-                          className={`flex-1 rounded-full animate-bar-breathe ${
-                            i % 3 === 0
-                              ? "bg-[#E5A93C]"
-                              : i % 3 === 1
-                              ? "bg-[#CF6D28]"
-                              : "bg-[#4A382A]"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex items-center justify-between mt-3.5 text-xs text-[#AB9884]">
-                      <span className="font-mono text-[#F6EFE6]">03:00:00</span>
-                      <span className="text-[#38C993] font-semibold">Zero-Repeat</span>
-                    </div>
-                  </div>
-
-                  {/* Inner Card */}
-                  <div className="bg-[#211811] text-[#F6EFE6] rounded-2xl p-4 border border-[#3E2D20] space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold">PCM Chapter Filter</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#E5A93C]/15 text-[#F4BE52] font-bold text-[10px]">
-                        2002–2025
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#B8A592] leading-relaxed">
-                      Pick Organic Chemistry, Mechanics, or Calculus units and get instant
-                      step-by-step solutions after every attempt.
-                    </p>
-                  </div>
-
-                  {/* Bottom Stats */}
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="rounded-xl bg-[#1A130D] border border-[#36271C] px-3.5 py-2.5">
-                      <div className="text-[#AB9884] text-[11px]">Question Bank</div>
-                      <div className="text-[#F6EFE6] font-bold text-sm mt-0.5">
-                        {qCount.toLocaleString()}+ Qs
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-[#1A130D] border border-[#36271C] px-3.5 py-2.5">
-                      <div className="text-[#AB9884] text-[11px]">Official Shifts</div>
-                      <div className="text-[#38C993] font-bold text-sm mt-0.5">
-                        {pCount} Papers
-                      </div>
-                    </div>
-                  </div>
-                </VelocityTiltCard>
-              </div>
-            </div>
-
-            {/* Bottom Strip Inside Hero Frame */}
-            <div
-              id="pyq-bank"
-              className="bg-[#120D09]/95 border-t border-[#36271C] px-7 sm:px-12 py-6 space-y-4"
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/dashboard"
+              className="px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 transition-colors"
             >
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#AB9884]">
-                <span>
-                  Every session saves your answers, marks, time spent, and full chapter analytics.
-                </span>
-                <Link href="/reports" className="text-[#F4BE52] hover:underline font-semibold">
-                  Open Reports &amp; Analytics
+              Dashboard
+            </Link>
+            <Link
+              href="/mock-test"
+              className="px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-xs font-medium text-white transition-colors"
+            >
+              Start Mock Test
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="border-b border-zinc-200 bg-white">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
+                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
+                <span>2002–2025 JEE Main &amp; AIEEE PYQ Corpus · Free Access</span>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.08] text-zinc-950">
+                Focused practice for JEE Main rank mastery.
+              </h1>
+
+              <p className="text-zinc-600 text-base sm:text-lg leading-relaxed max-w-xl">
+                Build custom drills or full NTA CBT mock tests across{" "}
+                <span className="font-semibold text-zinc-900">{qCount.toLocaleString()}+ solved PYQs</span>{" "}
+                and <span className="font-semibold text-zinc-900">{pCount} official shift papers</span>{" "}
+                with KaTeX step-by-step solutions and chapter-level analytics.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/mock-test"
+                  className="btn-primary px-5 py-2.5 rounded-lg text-sm inline-flex items-center gap-2"
+                >
+                  <span>Start Mock Test</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/practice"
+                  className="btn-secondary px-5 py-2.5 rounded-lg text-sm inline-flex items-center"
+                >
+                  Custom Practice
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="px-3 py-2.5 text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors"
+                >
+                  Open Overview →
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                {[
-                  { href: "/practice", title: "Practice Studio", sub: "Topic & Unit Drills" },
-                  { href: "/mock-test", title: "NTA Mock CBT", sub: "Custom & 2002–2025 PYQs" },
-                  { href: "/reports", title: "Deep Reports", sub: "Filterable Analytics" },
-                  { href: "/archive", title: `${pCount} Official PDFs`, sub: "Split-Screen CBT OMR" },
-                ].map((tile) => (
-                  <Link
-                    key={tile.href}
-                    href={tile.href}
-                    className="py-3 px-3 rounded-xl bg-[#1A130D] hover:bg-[#241B14] border border-[#36271C] hover:border-[#E5A93C]/50 transition-all duration-200 hover:-translate-y-0.5"
-                  >
-                    <div className="text-sm font-extrabold text-[#F6EFE6]">{tile.title}</div>
-                    <div className="text-xs text-[#AB9884] mt-0.5">{tile.sub}</div>
-                  </Link>
-                ))}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-zinc-500 border-t border-zinc-100">
+                <span>{qCount.toLocaleString()}+ Verified Questions</span>
+                <span>Zero-Repeat Question Allocator</span>
+                <span>+4 / -1 NTA Marking</span>
+              </div>
+            </div>
+
+            {/* Clean Product Workspace Preview */}
+            <div className="lg:col-span-5">
+              <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+                <div className="px-4 py-3 border-b border-zinc-100 bg-zinc-50/70 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-zinc-900">NTA CBT Simulator</span>
+                  <span className="font-mono text-zinc-500">03:00:00 · +4 / -1</span>
+                </div>
+
+                <div className="p-5 space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-zinc-500">Physics · Electrostatics</span>
+                      <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 font-mono text-[11px]">
+                        JEE Main 2024
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-zinc-800 leading-relaxed">
+                      Filter by Physics, Chemistry, or Mathematics units, drill specific chapters,
+                      and review step-by-step derivations immediately after submission.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-2.5">
+                      <div className="text-[11px] text-zinc-500">Questions</div>
+                      <div className="text-sm font-semibold font-mono text-zinc-950 mt-0.5">
+                        {qCount.toLocaleString()}+
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-2.5">
+                      <div className="text-[11px] text-zinc-500">Shift PDFs</div>
+                      <div className="text-sm font-semibold font-mono text-zinc-950 mt-0.5">
+                        {pCount}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-2.5">
+                      <div className="text-[11px] text-zinc-500">Engine</div>
+                      <div className="text-sm font-semibold text-emerald-700 mt-0.5">
+                        Zero-Repeat
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-zinc-100 flex items-center justify-between text-xs">
+                    <span className="text-zinc-500">All attempts saved to Reports</span>
+                    <Link
+                      href="/archive"
+                      className="font-medium text-indigo-600 hover:text-indigo-700"
+                    >
+                      Browse {pCount} PDFs →
+                    </Link>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-          </VelocityTiltCard>
         </section>
 
-        {/* How It Works */}
-        <section id="how-it-works" className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#E5A93C]">
-              How It Works
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
-              From syllabus selection to detailed rank analytics in 3 steps
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* Quick Modules Strip */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               {
-                step: "01",
-                title: "Customize Every Parameter",
-                desc: "Choose Physics, Chemistry, Maths, whole units like Organic Chemistry, specific chapters, year (2002–2025), difficulty, and exact question count.",
+                href: "/practice",
+                icon: BookOpen,
+                title: "Practice Studio",
+                desc: "Topic, unit, and chapter drills with instant solutions.",
               },
               {
-                step: "02",
-                title: "Solve in Practice or NTA Mock Mode",
-                desc: "Practice with instant formula hints and step-by-step solutions, or run timed NTA CBT mocks where questions never repeat across sessions.",
+                href: "/mock-test",
+                icon: Layers,
+                title: "NTA Mock CBT",
+                desc: "Timed 3-hour or custom mocks with zero-repeat selection.",
               },
               {
-                step: "03",
-                title: "Inspect Deep Reports & Weak Chapters",
-                desc: "Filter historical tests by mode, subject, difficulty, and date range. Spot low-accuracy chapters and bookmark tricky questions for revision.",
-              },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="espresso-card espresso-card-interactive rounded-3xl p-7 space-y-3"
-              >
-                <span className="inline-block px-2.5 py-1 rounded-lg bg-[#E5A93C]/15 border border-[#E5A93C]/30 text-[#F4BE52] text-xs font-extrabold">
-                  Step {item.step}
-                </span>
-                <h3 className="text-base font-bold text-[#F6EFE6]">{item.title}</h3>
-                <p className="text-sm text-[#B8A592] leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Core Features Grid */}
-        <section id="features" className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#E47838]">
-              Built for Serious Aspirants
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
-              Everything required to master JEE Main PYQs
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {[
-              {
-                title: `${qCount.toLocaleString()}+ Interactive PYQs (2002–2025)`,
-                desc: "Filter by any single exam year or full 24-year corpus with clean math rendering, MCQ & numerical types, and complete step-by-step explanations.",
+                href: "/archive",
+                icon: FileText,
+                title: `${pCount} Official PDFs`,
+                desc: "Split-screen shift papers paired with interactive OMR.",
               },
               {
-                title: `Split-Screen CBT OMR for ${pCount} Shift PDFs`,
-                desc: "Open any original JEE Main / AIEEE shift paper beside an interactive OMR + countdown timer, verify against official keys, and save scores to Reports.",
+                href: "/reports",
+                icon: BarChart3,
+                title: "Deep Reports",
+                desc: "Accuracy trends, time spent, and weak-chapter detection.",
               },
-              {
-                title: "Unit-Wise & Chapter-Wise Customizer",
-                desc: "Select entire units like Electromagnetism, Calculus, or Organic Chemistry in one click or drill individual chapters with custom +4/-1 marking.",
-              },
-              {
-                title: "Zero-Friction Access & Saved Analytics",
-                desc: "Jump straight into practice or mock tests with zero sign-up barriers while saving every test attempt, accuracy trend, and bookmark to the database.",
-              },
-            ].map((feat) => (
-              <div
-                key={feat.title}
-                className="espresso-card espresso-card-interactive rounded-3xl p-7 space-y-1.5"
-              >
-                <h3 className="text-base font-bold text-[#F6EFE6]">{feat.title}</h3>
-                <p className="text-sm text-[#B8A592] leading-relaxed">{feat.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section id="faq" className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#E5A93C]">FAQ</span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
-              Frequently Asked Questions
-            </h2>
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="surface-card surface-card-interactive rounded-xl p-5 flex flex-col gap-2.5"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-700">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="text-sm font-semibold text-zinc-950">{item.title}</div>
+                  <p className="text-xs text-zinc-500 leading-relaxed">{item.desc}</p>
+                </Link>
+              );
+            })}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              {
-                q: "Do I need to sign in or create an account to use the app?",
-                a: "No! All 13,444+ questions, custom Practice Studio, NTA Mock Tests, Reports, and 173 PYQ PDFs are directly accessible without any login wall.",
-              },
-              {
-                q: "Do Mock Tests repeat the same questions every time?",
-                a: "No. Our mock allocator tracks every question you have seen and prioritizes unseen PYQs plus fresh parameter variations so repeated mocks stay unique.",
-              },
-              {
-                q: "Can I practice single subjects like only Organic Chemistry?",
-                a: "Yes. Both Practice Studio and Custom Mock Test let you pick 1, 2, or 3 subjects and filter by main syllabus units or individual chapters.",
-              },
-              {
-                q: "Are solutions and historical reports saved in the database?",
-                a: "Every submitted answer, timing per question, score, accuracy percentage, and step-by-step solution stays stored in the database under Reports.",
-              },
-            ].map((item) => (
-              <div
-                key={item.q}
-                className="espresso-card espresso-card-interactive rounded-2xl p-6 space-y-2"
-              >
-                <h3 className="text-sm font-bold text-[#F6EFE6]">{item.q}</h3>
-                <p className="text-xs sm:text-sm text-[#B8A592] leading-relaxed">{item.a}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Final Bottom CTA */}
-        <section className="gradient-frame-brand p-[2px] rounded-[30px] shadow-md">
-          <div className="soft-blush-card rounded-[28px] px-7 py-10 sm:px-12 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-left">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
-                Ready to start your next{" "}
-                <span className="gradient-text-brand">JEE mock test?</span>
+          {/* How It Works */}
+          <section id="how-it-works" className="space-y-6">
+            <div className="max-w-xl space-y-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                Workflow
+              </span>
+              <h2 className="text-2xl font-bold text-zinc-950 tracking-tight">
+                From syllabus selection to rank analytics in three steps
               </h2>
-              <p className="text-sm text-[#B8A592]">
-                Jump right into all {qCount.toLocaleString()}+ solved PYQs and {pCount} official
-                shift papers immediately.
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {[
+                {
+                  step: "01",
+                  title: "Configure Parameters",
+                  desc: "Select Physics, Chemistry, or Maths, syllabus units, specific chapters, exam years (2002–2025), difficulty, and question count.",
+                },
+                {
+                  step: "02",
+                  title: "Solve in Practice or CBT Mode",
+                  desc: "Practice with formula hints and step-by-step derivations, or run timed NTA CBT mocks with unseen question allocation.",
+                },
+                {
+                  step: "03",
+                  title: "Review Weak Chapters",
+                  desc: "Filter historical tests by mode, subject, and difficulty. Spot low-accuracy topics and bookmark tricky problems for revision.",
+                },
+              ].map((item) => (
+                <div key={item.step} className="surface-card rounded-xl p-6 space-y-2.5">
+                  <span className="inline-block font-mono text-xs font-semibold text-indigo-600">
+                    {item.step}
+                  </span>
+                  <h3 className="text-sm font-semibold text-zinc-950">{item.title}</h3>
+                  <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Core Capabilities */}
+          <section id="features" className="space-y-6">
+            <div className="max-w-xl space-y-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                Capabilities
+              </span>
+              <h2 className="text-2xl font-bold text-zinc-950 tracking-tight">
+                Built for focused JEE Main preparation
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                {
+                  title: `${qCount.toLocaleString()}+ Interactive PYQs (2002–2025)`,
+                  desc: "Filter by any single exam year or the full 24-year corpus with KaTeX math rendering, MCQ & numerical inputs, and full explanations.",
+                },
+                {
+                  title: `Split-Screen OMR for ${pCount} Official Shift PDFs`,
+                  desc: "Open any original JEE Main or AIEEE shift paper beside a live OMR sheet and timer, auto-grade against official keys, and save to Reports.",
+                },
+                {
+                  title: "Unit-Wise & Chapter-Wise Customizer",
+                  desc: "Select entire units like Electromagnetism, Calculus, or Organic Chemistry in one click or drill individual chapters with +4/-1 marking.",
+                },
+                {
+                  title: "Zero-Friction Access & Saved History",
+                  desc: "Start practicing immediately with no sign-up wall while every attempt, per-question timing, and bookmark is persisted automatically.",
+                },
+              ].map((feat) => (
+                <div key={feat.title} className="surface-card rounded-xl p-6 space-y-1.5">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-semibold text-zinc-950">{feat.title}</h3>
+                      <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">{feat.desc}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* FAQ */}
+          <section id="faq" className="space-y-6">
+            <div className="max-w-xl space-y-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                FAQ
+              </span>
+              <h2 className="text-2xl font-bold text-zinc-950 tracking-tight">
+                Common questions
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                {
+                  q: "Do I need an account to start practicing?",
+                  a: `No. All ${qCount.toLocaleString()}+ questions, Practice Studio, NTA Mock Tests, Reports, and ${pCount} PYQ PDFs are accessible immediately.`,
+                },
+                {
+                  q: "Do Mock Tests repeat the same questions?",
+                  a: "No. The allocator tracks previously seen questions and prioritizes unseen PYQs so repeated mock sessions stay fresh.",
+                },
+                {
+                  q: "Can I practice a single subject or unit?",
+                  a: "Yes. Both Practice Studio and Mock Test let you select 1, 2, or 3 subjects and filter down to specific syllabus units or chapters.",
+                },
+                {
+                  q: "Are solutions and reports saved automatically?",
+                  a: "Every submitted answer, time per question, score, accuracy, and step-by-step solution is stored under Reports.",
+                },
+              ].map((item) => (
+                <div key={item.q} className="surface-card rounded-xl p-5 space-y-1.5">
+                  <h3 className="text-sm font-semibold text-zinc-950">{item.q}</h3>
+                  <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">{item.a}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Clean Bottom CTA */}
+          <section className="surface-card rounded-xl px-6 py-8 sm:px-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="space-y-1 text-center md:text-left">
+              <h2 className="text-xl font-bold text-zinc-950 tracking-tight">
+                Ready for your next JEE Main mock test?
+              </h2>
+              <p className="text-sm text-zinc-600">
+                Jump into {qCount.toLocaleString()}+ solved PYQs and {pCount} official shift papers.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <MagneticLink
-                href="/archive"
-                className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-[#F6EFE6] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm"
-              >
+              <Link href="/archive" className="btn-secondary px-4 py-2 rounded-lg text-xs">
                 Explore {pCount} Shifts
-              </MagneticLink>
-              <MagneticLink
-                href="/mock-test"
-                className="gradient-btn-brand px-6 py-3 rounded-2xl font-extrabold text-sm inline-flex items-center"
-              >
+              </Link>
+              <Link href="/mock-test" className="btn-primary px-5 py-2 rounded-lg text-xs">
                 Launch Mock Test
-              </MagneticLink>
+              </Link>
             </div>
-          </div>
+          </section>
         </section>
       </main>
+
+      <footer className="border-t border-zinc-200 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+          <span>JEE Mains Prep Pro · 2002–2025 PYQ Suite</span>
+          <div className="flex items-center gap-5">
+            <Link href="/dashboard" className="hover:text-zinc-900 transition-colors">
+              Overview
+            </Link>
+            <Link href="/practice" className="hover:text-zinc-900 transition-colors">
+              Practice
+            </Link>
+            <Link href="/mock-test" className="hover:text-zinc-900 transition-colors">
+              Mock Tests
+            </Link>
+            <Link href="/archive" className="hover:text-zinc-900 transition-colors">
+              PYQ Archive
+            </Link>
+            <Link href="/reports" className="hover:text-zinc-900 transition-colors">
+              Reports
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

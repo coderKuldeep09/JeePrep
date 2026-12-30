@@ -385,9 +385,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
 
   if (error || !session) {
     return (
-      <div className="espresso-card rounded-2xl border-[#D94E3E]/40 p-8 text-center">
-        <p className="text-[#F79A8E] font-semibold mb-4">{error || "Session not found"}</p>
-        <Link href="/dashboard" className="text-sm font-semibold text-[#F4BE52] hover:underline">
+      <div className="surface-card rounded-2xl border-rose-200 p-8 text-center">
+        <p className="text-rose-600 font-semibold mb-4">{error || "Session not found"}</p>
+        <Link href="/dashboard" className="text-sm font-semibold text-indigo-600 hover:underline">
           Back to Dashboard
         </Link>
       </div>
@@ -462,41 +462,41 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     return (
       <div className="space-y-6 animate-reveal">
         {/* Result Summary Banner */}
-        <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
-          <div className="soft-blush-card rounded-[26px] p-6 sm:p-7">
+        <div className="surface-card p-[2px] rounded-xl shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
+          <div className="bg-white rounded-xl p-6 sm:p-7">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div>
-                <div className="inline-block px-3 py-1 rounded-full bg-[#221912] border border-[#E5A93C]/35 text-xs font-semibold text-[#F4BE52] mb-2">
+                <div className="inline-block px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-xs font-semibold text-indigo-600 mb-2">
                   {session.mode === "MOCK" ? "Mock Test Completed" : "Practice Session Completed"}
                 </div>
-                <h1 className="text-2xl font-extrabold text-[#F6EFE6]">{session.title}</h1>
-                <p className="text-[#AB9884] text-xs mt-1">
+                <h1 className="text-2xl font-extrabold text-zinc-950">{session.title}</h1>
+                <p className="text-zinc-500 text-xs mt-1">
                   Marking: +{session.positive_marks} / -{session.negative_marks} · Time Taken:{" "}
                   {formatClock(session.time_taken_sec)}
                 </p>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-[#18120D] border border-[#E5A93C]/35 rounded-2xl px-4 py-3 text-center">
-                  <div className="text-2xl font-extrabold gradient-text-brand">
+                <div className="bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-3 text-center">
+                  <div className="text-2xl font-extrabold text-zinc-950">
                     {session.score}
-                    <span className="text-sm font-semibold text-[#AB9884]">
+                    <span className="text-sm font-semibold text-zinc-500">
                       /{session.max_score}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#AB9884] font-medium">Score ({pct}%)</div>
+                  <div className="text-[11px] text-zinc-500 font-medium">Score ({pct}%)</div>
                 </div>
-                <div className="bg-[#142019] border border-[#38C993]/35 rounded-2xl px-4 py-3 text-center">
-                  <div className="text-2xl font-bold text-[#38C993]">{session.correct_count}</div>
-                  <div className="text-[11px] text-[#38C993] font-medium">Correct</div>
+                <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl px-4 py-3 text-center">
+                  <div className="text-2xl font-bold text-emerald-700">{session.correct_count}</div>
+                  <div className="text-[11px] text-emerald-700 font-medium">Correct</div>
                 </div>
-                <div className="bg-[#231412] border border-[#D94E3E]/40 rounded-2xl px-4 py-3 text-center">
-                  <div className="text-2xl font-bold text-[#D94E3E]">{session.wrong_count}</div>
-                  <div className="text-[11px] text-[#F79A8E] font-medium">Wrong</div>
+                <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-center">
+                  <div className="text-2xl font-bold text-rose-600">{session.wrong_count}</div>
+                  <div className="text-[11px] text-rose-600 font-medium">Wrong</div>
                 </div>
-                <div className="bg-[#18120D] border border-[#36271C] rounded-2xl px-4 py-3 text-center">
-                  <div className="text-2xl font-bold text-[#F6EFE6]">{session.accuracy}%</div>
-                  <div className="text-[11px] text-[#AB9884] font-medium">
+                <div className="bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-3 text-center">
+                  <div className="text-2xl font-bold text-zinc-950">{session.accuracy}%</div>
+                  <div className="text-[11px] text-zinc-500 font-medium">
                     Accuracy ({session.unattempted_count} skipped)
                   </div>
                 </div>
@@ -506,33 +506,33 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         </div>
 
         {/* Subject Breakdown */}
-        <div className="espresso-card rounded-2xl p-5 overflow-x-auto">
-          <h2 className="font-bold text-[#F6EFE6] text-sm mb-3">Subject-Wise Breakdown</h2>
+        <div className="surface-card rounded-2xl p-5 overflow-x-auto">
+          <h2 className="font-bold text-zinc-950 text-sm mb-3">Subject-Wise Breakdown</h2>
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="border-b border-[#36271C] text-xs text-[#AB9884] uppercase">
+              <tr className="border-b border-zinc-200 text-xs text-zinc-500 uppercase">
                 <th className="py-2 pr-4">Subject</th>
                 <th className="py-2 px-3">Questions</th>
-                <th className="py-2 px-3 text-[#38C993]">Correct</th>
-                <th className="py-2 px-3 text-[#D94E3E]">Wrong</th>
+                <th className="py-2 px-3 text-emerald-700">Correct</th>
+                <th className="py-2 px-3 text-rose-600">Wrong</th>
                 <th className="py-2 px-3">Skipped</th>
                 <th className="py-2 px-3">Marks</th>
                 <th className="py-2 pl-3">Avg Time/Q</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#36271C]/60">
+            <tbody className="divide-y divide-zinc-200/60">
               {(["Physics", "Chemistry", "Mathematics"] as Subject[]).map((subj) => {
                 const st = subjectStats[subj];
                 if (st.total === 0) return null;
                 return (
                   <tr key={subj}>
-                    <td className="py-2.5 pr-4 font-semibold text-[#F6EFE6]">{subj}</td>
+                    <td className="py-2.5 pr-4 font-semibold text-zinc-950">{subj}</td>
                     <td className="py-2.5 px-3">{st.total}</td>
-                    <td className="py-2.5 px-3 font-semibold text-[#38C993]">{st.correct}</td>
-                    <td className="py-2.5 px-3 font-semibold text-[#D94E3E]">{st.wrong}</td>
-                    <td className="py-2.5 px-3 text-[#AB9884]">{st.unattempted}</td>
-                    <td className="py-2.5 px-3 font-bold text-[#F4BE52]">{st.marks}</td>
-                    <td className="py-2.5 pl-3 text-[#B8A592]">
+                    <td className="py-2.5 px-3 font-semibold text-emerald-700">{st.correct}</td>
+                    <td className="py-2.5 px-3 font-semibold text-rose-600">{st.wrong}</td>
+                    <td className="py-2.5 px-3 text-zinc-500">{st.unattempted}</td>
+                    <td className="py-2.5 px-3 font-bold text-indigo-600">{st.marks}</td>
+                    <td className="py-2.5 pl-3 text-zinc-600">
                       {st.time > 0 && st.total > 0 ? `${Math.round(st.time / st.total)}s` : "—"}
                     </td>
                   </tr>
@@ -543,9 +543,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         </div>
 
         {/* Review Filters */}
-        <div className="espresso-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="surface-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-[#AB9884] uppercase mr-1">Filter Solutions:</span>
+            <span className="text-xs font-bold text-zinc-500 uppercase mr-1">Filter Solutions:</span>
             <TabPillGlide
               activeId={reviewStatusFilter}
               onSelect={setReviewStatusFilter}
@@ -560,7 +560,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             <select
               value={reviewSubjectFilter}
               onChange={(e) => setReviewSubjectFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-[#36271C] text-xs font-medium bg-[#140E0A] text-[#F6EFE6]"
+              className="px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-medium bg-zinc-50 text-zinc-950"
             >
               <option value="All">All Subjects</option>
               <option value="Physics">Physics</option>
@@ -570,7 +570,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             <select
               value={reviewDifficultyFilter}
               onChange={(e) => setReviewDifficultyFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-[#36271C] text-xs font-medium bg-[#140E0A] text-[#F6EFE6]"
+              className="px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-medium bg-zinc-50 text-zinc-950"
             >
               <option value="All">All Difficulties</option>
               <option value="Easy">Easy</option>
@@ -587,7 +587,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     setOpenAttemptSolIds(new Set(filteredReview.map((a) => a.id)));
                   }
                 }}
-                className="px-3 py-1.5 rounded-lg bg-[#2C2014] border border-[#E5A93C]/40 hover:border-[#E5A93C] text-[#F4BE52] text-xs font-semibold"
+                className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-300 hover:border-zinc-400 text-indigo-600 text-xs font-semibold"
               >
                 {openAttemptSolIds.size >= filteredReview.length && filteredReview.length > 0
                   ? "Hide All Sol"
@@ -596,7 +596,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             )}
             <Link
               href="/reports"
-              className="px-3.5 py-1.5 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6]"
+              className="px-3.5 py-1.5 rounded-lg bg-zinc-100 border border-zinc-200 hover:border-zinc-300 text-xs font-semibold text-zinc-950"
             >
               All Reports
             </Link>
@@ -607,10 +607,10 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         <div className="space-y-4">
           {attempts.length === 0 ? (
             <div className="space-y-4">
-              <div className="espresso-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="surface-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <div className="font-bold text-[#F6EFE6]">PYQ PDF CBT OMR Answer Sheet &amp; History</div>
-                  <p className="text-xs text-[#AB9884] mt-1">
+                  <div className="font-bold text-zinc-950">PYQ PDF CBT OMR Answer Sheet &amp; History</div>
+                  <p className="text-xs text-zinc-500 mt-1">
                     Subject-wise marks, right/wrong breakdown, and per-question OMR responses saved from
                     the official shift paper.
                   </p>
@@ -621,7 +621,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       href={`/api/pyq-papers/${omrDetails.paperId}/pdf?part=answer-key`}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-[#2C2014] border border-[#E5A93C]/40 text-[#F4BE52] text-xs font-semibold"
+                      className="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-300 text-indigo-600 text-xs font-semibold"
                     >
                       Official Answer Key PDF
                     </a>
@@ -631,7 +631,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       href={omrDetails.pdfUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-[#241B14] border border-[#3E2D20] text-[#F6EFE6] text-xs font-semibold"
+                      className="px-3.5 py-2 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-950 text-xs font-semibold"
                     >
                       Full Question Paper PDF
                     </a>
@@ -639,7 +639,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   {omrDetails?.paperId && (
                     <Link
                       href={`/papers/${omrDetails.paperId}`}
-                      className="px-3.5 py-2 rounded-xl gradient-btn-brand text-xs font-extrabold"
+                      className="px-3.5 py-2 rounded-xl btn-primary text-xs font-extrabold"
                     >
                       Re-open CBT OMR
                     </Link>
@@ -648,13 +648,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               </div>
 
               {filteredOmrSheet.length > 0 && (
-                <div className="espresso-card rounded-2xl p-5 overflow-x-auto">
-                  <h3 className="font-bold text-[#F6EFE6] text-sm mb-3">
+                <div className="surface-card rounded-2xl p-5 overflow-x-auto">
+                  <h3 className="font-bold text-zinc-950 text-sm mb-3">
                     Question-by-Question OMR History ({filteredOmrSheet.length} Qs)
                   </h3>
                   <table className="w-full text-xs text-left">
                     <thead>
-                      <tr className="border-b border-[#36271C] text-[#AB9884] uppercase">
+                      <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
                         <th className="py-2 pr-3">Q#</th>
                         <th className="py-2 px-3">Subject</th>
                         <th className="py-2 px-3">Your Answer</th>
@@ -664,7 +664,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                         <th className="py-2 pl-3 text-right">Solution</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#36271C]/60">
+                    <tbody className="divide-y divide-zinc-200/60">
                       {filteredOmrSheet.map((row) => {
                         const isSolOpen = openOmrSolQNum === row.qNum;
                         const solData = omrSolByQNum[row.qNum];
@@ -686,33 +686,33 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
 
                         return (
                           <React.Fragment key={row.qNum}>
-                            <tr className="hover:bg-[#1E1610]">
-                              <td className="py-2.5 pr-3 font-bold text-[#F6EFE6]">Q{row.qNum}</td>
-                              <td className="py-2.5 px-3 text-[#B8A592] font-medium">{row.subject}</td>
-                              <td className="py-2.5 px-3 font-bold text-[#F6EFE6]">{row.userAnswer || "—"}</td>
-                              <td className="py-2.5 px-3 font-bold text-[#F4BE52]">
+                            <tr className="hover:bg-zinc-100">
+                              <td className="py-2.5 pr-3 font-bold text-zinc-950">Q{row.qNum}</td>
+                              <td className="py-2.5 px-3 text-zinc-600 font-medium">{row.subject}</td>
+                              <td className="py-2.5 px-3 font-bold text-zinc-950">{row.userAnswer || "—"}</td>
+                              <td className="py-2.5 px-3 font-bold text-indigo-600">
                                 {effectiveKey ? formatKeyLabel(effectiveKey) : "—"}
                               </td>
                               <td className="py-2.5 px-3">
                                 {row.status === "correct" ? (
-                                  <span className="px-2 py-0.5 rounded bg-[#38C993]/15 text-[#38C993] font-bold">
+                                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">
                                     Right
                                   </span>
                                 ) : row.status === "wrong" ? (
-                                  <span className="px-2 py-0.5 rounded bg-[#D94E3E]/15 text-[#F79A8E] font-bold">
+                                  <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-600 font-bold">
                                     Wrong
                                   </span>
                                 ) : row.status === "attempted" ? (
-                                  <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] font-bold">
+                                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-600 font-bold">
                                     Attempted
                                   </span>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded bg-[#241B14] text-[#AB9884] font-semibold">
+                                  <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-500 font-semibold">
                                     Skipped
                                   </span>
                                 )}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-bold text-[#F6EFE6]">
+                              <td className="py-2.5 px-3 text-right font-bold text-zinc-950">
                                 {row.marks > 0 ? `+${row.marks}` : row.marks}
                               </td>
                               <td className="py-2.5 pl-3 text-right">
@@ -721,8 +721,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                   onClick={() => void handleToggleOmrSol(row.qNum, row.subject)}
                                   className={`px-3 py-1 rounded-lg font-bold transition-colors ${
                                     isSolOpen
-                                      ? "bg-[#E5A93C] text-[#140D07]"
-                                      : "bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F4BE52]"
+                                      ? "bg-zinc-900 text-white"
+                                      : "bg-zinc-100 border border-zinc-200 hover:border-zinc-300 text-indigo-600"
                                   }`}
                                 >
                                   {isSolOpen ? "Hide Sol" : "View Sol"}
@@ -730,18 +730,18 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                               </td>
                             </tr>
                             {isSolOpen && (
-                              <tr className="bg-[#140E0A]">
+                              <tr className="bg-zinc-50">
                                 <td colSpan={7} className="p-4 space-y-3 animate-origin-pop">
-                                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#36271C] pb-2.5">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2.5">
                                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                                      <span className="font-bold text-[#F6EFE6]">
+                                      <span className="font-bold text-zinc-950">
                                         Q{row.qNum} ({qDisplay?.subject ?? row.subject}
                                         {qDisplay?.chapter ? ` · ${qDisplay.chapter}` : ""})
                                       </span>
-                                      <span className="px-2.5 py-1 rounded-lg bg-[#38C993]/15 text-[#38C993] font-bold">
+                                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
                                         Official Answer: {formatKeyLabel(effectiveKey)}
                                       </span>
-                                      <span className="px-2.5 py-1 rounded-lg bg-[#1E1610] border border-[#36271C] text-[#B8A592] font-semibold">
+                                      <span className="px-2.5 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-600 font-semibold">
                                         Your Answer: {row.userAnswer || "Skipped"} (
                                         {row.marks > 0 ? `+${row.marks}` : row.marks} marks)
                                       </span>
@@ -751,7 +751,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                         <button
                                           type="button"
                                           onClick={() => setOmrPdfInline((v) => !v)}
-                                          className="px-3 py-1 rounded-lg bg-[#241B14] border border-[#E5A93C]/40 text-[#F4BE52] font-bold text-xs"
+                                          className="px-3 py-1 rounded-lg bg-zinc-100 border border-indigo-300 text-indigo-600 font-bold text-xs"
                                         >
                                           {omrPdfInline
                                             ? "Hide Paper Page"
@@ -765,7 +765,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                           href={answerKeyLink}
                                           target="_blank"
                                           rel="noreferrer"
-                                          className="px-3 py-1 rounded-lg gradient-btn-brand font-extrabold text-xs"
+                                          className="px-3 py-1 rounded-lg btn-primary font-extrabold text-xs"
                                         >
                                           Answer Key PDF
                                         </a>
@@ -776,8 +776,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                   {omrSolAutoLoading && !solData ? (
                                     <SkeletonHandoff lines={3} />
                                   ) : qDisplay ? (
-                                    <div className="p-4 rounded-xl bg-[#1A130D] border border-[#36271C] space-y-3">
-                                      <div className="text-sm text-[#F6EFE6] leading-relaxed font-medium">
+                                    <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
+                                      <div className="text-sm text-zinc-950 leading-relaxed font-medium">
                                         <MathText text={qDisplay.question_text} />
                                       </div>
 
@@ -791,11 +791,11 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                                 key={idx}
                                                 className={`px-3 py-2 rounded-lg border text-xs flex items-start gap-2 ${
                                                   isCorr
-                                                    ? "border-[#38C993] bg-[#142019] text-[#F6EFE6] font-semibold"
-                                                    : "border-[#36271C] bg-[#140E0A] text-[#B8A592]"
+                                                    ? "border-emerald-500 bg-emerald-50/60 text-zinc-950 font-semibold"
+                                                    : "border-zinc-200 bg-zinc-50 text-zinc-600"
                                                 }`}
                                               >
-                                                <span className="font-bold text-[#F4BE52]">
+                                                <span className="font-bold text-indigo-600">
                                                   ({String.fromCharCode(65 + idx)})
                                                 </span>
                                                 <div className="flex-1">
@@ -808,27 +808,27 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                       )}
 
                                       {qDisplay.formula_hint && (
-                                        <div className="text-xs text-[#F4BE52] bg-[#140E0A] px-3 py-2 rounded-lg border border-[#36271C]">
+                                        <div className="text-xs text-indigo-600 bg-zinc-50 px-3 py-2 rounded-lg border border-zinc-200">
                                           <span className="font-bold">Key Formula: </span>
                                           <MathText text={qDisplay.formula_hint} />
                                         </div>
                                       )}
 
                                       {hasRealSteps ? (
-                                        <div className="rounded-xl bg-[#142019] border border-[#38C993]/35 p-3.5 space-y-1.5">
-                                          <div className="text-xs font-bold uppercase tracking-wider text-[#38C993]">
+                                        <div className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3.5 space-y-1.5">
+                                          <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                                             Step-by-Step Solution
                                           </div>
-                                          <div className="text-sm text-[#F6EFE6] leading-relaxed whitespace-pre-line">
+                                          <div className="text-sm text-zinc-950 leading-relaxed whitespace-pre-line">
                                             <MathText text={qDisplay.solution_steps} />
                                           </div>
                                         </div>
                                       ) : (
-                                        <div className="rounded-xl bg-[#241B14] border border-[#E5A93C]/35 p-3.5 space-y-2 text-xs">
-                                          <div className="font-bold text-[#F4BE52]">
+                                        <div className="rounded-xl bg-zinc-100 border border-zinc-200 p-3.5 space-y-2 text-xs">
+                                          <div className="font-bold text-indigo-600">
                                             Official Answer: {formatKeyLabel(effectiveKey)}
                                           </div>
-                                          <p className="text-[#B8A592]">
+                                          <p className="text-zinc-600">
                                             Detailed worked steps for this question are not yet
                                             in the offline bank. Open the page preview below or look
                                             up the complete worked derivation:
@@ -839,7 +839,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                             )}`}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-block px-3 py-1.5 rounded-lg gradient-btn-brand font-extrabold"
+                                            className="inline-block px-3 py-1.5 rounded-lg btn-primary font-extrabold"
                                           >
                                             Lookup Full Worked Solution
                                           </a>
@@ -847,15 +847,15 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                       )}
                                     </div>
                                   ) : (
-                                    <div className="p-4 rounded-xl bg-[#1A130D] border border-[#36271C] space-y-2.5 text-xs">
+                                    <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2.5 text-xs">
                                       {solData?.pdfQuestionText ? (
-                                        <div className="text-sm text-[#F6EFE6] leading-relaxed whitespace-pre-line bg-[#140E0A] p-3 rounded-lg border border-[#36271C]">
+                                        <div className="text-sm text-zinc-950 leading-relaxed whitespace-pre-line bg-zinc-50 p-3 rounded-lg border border-zinc-200">
                                           {solData.pdfQuestionText}
                                         </div>
                                       ) : (
-                                        <div className="text-[#B8A592]">
+                                        <div className="text-zinc-600">
                                           This PDF question uses diagram/math glyphs. Check Page{" "}
-                                          <strong className="text-[#F6EFE6]">{solData?.pageNum ?? 1}</strong> below or search
+                                          <strong className="text-zinc-950">{solData?.pageNum ?? 1}</strong> below or search
                                           the question bank by keyword.
                                         </div>
                                       )}
@@ -868,7 +868,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                             )}`}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-block px-3 py-1.5 rounded-lg gradient-btn-brand font-extrabold"
+                                            className="inline-block px-3 py-1.5 rounded-lg btn-primary font-extrabold"
                                           >
                                             Lookup Detailed Worked Solution
                                           </a>
@@ -880,14 +880,14 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                             value={omrSolSearch}
                                             onChange={(e) => setOmrSolSearch(e.target.value)}
                                             placeholder={`Search DB by keyword for Q${row.qNum}...`}
-                                            className="px-2.5 py-1 rounded-lg bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-xs w-52"
+                                            className="px-2.5 py-1 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-950 text-xs w-52"
                                           />
                                           <button
                                             type="button"
                                             onClick={() =>
                                               void fetchOmrSolvedMatch(row.subject, omrSolSearch)
                                             }
-                                            className="px-2.5 py-1 rounded-lg bg-[#E5A93C] text-[#140D07] font-bold text-xs"
+                                            className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-bold text-xs"
                                           >
                                             {omrSolLoading ? "..." : "Match DB"}
                                           </button>
@@ -900,7 +900,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                                     <iframe
                                       src={questionsPdfPageUrl}
                                       title={`Q${row.qNum} Paper PDF`}
-                                      className="w-full h-[380px] rounded-xl border border-[#36271C] bg-[#FAF6F0]"
+                                      className="w-full h-[380px] rounded-xl border border-zinc-200 bg-white"
                                     />
                                   )}
                                 </td>
@@ -920,45 +920,45 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             const isBookmarked = bookmarkedIds.has(q.id);
             const isAttempted = a.user_answer !== null && a.user_answer.trim() !== "";
             return (
-              <div key={a.id} className="espresso-card rounded-2xl p-6 space-y-4">
+              <div key={a.id} className="surface-card rounded-2xl p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-[#E5A93C] text-[#140D07] text-xs font-extrabold">
+                    <span className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white text-xs font-extrabold">
                       Q{a.question_order}
                     </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
+                    <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-semibold">
                       {q.subject} · {q.chapter}
                     </span>
                     <span
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
                         q.difficulty === "Easy"
-                          ? "bg-[#38C993]/15 text-[#38C993]"
+                          ? "bg-emerald-50 text-emerald-700"
                           : q.difficulty === "Medium"
-                          ? "bg-[#E5A93C]/15 text-[#F4BE52]"
-                          : "bg-[#D94E3E]/15 text-[#F79A8E]"
+                          ? "bg-indigo-50 text-indigo-600"
+                          : "bg-rose-50 text-rose-600"
                       }`}
                     >
                       {q.difficulty}
                     </span>
                     {q.year && (
-                      <span className="text-xs text-[#AB9884]">
+                      <span className="text-xs text-zinc-500">
                         {q.year} {q.shift ? `(${q.shift})` : ""}
                       </span>
                     )}
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <span className="text-xs text-[#AB9884]">{a.time_spent_sec}s</span>
+                    <span className="text-xs text-zinc-500">{a.time_spent_sec}s</span>
                     {!isAttempted ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#241B14] text-[#AB9884] text-xs font-bold">
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-500 text-xs font-bold">
                         Skipped (0)
                       </span>
                     ) : a.is_correct ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#38C993]/15 text-[#38C993] text-xs font-bold">
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
                         Correct (+{a.marks_awarded})
                       </span>
                     ) : (
-                      <span className="px-2.5 py-1 rounded-lg bg-[#D94E3E]/15 text-[#F79A8E] text-xs font-bold">
+                      <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">
                         Wrong ({a.marks_awarded})
                       </span>
                     )}
@@ -967,8 +967,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       onClick={() => toggleAttemptSolution(a.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                         openAttemptSolIds.has(a.id)
-                          ? "bg-[#E5A93C] text-[#140D07]"
-                          : "bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F4BE52]"
+                          ? "bg-zinc-900 text-white"
+                          : "bg-zinc-100 border border-zinc-200 hover:border-zinc-300 text-indigo-600"
                       }`}
                     >
                       {openAttemptSolIds.has(a.id) ? "Hide Sol" : "View Sol"}
@@ -982,7 +982,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   </div>
                 </div>
 
-                <div className="text-[#F6EFE6] text-[15px] leading-relaxed">
+                <div className="text-zinc-950 text-[15px] leading-relaxed">
                   <MathText text={q.question_text} />
                 </div>
 
@@ -992,30 +992,30 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       const idxStr = String(idx);
                       const isCorrectOpt = q.correct_answer === idxStr;
                       const isUserOpt = a.user_answer === idxStr;
-                      let style = "border-[#36271C] bg-[#140E0A] text-[#B8A592]";
+                      let style = "border-zinc-200 bg-zinc-50 text-zinc-600";
                       if (isCorrectOpt) {
-                        style = "border-[#38C993] bg-[#142019] text-[#F6EFE6] font-medium";
+                        style = "border-emerald-500 bg-emerald-50/60 text-zinc-950 font-medium";
                       } else if (isUserOpt && !isCorrectOpt) {
-                        style = "border-[#D94E3E] bg-[#231412] text-[#F7C5BE]";
+                        style = "border-rose-500 bg-rose-50 text-rose-700";
                       }
                       return (
                         <div
                           key={idx}
                           className={`px-3.5 py-2.5 rounded-xl border text-sm flex items-start gap-2.5 ${style}`}
                         >
-                          <span className="font-bold shrink-0 text-[#F4BE52]">
+                          <span className="font-bold shrink-0 text-indigo-600">
                             ({String.fromCharCode(65 + idx)})
                           </span>
                           <div className="flex-1">
                             <MathText text={opt} />
                           </div>
                           {isCorrectOpt && (
-                            <span className="text-[11px] font-bold text-[#38C993] shrink-0">
+                            <span className="text-[11px] font-bold text-emerald-700 shrink-0">
                               Correct
                             </span>
                           )}
                           {isUserOpt && !isCorrectOpt && (
-                            <span className="text-[11px] font-bold text-[#D94E3E] shrink-0">
+                            <span className="text-[11px] font-bold text-rose-600 shrink-0">
                               Your Pick
                             </span>
                           )}
@@ -1024,12 +1024,12 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     })}
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-4 text-sm bg-[#140E0A] p-3.5 rounded-xl border border-[#36271C]">
+                  <div className="flex flex-wrap gap-4 text-sm bg-zinc-50 p-3.5 rounded-xl border border-zinc-200">
                     <div>
                       Your Answer:{" "}
                       <span
                         className={`font-bold ${
-                          a.is_correct ? "text-[#38C993]" : "text-[#D94E3E]"
+                          a.is_correct ? "text-emerald-700" : "text-rose-600"
                         }`}
                       >
                         {isAttempted ? a.user_answer : "Not Attempted"}
@@ -1037,16 +1037,16 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     </div>
                     <div>
                       Correct Answer:{" "}
-                      <span className="font-bold text-[#38C993]">{q.correct_answer}</span>
+                      <span className="font-bold text-emerald-700">{q.correct_answer}</span>
                     </div>
                   </div>
                 )}
 
                 {/* Step-by-step Solution (Revealed when View Sol is tapped) */}
                 {openAttemptSolIds.has(a.id) && (
-                  <div className="rounded-xl bg-[#140E0A] border border-[#E5A93C]/35 p-4 space-y-2.5 animate-origin-pop">
+                  <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-4 space-y-2.5 animate-origin-pop">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#38C993]/15 text-[#38C993] font-bold">
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
                         Correct Answer:{" "}
                         {q.type === "MCQ" && q.options
                           ? `(${String.fromCharCode(65 + Number(q.correct_answer))}) `
@@ -1061,15 +1061,15 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       </span>
                     </div>
                     {q.formula_hint && (
-                      <div className="text-xs text-[#F4BE52] bg-[#1C1510] px-3 py-2 rounded-lg border border-[#36271C]">
+                      <div className="text-xs text-indigo-600 bg-zinc-100/80 px-3 py-2 rounded-lg border border-zinc-200">
                         <span className="font-bold">Key Formula / Concept: </span>
                         <MathText text={q.formula_hint} />
                       </div>
                     )}
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#E5A93C] pt-1">
+                    <div className="text-xs font-bold uppercase tracking-wider text-indigo-600 pt-1">
                       Step-by-Step Solution
                     </div>
-                    <div className="text-sm text-[#F6EFE6] leading-relaxed whitespace-pre-line">
+                    <div className="text-sm text-zinc-950 leading-relaxed whitespace-pre-line">
                       <MathText text={q.solution_steps} />
                     </div>
                     {!hasFullSolutionSteps(q.solution_steps) && (
@@ -1080,7 +1080,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-block px-3 py-1.5 rounded-lg gradient-btn-brand font-extrabold"
+                          className="inline-block px-3 py-1.5 rounded-lg btn-primary font-extrabold"
                         >
                           Search Full Worked Derivation
                         </a>
@@ -1099,15 +1099,15 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   // ==================== IN_PROGRESS VIEW (PRACTICE OR MOCK CBT) ====================
   if (attempts.length === 0 && omrDetails?.paperId) {
     return (
-      <div className="espresso-card rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto">
-        <h2 className="font-bold text-lg text-[#F6EFE6]">{session.title}</h2>
-        <p className="text-sm text-[#B8A592]">
+      <div className="surface-card rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto">
+        <h2 className="font-bold text-lg text-zinc-950">{session.title}</h2>
+        <p className="text-sm text-zinc-600">
           This PYQ paper is on hold (`In Progress`). Resume in the live split-screen CBT OMR
           workspace right where you left off.
         </p>
         <Link
           href={`/papers/${omrDetails.paperId}?sessionId=${session.id}`}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl gradient-btn-brand text-sm font-extrabold"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-primary text-sm font-extrabold"
         >
           Resume CBT Paper &rarr;
         </Link>
@@ -1141,21 +1141,21 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   return (
     <div className="space-y-4 animate-reveal">
       {/* Top Bar */}
-      <div className="espresso-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="surface-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <span
               className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
                 isMock
-                  ? "bg-[#E5A93C]/20 text-[#F4BE52]"
-                  : "bg-[#38C993]/20 text-[#38C993]"
+                  ? "bg-zinc-900/20 text-indigo-600"
+                  : "bg-emerald-600/20 text-emerald-700"
               }`}
             >
               {isMock ? "MOCK TEST" : "PRACTICE"}
             </span>
-            <h1 className="font-bold text-[#F6EFE6] text-sm sm:text-base">{session.title}</h1>
+            <h1 className="font-bold text-zinc-950 text-sm sm:text-base">{session.title}</h1>
           </div>
-          <div className="text-xs text-[#AB9884] mt-0.5">
+          <div className="text-xs text-zinc-500 mt-0.5">
             Question {currentIndex + 1} of {attempts.length} · Marking: +{session.positive_marks} / -
             {session.negative_marks}
           </div>
@@ -1165,8 +1165,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           <div
             className={`px-3.5 py-2 rounded-xl border font-mono text-sm font-bold ${
               isLowTime
-                ? "bg-[#2A1412] border-[#D94E3E] text-[#F79A8E] animate-pulse"
-                : "bg-[#140E0A] border-[#36271C] text-[#F6EFE6]"
+                ? "bg-rose-50 border-rose-500 text-rose-600 animate-pulse"
+                : "bg-zinc-50 border-zinc-200 text-zinc-950"
             }`}
           >
             {remainingSec !== null ? (
@@ -1190,7 +1190,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           <button
             type="button"
             onClick={() => setShowSubmitModal(true)}
-            className="px-4 py-2 rounded-xl bg-[#211811] border border-[#E5A93C]/55 hover:border-[#E5A93C] text-[#F6EFE6] text-sm font-medium shadow-sm transition-all"
+            className="px-4 py-2 rounded-xl bg-white border border-zinc-900/55 hover:border-zinc-400 text-zinc-950 text-sm font-medium shadow-sm transition-all"
           >
             {isMock ? "Submit Test" : "Finish & Save"}
           </button>
@@ -1219,28 +1219,28 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       {/* Main Split Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Question Card */}
-        <div className="lg:col-span-8 espresso-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-8 surface-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#36271C]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-200">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-[#E5A93C] text-[#140D07] text-xs font-extrabold">
+                <span className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white text-xs font-extrabold">
                   Q{currentIndex + 1}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
+                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-semibold">
                   {currentQ.subject} · {currentQ.chapter}
                 </span>
                 <span
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
                     currentQ.difficulty === "Easy"
-                      ? "bg-[#38C993]/15 text-[#38C993]"
+                      ? "bg-emerald-50 text-emerald-700"
                       : currentQ.difficulty === "Medium"
-                      ? "bg-[#E5A93C]/15 text-[#F4BE52]"
-                      : "bg-[#D94E3E]/15 text-[#F79A8E]"
+                      ? "bg-indigo-50 text-indigo-600"
+                      : "bg-rose-50 text-rose-600"
                   }`}
                 >
                   {currentQ.difficulty}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#241B14] border border-[#36271C] text-[#B8A592] text-xs font-medium">
+                <span className="px-2.5 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-600 text-xs font-medium">
                   {currentQ.type === "MCQ" ? "Single Correct MCQ" : "Numerical"}
                 </span>
               </div>
@@ -1253,7 +1253,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               />
             </div>
 
-            <div className="text-[#F6EFE6] text-base leading-relaxed">
+            <div className="text-zinc-950 text-base leading-relaxed">
               <MathText text={currentQ.question_text} />
             </div>
 
@@ -1268,14 +1268,14 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   const isWrongSelected = revealed && selected && !isCorrectOpt;
 
                   let cardClass =
-                    "border-[#36271C] bg-[#140E0A] hover:border-[#E5A93C]/50 hover:bg-[#1E1610] text-[#F6EFE6]";
+                    "border-zinc-200 bg-zinc-50 hover:border-zinc-300 hover:bg-zinc-100 text-zinc-950";
                   if (isCorrectOpt) {
-                    cardClass = "border-[#38C993] bg-[#142019] text-[#F6EFE6]";
+                    cardClass = "border-emerald-500 bg-emerald-50/60 text-zinc-950";
                   } else if (isWrongSelected) {
-                    cardClass = "border-[#D94E3E] bg-[#231412] text-[#F7C5BE]";
+                    cardClass = "border-rose-500 bg-rose-50 text-rose-700";
                   } else if (selected) {
                     cardClass =
-                      "border-[#E5A93C] bg-[#281E14] ring-1 ring-[#E5A93C] text-[#F6EFE6]";
+                      "border-zinc-900 bg-indigo-50 ring-1 ring-indigo-500 text-zinc-950";
                   }
 
                   return (
@@ -1289,8 +1289,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       <span
                         className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
                           selected
-                            ? "bg-[#E5A93C] text-[#140D07]"
-                            : "bg-[#241B14] text-[#AB9884]"
+                            ? "bg-zinc-900 text-white"
+                            : "bg-zinc-100 text-zinc-500"
                         }`}
                       >
                         {String.fromCharCode(65 + idx)}
@@ -1303,8 +1303,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                 })}
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-[#140E0A] border border-[#36271C] space-y-2">
-                <label className="block text-xs font-semibold text-[#AB9884]">
+              <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+                <label className="block text-xs font-semibold text-zinc-500">
                   Enter Numerical Answer (Integer or Decimal)
                 </label>
                 <div className="flex items-center gap-2">
@@ -1327,7 +1327,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       })
                     }
                     placeholder="Type numerical value..."
-                    className="w-56 px-4 py-2.5 rounded-xl border border-[#36271C] bg-[#1C1510] text-[#F6EFE6] font-mono text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#E5A93C]"
+                    className="w-56 px-4 py-2.5 rounded-xl border border-zinc-200 bg-zinc-100/80 text-zinc-950 font-mono text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
               </div>
@@ -1352,19 +1352,19 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                       });
                       setChecking(false);
                     }}
-                    className="px-4 py-2.5 rounded-xl bg-[#38C993] hover:brightness-110 text-[#140D07] text-sm font-extrabold disabled:opacity-50"
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:brightness-110 text-white text-sm font-extrabold disabled:opacity-50"
                   >
                     {checking ? "Checking..." : "Check Answer & View Solution"}
                   </button>
                 ) : (
-                  <div className="rounded-xl border border-[#E5A93C]/35 bg-[#140E0A] p-4 space-y-3 animate-origin-pop">
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 space-y-3 animate-origin-pop">
                     <div className="flex items-center justify-between">
                       {currentAttempt.is_correct ? (
-                        <span className="text-sm font-bold text-[#38C993]">
+                        <span className="text-sm font-bold text-emerald-700">
                           Correct! (+{currentAttempt.marks_awarded} marks)
                         </span>
                       ) : (
-                        <span className="text-sm font-bold text-[#F79A8E]">
+                        <span className="text-sm font-bold text-rose-600">
                           Incorrect ({currentAttempt.marks_awarded} marks) · Correct Answer:{" "}
                           {currentQ.type === "MCQ"
                             ? String.fromCharCode(65 + Number(currentQ.correct_answer))
@@ -1374,13 +1374,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     </div>
 
                     {currentQ.formula_hint && (
-                      <div className="text-xs bg-[#1C1510] px-3 py-2 rounded-lg border border-[#36271C] text-[#F4BE52]">
+                      <div className="text-xs bg-zinc-100/80 px-3 py-2 rounded-lg border border-zinc-200 text-indigo-600">
                         <span className="font-bold">Formula / Hint: </span>
                         <MathText text={currentQ.formula_hint} />
                       </div>
                     )}
 
-                    <div className="text-sm text-[#F6EFE6] leading-relaxed">
+                    <div className="text-sm text-zinc-950 leading-relaxed">
                       <MathText text={currentQ.solution_steps} />
                     </div>
                   </div>
@@ -1390,13 +1390,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           </div>
 
           {/* Bottom Controls */}
-          <div className="pt-4 border-t border-[#36271C] flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-4 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => jumpToQuestion(currentIndex - 1)}
                 disabled={currentIndex === 0}
-                className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] text-xs font-semibold text-[#F6EFE6] hover:border-[#E5A93C]/50 disabled:opacity-40"
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold text-zinc-950 hover:border-zinc-300 disabled:opacity-40"
               >
                 Previous
               </button>
@@ -1404,7 +1404,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                 type="button"
                 onClick={() => saveAttemptPatch(currentAttempt, { userAnswer: null })}
                 disabled={!isMock && currentAttempt.is_correct !== null}
-                className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6] disabled:opacity-40"
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold text-zinc-500 hover:text-zinc-950 disabled:opacity-40"
               >
                 Clear
               </button>
@@ -1424,8 +1424,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                 }}
                 className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
                   currentAttempt.is_marked_review
-                    ? "bg-[#E5A93C] text-[#140D07] border-[#E5A93C] font-bold"
-                    : "border-[#E5A93C]/40 text-[#F4BE52] hover:bg-[#241B14]"
+                    ? "bg-zinc-900 text-white border-zinc-900 font-bold"
+                    : "border-indigo-300 text-indigo-600 hover:bg-zinc-100"
                 }`}
               >
                 {currentAttempt.is_marked_review ? "Marked (Next)" : "Mark for Review & Next"}
@@ -1441,7 +1441,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                     jumpToQuestion(currentIndex + 1);
                   }
                 }}
-                className="px-4 py-2 rounded-xl gradient-btn-brand text-xs font-extrabold"
+                className="px-4 py-2 rounded-xl btn-primary text-xs font-extrabold"
               >
                 {currentIndex === attempts.length - 1 ? "Save Response" : "Save & Next"}
               </button>
@@ -1450,42 +1450,42 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         </div>
 
         {/* Question Palette Sidebar */}
-        <div className="lg:col-span-4 espresso-card rounded-2xl p-5 space-y-4 h-fit">
-          <div className="font-bold text-[#F6EFE6] text-sm">Question Palette</div>
+        <div className="lg:col-span-4 surface-card rounded-2xl p-5 space-y-4 h-fit">
+          <div className="font-bold text-zinc-950 text-sm">Question Palette</div>
 
-          <div className="grid grid-cols-2 gap-2 text-[11px] text-[#AB9884]">
+          <div className="grid grid-cols-2 gap-2 text-[11px] text-zinc-500">
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded bg-[#38C993] inline-block" />
+              <span className="w-4 h-4 rounded bg-emerald-600 inline-block" />
               Answered ({answeredCount})
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded bg-[#D94E3E] inline-block" />
+              <span className="w-4 h-4 rounded bg-rose-600 inline-block" />
               Not Answered ({attempts.length - answeredCount - notVisitedCount})
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded bg-[#E5A93C] inline-block" />
+              <span className="w-4 h-4 rounded bg-zinc-900 inline-block" />
               Marked ({markedCount})
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded bg-[#2B2017] border border-[#3E2D20] inline-block" />
+              <span className="w-4 h-4 rounded bg-zinc-100 border border-zinc-200 inline-block" />
               Not Visited ({notVisitedCount})
             </div>
           </div>
 
-          <div className="grid grid-cols-5 gap-2.5 p-2.5 mt-1 border-t border-[#36271C] max-h-80 overflow-y-auto">
+          <div className="grid grid-cols-5 gap-2.5 p-2.5 mt-1 border-t border-zinc-200 max-h-80 overflow-y-auto">
             {visibleIndices.map(({ a, idx }) => {
               const hasAns = a.user_answer !== null && a.user_answer.trim() !== "";
               let btnStyle =
-                "bg-[#16100B] text-[#B8A592] border-[#36271C] hover:border-[#E5A93C]/60";
+                "bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300";
               if (a.is_marked_review && hasAns) {
                 btnStyle =
-                  "bg-[#E5A93C] text-[#140D07] border-[#F4BE52] ring-2 ring-[#38C993]";
+                  "bg-zinc-900 text-white border-indigo-600 ring-2 ring-emerald-500";
               } else if (a.is_marked_review) {
-                btnStyle = "bg-[#E5A93C] text-[#140D07] border-[#F4BE52]";
+                btnStyle = "bg-zinc-900 text-white border-indigo-600";
               } else if (hasAns) {
-                btnStyle = "bg-[#38C993] text-[#140D07] border-[#38C993]";
+                btnStyle = "bg-emerald-600 text-white border-emerald-500";
               } else if (a.is_visited) {
-                btnStyle = "bg-[#D94E3E] text-[#F6EFE6] border-[#D94E3E]";
+                btnStyle = "bg-rose-600 text-white border-rose-600";
               }
 
               const isCurrent = idx === currentIndex;
@@ -1495,7 +1495,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   type="button"
                   onClick={() => jumpToQuestion(idx)}
                   className={`h-10 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center transition-all duration-150 ${btnStyle} ${
-                    isCurrent ? "ring-2 ring-offset-2 ring-offset-[#17110C] ring-[#F6EFE6]" : ""
+                    isCurrent ? "ring-2 ring-offset-2 ring-offset-white ring-zinc-950" : ""
                   }`}
                 >
                   {idx + 1}
@@ -1509,30 +1509,30 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       {/* Submit Confirmation Modal */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="espresso-card animate-origin-pop rounded-2xl max-w-md w-full p-6 space-y-4">
+          <div className="surface-card animate-origin-pop rounded-2xl max-w-md w-full p-6 space-y-4">
             <div>
-              <h3 className="font-bold text-base text-[#F6EFE6]">
+              <h3 className="font-bold text-base text-zinc-950">
                 {isMock ? "Submit Mock Test?" : "Finish Practice Session?"}
               </h3>
-              <p className="text-xs text-[#AB9884]">
+              <p className="text-xs text-zinc-500">
                 Your answers and analytics will be saved to your database.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-center bg-[#140E0A] p-3 rounded-xl border border-[#36271C] text-xs">
+            <div className="grid grid-cols-3 gap-2 text-center bg-zinc-50 p-3 rounded-xl border border-zinc-200 text-xs">
               <div>
-                <div className="text-lg font-bold text-[#38C993]">{answeredCount}</div>
-                <div className="text-[#AB9884]">Answered</div>
+                <div className="text-lg font-bold text-emerald-700">{answeredCount}</div>
+                <div className="text-zinc-500">Answered</div>
               </div>
               <div>
-                <div className="text-lg font-bold text-[#F4BE52]">{markedCount}</div>
-                <div className="text-[#AB9884]">Marked</div>
+                <div className="text-lg font-bold text-indigo-600">{markedCount}</div>
+                <div className="text-zinc-500">Marked</div>
               </div>
               <div>
-                <div className="text-lg font-bold text-[#F6EFE6]">
+                <div className="text-lg font-bold text-zinc-950">
                   {attempts.length - answeredCount}
                 </div>
-                <div className="text-[#AB9884]">Unanswered</div>
+                <div className="text-zinc-500">Unanswered</div>
               </div>
             </div>
 
@@ -1540,7 +1540,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="px-4 py-2 rounded-xl border border-[#36271C] text-sm font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+                className="px-4 py-2 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-500 hover:text-zinc-950"
               >
                 Continue Solving
               </button>

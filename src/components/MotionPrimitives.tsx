@@ -3,9 +3,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Search, X } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
-/* 6. Magnetic Button / Link ("button leans, label leans more")               */
+/* Clean Button / Link wrappers (preserving API, removing gimmicky skew)      */
 /* -------------------------------------------------------------------------- */
 interface MagneticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   strength?: number;
@@ -13,63 +14,13 @@ interface MagneticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEleme
 }
 
 export function MagneticButton({
-  strength = 10,
   className = "",
   children,
-  onMouseMove,
-  onMouseLeave,
   ...rest
 }: MagneticButtonProps) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-
-  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const el = ref.current;
-    const labelEl = labelRef.current;
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-      const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-      const x = Math.max(-1, Math.min(1, relX)) * strength;
-      const y = Math.max(-1, Math.min(1, relY)) * (strength * 0.65);
-      el.style.transition = "transform 110ms ease-out";
-      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      if (labelEl) {
-        labelEl.style.transition = "transform 110ms ease-out";
-        labelEl.style.transform = `translate3d(${x * 0.38}px, ${y * 0.38}px, 0)`;
-      }
-    }
-    onMouseMove?.(e);
-  };
-
-  const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const el = ref.current;
-    const labelEl = labelRef.current;
-    if (el) {
-      el.style.transition = "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)";
-      el.style.transform = "translate3d(0px, 0px, 0)";
-    }
-    if (labelEl) {
-      labelEl.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)";
-      labelEl.style.transform = "translate3d(0px, 0px, 0)";
-    }
-    onMouseLeave?.(e);
-  };
-
   return (
-    <button
-      ref={ref}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      className={className}
-      {...rest}
-    >
-      <span
-        ref={labelRef}
-        className="inline-flex items-center justify-center gap-2 pointer-events-none"
-      >
-        {children}
-      </span>
+    <button className={className} {...rest}>
+      <span className="inline-flex items-center justify-center gap-2">{children}</span>
     </button>
   );
 }
@@ -85,64 +36,18 @@ interface MagneticLinkProps {
 export function MagneticLink({
   href,
   className = "",
-  strength = 10,
   title,
   children,
 }: MagneticLinkProps) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-
-  const handleMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const el = ref.current;
-    const labelEl = labelRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-    const x = Math.max(-1, Math.min(1, relX)) * strength;
-    const y = Math.max(-1, Math.min(1, relY)) * (strength * 0.65);
-    el.style.transition = "transform 110ms ease-out";
-    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    if (labelEl) {
-      labelEl.style.transition = "transform 110ms ease-out";
-      labelEl.style.transform = `translate3d(${x * 0.4}px, ${y * 0.4}px, 0)`;
-    }
-  };
-
-  const handleLeave = () => {
-    const el = ref.current;
-    const labelEl = labelRef.current;
-    if (el) {
-      el.style.transition = "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)";
-      el.style.transform = "translate3d(0px, 0px, 0)";
-    }
-    if (labelEl) {
-      labelEl.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)";
-      labelEl.style.transform = "translate3d(0px, 0px, 0)";
-    }
-  };
-
   return (
-    <Link
-      ref={ref}
-      href={href}
-      title={title}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      className={className}
-    >
-      <span
-        ref={labelRef}
-        className="inline-flex items-center justify-center gap-2 pointer-events-none"
-      >
-        {children}
-      </span>
+    <Link href={href} title={title} className={className}>
+      <span className="inline-flex items-center justify-center gap-2">{children}</span>
     </Link>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. Tab Pill Glide ("front edge first, back edge later")                    */
+/* Tab Pill Glide (Linear/Vercel segmented control)                           */
 /* -------------------------------------------------------------------------- */
 export interface GlideTabItem {
   id: string;
@@ -150,8 +55,6 @@ export interface GlideTabItem {
   href?: string;
 }
 
-// Preserves previous pill edges across Next.js route changes so the navbar pill
-// glides smoothly from the previous page's active tab to the new one.
 const persistentPillBoxes = new Map<string, { left: number; right: number }>();
 
 interface TabPillGlideProps {
@@ -170,7 +73,6 @@ export function TabPillGlide({
   activeId,
   onSelect,
   persistenceKey,
-  magneticStrength = 7,
   compact = false,
   className = "",
   pillClassName = "",
@@ -182,7 +84,6 @@ export function TabPillGlide({
     persistenceKey ? persistentPillBoxes.get(persistenceKey) ?? null : null
   );
 
-  // Stable primitive key so inline `.map(...)` arrays in parents never cancel an active glide
   const itemsKey = items.map((i) => `${i.id}:${i.label}`).join("|");
 
   useLayoutEffect(() => {
@@ -192,7 +93,7 @@ export function TabPillGlide({
     if (!container || !pill) return;
 
     if (!activeEl) {
-      pill.style.transition = "opacity 160ms ease";
+      pill.style.transition = "opacity 140ms ease";
       pill.style.opacity = "0";
       return;
     }
@@ -220,7 +121,7 @@ export function TabPillGlide({
       Math.abs(prev.right - targetRight) < 0.75
     ) {
       if (pill.style.opacity !== "1") {
-        pill.style.transition = "opacity 180ms ease";
+        pill.style.transition = "opacity 150ms ease";
         pill.style.left = `${targetLeft}px`;
         pill.style.right = `${targetRight}px`;
         pill.style.opacity = "1";
@@ -228,9 +129,6 @@ export function TabPillGlide({
       return;
     }
 
-    const movingRight = targetLeft > prev.left;
-
-    // Seed starting edges without transition on initial cross-route mount if needed
     if (!pill.style.left || pill.style.opacity === "0") {
       pill.style.transition = "none";
       pill.style.left = `${prev.left}px`;
@@ -241,70 +139,29 @@ export function TabPillGlide({
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
-    // Exact reel behavior ("front edge first, back edge later") tuned slow & silky:
-    // Leading edge glides out cleanly (440ms), trailing edge catches up gently (160ms delay, 580ms)
-    pill.style.transition = movingRight
-      ? "right 440ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, left 580ms cubic-bezier(0.16, 1, 0.3, 1) 160ms, opacity 220ms ease"
-      : "left 440ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, right 580ms cubic-bezier(0.16, 1, 0.3, 1) 160ms, opacity 220ms ease";
-
+    pill.style.transition =
+      "left 220ms cubic-bezier(0.16, 1, 0.3, 1), right 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease";
     pill.style.left = `${targetLeft}px`;
     pill.style.right = `${targetRight}px`;
     pill.style.opacity = "1";
   }, [activeId, itemsKey, persistenceKey]);
 
-  const handleItemMove = (id: string, e: React.MouseEvent<HTMLElement>) => {
-    const el = itemRefs.current[id];
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-    const dx = Math.max(-1, Math.min(1, relX)) * magneticStrength;
-    const dy = Math.max(-1, Math.min(1, relY)) * (magneticStrength * 0.65);
-
-    el.style.transition = "transform 120ms ease-out, color 460ms ease";
-    el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-    const labelEl = el.firstElementChild as HTMLElement | null;
-    if (labelEl) {
-      labelEl.style.transition = "transform 120ms ease-out";
-      labelEl.style.transform = `translate3d(${dx * 0.42}px, ${dy * 0.42}px, 0)`;
-    }
-  };
-
-  const handleItemLeave = (id: string) => {
-    const el = itemRefs.current[id];
-    if (!el) return;
-    el.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1), color 460ms ease";
-    el.style.transform = "translate3d(0px, 0px, 0)";
-    const labelEl = el.firstElementChild as HTMLElement | null;
-    if (labelEl) {
-      labelEl.style.transition = "transform 500ms cubic-bezier(0.22, 1.32, 0.36, 1)";
-      labelEl.style.transform = "translate3d(0px, 0px, 0)";
-    }
-  };
-
   return (
     <div
       ref={containerRef}
-      style={{ isolation: "isolate", contain: "layout style" }}
-      className={`relative inline-flex items-center p-1 rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
+      className={`relative inline-flex items-center p-0.5 rounded-lg bg-zinc-100 border border-zinc-200 ${className}`}
     >
       <span
         ref={pillRef}
         aria-hidden
-        style={{
-          willChange: "left, right",
-        }}
-        className={`opacity-0 absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
+        style={{ opacity: 0 }}
+        className={`opacity-0 absolute top-0.5 bottom-0.5 rounded-md bg-white shadow-sm border border-zinc-200/80 pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
         const isActive = item.id === activeId;
-        const innerClass = `relative z-10 ${
-          compact
-            ? "px-2.5 py-1.5 rounded-lg text-xs"
-            : "px-3.5 py-2 rounded-xl text-xs sm:text-sm"
-        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-500 ${
-          isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
-        }`;
+        const innerClass = `relative z-10 font-medium transition-colors duration-150 select-none ${
+          compact ? "px-2.5 py-1 rounded-md text-xs" : "px-3 py-1.5 rounded-md text-xs"
+        } ${isActive ? "text-zinc-950" : "text-zinc-600 hover:text-zinc-950"}`;
 
         if (item.href) {
           return (
@@ -314,11 +171,9 @@ export function TabPillGlide({
               ref={(el) => {
                 itemRefs.current[item.id] = el;
               }}
-              onMouseMove={(e) => handleItemMove(item.id, e)}
-              onMouseLeave={() => handleItemLeave(item.id)}
               className={innerClass}
             >
-              <span className="pointer-events-none">{item.label}</span>
+              <span>{item.label}</span>
             </Link>
           );
         }
@@ -330,12 +185,10 @@ export function TabPillGlide({
             ref={(el) => {
               itemRefs.current[item.id] = el;
             }}
-            onMouseMove={(e) => handleItemMove(item.id, e)}
-            onMouseLeave={() => handleItemLeave(item.id)}
             onClick={() => onSelect?.(item.id)}
             className={innerClass}
           >
-            <span className="pointer-events-none">{item.label}</span>
+            <span>{item.label}</span>
           </button>
         );
       })}
@@ -344,7 +197,7 @@ export function TabPillGlide({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 4. Toggle Squash ("stretches, then lands round")                           */
+/* Clean Minimal Switch                                                       */
 /* -------------------------------------------------------------------------- */
 interface ToggleSquashProps {
   checked: boolean;
@@ -354,44 +207,34 @@ interface ToggleSquashProps {
 }
 
 export function ToggleSquash({ checked, onChange, label, accentLabel }: ToggleSquashProps) {
-  const [squashing, setSquashing] = useState(false);
-
-  const handleToggle = () => {
-    setSquashing(true);
-    onChange(!checked);
-    window.setTimeout(() => setSquashing(false), 380);
-  };
-
   return (
     <button
       type="button"
-      onClick={handleToggle}
+      onClick={() => onChange(!checked)}
       role="switch"
       aria-checked={checked}
-      className={`inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+      className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
         checked
-          ? "bg-[#261C14] border-[#E5A93C]/55 text-[#F6EFE6] shadow-[0_6px_18px_-8px_rgba(229,169,60,0.45)]"
-          : "bg-[#17110C] border-[#36271C] text-[#A89582] hover:border-[#E5A93C]/35 hover:text-[#F6EFE6]"
+          ? "bg-indigo-50/70 border-indigo-200 text-zinc-950"
+          : "bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:text-zinc-950"
       }`}
     >
       <span
-        className={`relative inline-flex items-center w-10 h-5 rounded-full p-0.5 transition-colors duration-300 ${
-          checked ? "bg-[#E5A93C]" : "bg-[#2E2218]"
+        className={`relative inline-flex items-center w-8 h-4.5 rounded-full p-0.5 transition-colors duration-200 ${
+          checked ? "bg-indigo-600" : "bg-zinc-200"
         }`}
       >
         <span
           style={{
-            transform: checked ? "translateX(20px)" : "translateX(0px)",
-            transition: "transform 340ms cubic-bezier(0.22, 1.35, 0.36, 1)",
+            transform: checked ? "translateX(14px)" : "translateX(0px)",
+            transition: "transform 180ms cubic-bezier(0.16, 1, 0.3, 1)",
           }}
-          className={`w-4 h-4 rounded-full shadow-sm ${
-            checked ? "bg-[#140D07]" : "bg-[#F6EFE6]"
-          } ${squashing ? "animate-toggle-squash" : ""}`}
+          className="w-3.5 h-3.5 rounded-full bg-white shadow-sm"
         />
       </span>
       {label && <span>{label}</span>}
       {accentLabel && (
-        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#E5A93C]/15 text-[#F2BE54] font-bold">
+        <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-semibold">
           {accentLabel}
         </span>
       )}
@@ -400,7 +243,7 @@ export function ToggleSquash({ checked, onChange, label, accentLabel }: ToggleSq
 }
 
 /* -------------------------------------------------------------------------- */
-/* 8. Velocity Tilt Animated Range Slider ("faster drag, bigger swing")       */
+/* Clean Precision Range Slider                                               */
 /* -------------------------------------------------------------------------- */
 interface VelocitySliderProps {
   min: number;
@@ -418,12 +261,7 @@ export function VelocitySlider({
   unitLabel = "Q",
 }: VelocitySliderProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const lastClientX = useRef<number | null>(null);
-  const lastTime = useRef<number>(0);
-  const decayTimer = useRef<number | null>(null);
-
   const [dragging, setDragging] = useState(false);
-  const [tiltDeg, setTiltDeg] = useState(0);
 
   const safeMax = Math.max(min, max);
   const clamped = Math.min(safeMax, Math.max(min, value));
@@ -434,31 +272,11 @@ export function VelocitySlider({
     if (!track) return;
     const rect = track.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / (rect.width || 1)));
-    const nextVal = Math.round(min + ratio * (safeMax - min));
-    onChange(nextVal);
-
-    const now = performance.now();
-    if (lastClientX.current !== null) {
-      const dt = Math.max(8, now - lastTime.current);
-      const vx = (clientX - lastClientX.current) / dt; // px per ms
-      const computedTilt = Math.max(-18, Math.min(18, vx * 14));
-      setTiltDeg(computedTilt);
-    }
-    lastClientX.current = clientX;
-    lastTime.current = now;
-
-    if (decayTimer.current) window.clearTimeout(decayTimer.current);
-    decayTimer.current = window.setTimeout(() => setTiltDeg(0), 110);
+    onChange(Math.round(min + ratio * (safeMax - min)));
   };
 
-  useEffect(() => {
-    return () => {
-      if (decayTimer.current) window.clearTimeout(decayTimer.current);
-    };
-  }, []);
-
   return (
-    <div className="pt-7 pb-2 select-none">
+    <div className="pt-6 pb-2 select-none">
       <div
         ref={trackRef}
         role="slider"
@@ -478,70 +296,29 @@ export function VelocitySlider({
         onPointerDown={(e) => {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
           setDragging(true);
-          lastClientX.current = e.clientX;
-          lastTime.current = performance.now();
           updateFromClientX(e.clientX);
         }}
         onPointerMove={(e) => {
           if (!dragging) return;
           updateFromClientX(e.clientX);
         }}
-        onPointerUp={() => {
-          setDragging(false);
-          setTiltDeg(0);
-          lastClientX.current = null;
-        }}
-        onPointerCancel={() => {
-          setDragging(false);
-          setTiltDeg(0);
-          lastClientX.current = null;
-        }}
-        className="relative h-3.5 rounded-full bg-[#2A1F16] border border-[#3E2D20] cursor-pointer touch-none"
+        onPointerUp={() => setDragging(false)}
+        onPointerCancel={() => setDragging(false)}
+        className="relative h-2 rounded-full bg-zinc-200 cursor-pointer touch-none"
       >
-        {/* Amber Liquid Fill Track */}
         <div
-          style={{
-            width: `${pct}%`,
-            transition: dragging ? "none" : "width 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
-          }}
-          className="h-full rounded-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_16px_rgba(229,169,60,0.45)]"
+          style={{ width: `${pct}%` }}
+          className="h-full rounded-full bg-zinc-900 transition-[width] duration-75"
         />
 
-        {/* Velocity-Tilting Thumb & Floating Badge */}
         <div
-          style={{
-            left: `${pct}%`,
-            transition: dragging ? "none" : "left 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
-          }}
+          style={{ left: `${pct}%` }}
           className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
         >
-          {/* Floating velocity-tilted count badge */}
-          <div
-            style={{
-              transform: `translate(-50%, ${dragging ? "-42px" : "-36px"}) rotate(${tiltDeg}deg) scale(${
-                dragging ? 1.1 : 1
-              })`,
-              transition: dragging
-                ? "transform 85ms ease-out"
-                : "transform 340ms cubic-bezier(0.22, 1.4, 0.36, 1)",
-            }}
-            className="absolute left-1/2 px-2.5 py-0.5 rounded-lg bg-[#E5A93C] text-[#140D07] text-[11px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.5)] whitespace-nowrap"
-          >
+          <div className="absolute left-1/2 -translate-x-1/2 -translate-y-7 px-2 py-0.5 rounded bg-zinc-900 text-white text-[11px] font-mono font-semibold whitespace-nowrap shadow-sm">
             {clamped} {unitLabel}
           </div>
-
-          {/* Rubber Squash Thumb */}
-          <div
-            style={{
-              transform: `scale(${dragging ? 1.24 : 1}, ${dragging ? 0.88 : 1}) rotate(${
-                tiltDeg * 0.45
-              }deg)`,
-              transition: dragging
-                ? "transform 90ms ease-out"
-                : "transform 360ms cubic-bezier(0.22, 1.4, 0.36, 1)",
-            }}
-            className="w-6 h-6 rounded-full bg-[#F6EFE6] border-[3px] border-[#E5A93C] shadow-[0_4px_14px_rgba(0,0,0,0.65)]"
-          />
+          <div className="w-4 h-4 rounded-full bg-white border-2 border-zinc-900 shadow-sm" />
         </div>
       </div>
     </div>
@@ -549,7 +326,7 @@ export function VelocitySlider({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 1. Search Expand ("trigger expands into full search field")                */
+/* Clean Search Input                                                         */
 /* -------------------------------------------------------------------------- */
 interface SearchExpandInputProps {
   value: string;
@@ -563,70 +340,42 @@ export function SearchExpandInput({
   value,
   onChange,
   placeholder = "Search...",
-  collapsedLabel = "Search",
   className = "",
 }: SearchExpandInputProps) {
-  const [expanded, setExpanded] = useState(Boolean(value));
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (value) setExpanded(true);
-  }, [value]);
-
-  const openSearch = () => {
-    setExpanded(true);
-    window.setTimeout(() => inputRef.current?.focus(), 40);
-  };
 
   return (
     <div
-      className={`relative flex items-center overflow-hidden rounded-xl border transition-all duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] ${
-        expanded
-          ? "w-full sm:w-72 border-[#E5A93C]/65 bg-[#19120D] shadow-[0_0_20px_-6px_rgba(229,169,60,0.4)]"
-          : "w-28 border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/45 cursor-pointer"
-      } ${className}`}
-      onClick={() => {
-        if (!expanded) openSearch();
-      }}
+      className={`relative flex items-center w-full sm:w-64 rounded-lg border border-zinc-200 bg-white focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-950/5 transition-all ${className}`}
     >
-      {!expanded ? (
-        <span className="w-full py-2 px-3 text-center text-xs font-bold text-[#E5A93C] select-none">
-          {collapsedLabel}
-        </span>
-      ) : (
-        <div className="flex items-center w-full">
-          <input
-            ref={inputRef}
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onBlur={() => {
-              if (!value.trim()) setExpanded(false);
-            }}
-            placeholder={placeholder}
-            className="w-full bg-transparent px-3.5 py-2 text-xs text-[#F6EFE6] placeholder:text-[#8E7C69] focus:outline-none"
-          />
-          {value && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange("");
-                inputRef.current?.focus();
-              }}
-              className="px-2.5 text-[11px] font-bold text-[#AB9884] hover:text-[#F6EFE6]"
-            >
-              Clear
-            </button>
-          )}
-        </div>
+      <Search className="w-3.5 h-3.5 text-zinc-400 ml-3 shrink-0" />
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full bg-transparent px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange("");
+            inputRef.current?.focus();
+          }}
+          className="p-1.5 mr-1 text-zinc-400 hover:text-zinc-700"
+          aria-label="Clear search"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
       )}
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 7. Button to Progress ("same button, three jobs")                          */
+/* Progress Action Button                                                     */
 /* -------------------------------------------------------------------------- */
 interface ProgressActionButtonProps {
   idleLabel: string;
@@ -654,7 +403,7 @@ export function ProgressActionButton({
   useEffect(() => {
     if (loading) {
       setJustDone(false);
-      setPct(12);
+      setPct(15);
       const id = window.setInterval(() => {
         setPct((p) => (p < 88 ? p + Math.max(4, Math.round((90 - p) * 0.25)) : p));
       }, 90);
@@ -667,7 +416,7 @@ export function ProgressActionButton({
       const t = window.setTimeout(() => {
         setPct(0);
         setJustDone(false);
-      }, 900);
+      }, 800);
       return () => window.clearTimeout(t);
     }
   }, [loading]);
@@ -675,36 +424,32 @@ export function ProgressActionButton({
   const active = loading || justDone;
 
   return (
-    <MagneticButton
+    <button
       type="button"
       disabled={disabled || loading}
       onClick={onClick}
-      className={`relative overflow-hidden transition-all duration-300 ${
+      className={`relative overflow-hidden transition-colors duration-150 ${
         active
-          ? "bg-[#221912] border border-[#E5A93C]/50 text-[#F6EFE6]"
-          : "gradient-btn-brand"
+          ? "bg-zinc-900 text-white"
+          : "btn-primary"
       } ${className}`}
     >
       {active && (
         <span
           aria-hidden
           style={{ width: `${pct}%` }}
-          className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F4BE52] transition-[width] duration-150 ease-out"
+          className="absolute inset-y-0 left-0 bg-indigo-600/80 transition-[width] duration-150 ease-out"
         />
       )}
-      <span
-        className={`relative z-10 font-bold ${
-          active && pct > 45 ? "text-[#140D07]" : active ? "text-[#F6EFE6]" : ""
-        }`}
-      >
+      <span className="relative z-10 font-medium">
         {loading ? `${progressLabel} ${pct}%` : justDone ? doneLabel : idleLabel}
       </span>
-    </MagneticButton>
+    </button>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 9. Hold to Confirm ("let go early, it drains back")                        */
+/* Hold to Confirm Button                                                     */
 /* -------------------------------------------------------------------------- */
 interface HoldConfirmButtonProps {
   idleLabel: string;
@@ -721,9 +466,9 @@ interface HoldConfirmButtonProps {
 export function HoldConfirmButton({
   idleLabel,
   holdingLabel = "Keep holding...",
-  releasedLabel = "Released · Safe",
+  releasedLabel = "Released",
   confirmedLabel = "Confirmed",
-  holdDurationMs = 900,
+  holdDurationMs = 800,
   variant = "danger",
   disabled = false,
   onConfirm,
@@ -759,7 +504,7 @@ export function HoldConfirmButton({
         window.setTimeout(() => {
           setProgress(0);
           setState("idle");
-        }, 1200);
+        }, 1000);
         return;
       }
       rafRef.current = requestAnimationFrame(tick);
@@ -772,13 +517,10 @@ export function HoldConfirmButton({
     stopTimer();
     setProgress(0);
     setState("released");
-    window.setTimeout(() => setState("idle"), 1100);
+    window.setTimeout(() => setState("idle"), 900);
   };
 
-  const fillBg =
-    variant === "danger"
-      ? "bg-gradient-to-r from-[#A63528] to-[#D94E3E]"
-      : "bg-gradient-to-r from-[#C87624] via-[#E5A93C] to-[#F2BE54]";
+  const fillBg = variant === "danger" ? "bg-rose-600" : "bg-zinc-900";
 
   return (
     <button
@@ -788,25 +530,21 @@ export function HoldConfirmButton({
       onPointerUp={cancelHold}
       onPointerLeave={cancelHold}
       onPointerCancel={cancelHold}
-      className={`relative overflow-hidden select-none touch-none border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`relative overflow-hidden select-none touch-none border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
         variant === "danger"
-          ? "border-[#D94E3E]/40 bg-[#231412] text-[#F7C5BE] hover:border-[#D94E3E]/80"
-          : "border-[#E5A93C]/50 bg-[#211811] text-[#F6EFE6] hover:border-[#E5A93C]/85 hover:shadow-[0_10px_24px_-10px_rgba(229,169,60,0.45)]"
+          ? "border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300"
+          : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-300"
       } ${className}`}
     >
       <span
         aria-hidden
         style={{
           width: `${progress}%`,
-          transition: state === "holding" ? "none" : "width 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: state === "holding" ? "none" : "width 200ms ease",
         }}
         className={`absolute inset-y-0 left-0 ${fillBg}`}
       />
-      <span
-        className={`relative z-10 font-medium tracking-wide ${
-          variant === "amber" && progress > 55 ? "text-[#261709] font-semibold" : ""
-        }`}
-      >
+      <span className={`relative z-10 font-medium ${progress > 48 ? "text-white" : ""}`}>
         {state === "holding"
           ? holdingLabel
           : state === "released"
@@ -820,7 +558,7 @@ export function HoldConfirmButton({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 10. Liquid Bookmark Button ("fills, sloshes, settles")                     */
+/* Clean Bookmark Button                                                      */
 /* -------------------------------------------------------------------------- */
 interface LiquidBookmarkButtonProps {
   active: boolean;
@@ -834,53 +572,35 @@ export function LiquidBookmarkButton({
   active,
   onToggle,
   activeText = "Saved",
-  idleText = "Save Q",
+  idleText = "Save",
   className = "",
 }: LiquidBookmarkButtonProps) {
-  const [sloshing, setSloshing] = useState(false);
-
-  const handleClick = () => {
-    setSloshing(true);
-    onToggle();
-    window.setTimeout(() => setSloshing(false), 680);
-  };
-
   return (
     <button
       type="button"
-      onClick={handleClick}
-      className={`relative overflow-hidden px-3 py-1.5 rounded-xl border text-xs font-bold transition-all duration-300 ${
+      onClick={onToggle}
+      className={`px-2.5 py-1 rounded-md border text-xs font-medium transition-colors ${
         active
-          ? "border-[#E5A93C] text-[#140D07]"
-          : "border-[#36271C] bg-[#18120D] text-[#B8A592] hover:border-[#E5A93C]/50 hover:text-[#F6EFE6]"
+          ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950"
       } ${className}`}
     >
-      <span
-        aria-hidden
-        style={{
-          transform: active ? "translateY(0%)" : "translateY(115%)",
-          transition: "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)",
-        }}
-        className={`absolute inset-0 bg-gradient-to-t from-[#D48A24] via-[#E5A93C] to-[#F7CA63] ${
-          sloshing ? "animate-liquid-slosh" : ""
-        }`}
-      />
-      <span className="relative z-10">{active ? activeText : idleText}</span>
+      {active ? activeText : idleText}
     </button>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. Skeleton Handoff Card ("the shine leaves the real content behind")      */
+/* Skeleton Handoff Card                                                      */
 /* -------------------------------------------------------------------------- */
 export function SkeletonHandoff({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="espresso-card rounded-2xl p-5 space-y-3">
-      <div className="h-4 w-1/3 rounded-lg skeleton-shimmer" />
+    <div className="surface-card rounded-xl p-5 space-y-3">
+      <div className="h-4 w-1/3 rounded-md skeleton-shimmer" />
       {Array.from({ length: lines }).map((_, idx) => (
         <div
           key={idx}
-          className={`h-3.5 rounded-lg skeleton-shimmer ${idx === lines - 1 ? "w-2/3" : "w-full"}`}
+          className={`h-3.5 rounded-md skeleton-shimmer ${idx === lines - 1 ? "w-2/3" : "w-full"}`}
         />
       ))}
     </div>
@@ -888,113 +608,22 @@ export function SkeletonHandoff({ lines = 3 }: { lines?: number }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 8b. Velocity Tilt Interactive Card                                         */
+/* Static Clean Surface Wrapper (replaces gimmicky 3D tilt)                   */
 /* -------------------------------------------------------------------------- */
 export function VelocityTiltCard({
   children,
   className = "",
-  perspective = 900,
-  intensity = 1,
 }: {
   children: React.ReactNode;
   className?: string;
   perspective?: number;
   intensity?: number;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const lastX = useRef<number | null>(null);
-  const touchActive = useRef(false);
-  const decayTimer = useRef<number | null>(null);
-  const rafPending = useRef<number | null>(null);
-  const latestTilt = useRef({ rx: 0, ry: 0, skew: 0 });
-
-  useEffect(() => {
-    return () => {
-      if (decayTimer.current) window.clearTimeout(decayTimer.current);
-      if (rafPending.current) cancelAnimationFrame(rafPending.current);
-    };
-  }, []);
-
-  const applyTransform = (transition: string) => {
-    const el = ref.current;
-    if (!el) return;
-    const { rx, ry, skew } = latestTilt.current;
-    el.style.transition = transition;
-    el.style.transform = `perspective(${perspective}px) rotateX(${rx}deg) rotateY(${ry}deg) skewX(${skew}deg)`;
-  };
-
-  const updateTilt = (clientX: number, clientY: number) => {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const nx = Math.max(-1, Math.min(1, (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1)));
-    const ny = Math.max(-1, Math.min(1, (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1)));
-    const dx = lastX.current !== null ? Math.max(-22, Math.min(22, clientX - lastX.current)) : 0;
-    lastX.current = clientX;
-
-    latestTilt.current = {
-      rx: -ny * 4 * intensity,
-      ry: nx * 5 * intensity,
-      skew: dx * 0.14 * intensity,
-    };
-
-    if (!rafPending.current) {
-      rafPending.current = requestAnimationFrame(() => {
-        rafPending.current = null;
-        applyTransform("transform 120ms ease-out");
-      });
-    }
-
-    if (decayTimer.current) window.clearTimeout(decayTimer.current);
-    decayTimer.current = window.setTimeout(() => {
-      latestTilt.current = { ...latestTilt.current, skew: 0 };
-      applyTransform("transform 180ms ease-out");
-    }, 130);
-  };
-
-  const resetTilt = () => {
-    lastX.current = null;
-    touchActive.current = false;
-    if (decayTimer.current) window.clearTimeout(decayTimer.current);
-    if (rafPending.current) {
-      cancelAnimationFrame(rafPending.current);
-      rafPending.current = null;
-    }
-    latestTilt.current = { rx: 0, ry: 0, skew: 0 };
-    applyTransform("transform 480ms cubic-bezier(0.22, 1.32, 0.36, 1)");
-  };
-
-  return (
-    <div
-      ref={ref}
-      onMouseMove={(e) => updateTilt(e.clientX, e.clientY)}
-      onMouseLeave={resetTilt}
-      onPointerDown={(e) => {
-        if (e.pointerType !== "mouse") {
-          touchActive.current = true;
-          updateTilt(e.clientX, e.clientY);
-        }
-      }}
-      onPointerMove={(e) => {
-        if (e.pointerType !== "mouse" && touchActive.current) {
-          updateTilt(e.clientX, e.clientY);
-        }
-      }}
-      onPointerUp={resetTilt}
-      onPointerCancel={resetTilt}
-      style={{
-        touchAction: "pan-y",
-        willChange: "transform",
-      }}
-      className={className}
-    >
-      {children}
-    </div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Smooth Top Route Transition Bar across Next.js page changes                */
+/* Crisp Top Route Transition Bar                                             */
 /* -------------------------------------------------------------------------- */
 export function RouteTransitionBar() {
   const pathname = usePathname();
@@ -1016,7 +645,7 @@ export function RouteTransitionBar() {
       if (hideRef.current) window.clearTimeout(hideRef.current);
       if (trickleRef.current) window.clearInterval(trickleRef.current);
       setVisible(true);
-      setWidthPct(22);
+      setWidthPct(25);
 
       trickleRef.current = window.setInterval(() => {
         setWidthPct((prev) => (prev < 84 ? prev + Math.max(2, (86 - prev) * 0.2) : prev));
@@ -1038,7 +667,7 @@ export function RouteTransitionBar() {
     hideRef.current = window.setTimeout(() => {
       setVisible(false);
       setWidthPct(0);
-    }, 260);
+    }, 220);
   }, [pathname]);
 
   if (!visible) return null;
@@ -1046,11 +675,11 @@ export function RouteTransitionBar() {
   return (
     <div
       aria-hidden
-      className="fixed top-0 left-0 right-0 z-[100] h-[3px] pointer-events-none bg-transparent"
+      className="fixed top-0 left-0 right-0 z-[100] h-[2px] pointer-events-none bg-transparent"
     >
       <div
         style={{ width: `${widthPct}%` }}
-        className="h-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_14px_rgba(244,190,82,0.85)] transition-[width] duration-200 ease-out"
+        className="h-full bg-indigo-600 transition-[width] duration-150 ease-out"
       />
     </div>
   );

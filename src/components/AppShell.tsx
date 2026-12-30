@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import type { User } from "@/types";
-import { MagneticButton, MagneticLink, TabPillGlide } from "./MotionPrimitives";
+import { TabPillGlide } from "./MotionPrimitives";
 
 interface AppShellProps {
   user: User;
@@ -27,137 +28,139 @@ export function AppShell({ user, children }: AppShellProps) {
     NAV_ITEMS.find((item) => pathname.startsWith(item.href))?.id ?? "overview";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
-      <header className="sticky top-0 z-30 pt-3">
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#120D09]/88 backdrop-blur-3xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <MagneticButton
-                type="button"
-                strength={7}
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden px-3.5 py-1.5 rounded-xl border border-[#36271C] bg-[#1E1610] text-xs font-semibold text-[#F6EFE6] hover:border-[#E5A93C]/60 active:scale-95"
-                aria-label="Open navigation sidebar"
-              >
-                Menu
-              </MagneticButton>
-              <MagneticLink
-                href="/"
-                strength={7}
-                className="font-bold text-[#F6EFE6] tracking-tight text-sm sm:text-base px-2 py-1 rounded-xl hover:bg-[#1E1610]/70"
-              >
-                <span>
-                  JEE<span className="gradient-text-brand">Prep</span>
-                </span>
-              </MagneticLink>
-            </div>
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-zinc-950">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 transition-colors"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
 
-            <nav className="hidden lg:flex items-center">
-              <TabPillGlide
-                items={NAV_ITEMS}
-                activeId={activeNavId}
-                persistenceKey="main-navbar"
-                magneticStrength={8}
-              />
-            </nav>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 font-semibold text-zinc-950 tracking-tight text-sm"
+            >
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-zinc-950 text-white text-[11px] font-bold">
+                J
+              </span>
+              <span>JEE Prep Pro</span>
+            </Link>
+          </div>
 
-            <div className="flex items-center gap-2">
-              <MagneticLink
-                href="/reports"
-                strength={6}
-                className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
-                title="Open Student Reports"
-              >
-                <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
-                <span className="text-[#AB9884]">· {user.target_exam}</span>
-              </MagneticLink>
-              <MagneticLink
-                href="/"
-                strength={7}
-                className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6] transition-colors"
-                title="Home / Landing Page"
-              >
-                Home
-              </MagneticLink>
-            </div>
+          <nav className="hidden lg:flex items-center" aria-label="Primary">
+            <TabPillGlide
+              items={NAV_ITEMS}
+              activeId={activeNavId}
+              persistenceKey="main-navbar"
+            />
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/reports"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-xs transition-colors"
+              title="Open Student Reports"
+            >
+              <span className="font-medium text-zinc-900">{user.name}</span>
+              <span className="text-zinc-500">· {user.target_exam}</span>
+            </Link>
+            <Link
+              href="/"
+              className="px-2.5 py-1 rounded-md border border-zinc-200 bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-700 transition-colors"
+            >
+              Landing
+            </Link>
           </div>
         </div>
       </header>
 
-      {/* Smooth Animated Slide-In Sidebar (for mobile / quick switcher) */}
-      <div
-        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
-          sidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-      >
-        <div
-          onClick={() => setSidebarOpen(false)}
-          className="absolute inset-0 bg-black/75 backdrop-blur-sm"
-        />
-        <aside
-          style={{
-            transform: sidebarOpen ? "translateX(0%)" : "translateX(-105%)",
-            transition: "transform 360ms cubic-bezier(0.22, 1.24, 0.36, 1)",
-          }}
-          className="relative z-10 w-72 max-w-[82vw] h-full bg-[#140E0A] border-r border-[#36271C] p-5 flex flex-col justify-between shadow-2xl"
-        >
-          <div className="space-y-6">
-            <div className="flex items-center justify-between border-b border-[#36271C] pb-4">
-              <MagneticLink
-                href="/"
-                strength={6}
-                className="font-extrabold text-base tracking-tight text-[#F6EFE6]"
-              >
-                <span>
-                  JEE<span className="gradient-text-brand">Prep</span>
-                </span>
-              </MagneticLink>
-              <MagneticButton
-                type="button"
-                strength={6}
-                onClick={() => setSidebarOpen(false)}
-                className="px-3 py-1 rounded-lg border border-[#36271C] bg-[#1E1610] text-xs font-bold text-[#AB9884] hover:text-[#F6EFE6]"
-              >
-                Close
-              </MagneticButton>
+      {/* Mobile Navigation Drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="absolute inset-0 bg-zinc-950/30 backdrop-blur-[2px]"
+          />
+          <aside className="relative z-10 w-72 max-w-[82vw] h-full bg-white border-r border-zinc-200 p-4 flex flex-col justify-between shadow-xl">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
+                <Link
+                  href="/"
+                  onClick={() => setSidebarOpen(false)}
+                  className="inline-flex items-center gap-2 font-semibold text-sm text-zinc-950"
+                >
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-zinc-950 text-white text-[11px] font-bold">
+                    J
+                  </span>
+                  <span>JEE Prep Pro</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  className="p-1.5 rounded-md border border-zinc-200 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+                  aria-label="Close navigation menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                {NAV_ITEMS.map((item) => {
+                  const active = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setSidebarOpen(false)}
+                      className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-zinc-950 text-white"
+                          : "text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              {NAV_ITEMS.map((item, idx) => {
-                const active = pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setSidebarOpen(false)}
-                    style={{
-                      transitionDelay: sidebarOpen ? `${idx * 45}ms` : "0ms",
-                    }}
-                    className={`block px-4 py-3 rounded-xl text-sm font-bold transition-all duration-300 ${
-                      sidebarOpen ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0"
-                    } ${
-                      active
-                        ? "bg-gradient-to-r from-[#F2BE54] to-[#E0982E] text-[#140D07] shadow-[0_6px_18px_-4px_rgba(229,169,60,0.45)]"
-                        : "text-[#AB9884] hover:text-[#F6EFE6] hover:bg-[#1E1610]"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+            <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-3 text-xs space-y-0.5">
+              <div className="font-semibold text-zinc-900">{user.name}</div>
+              <div className="text-zinc-500">{user.target_exam} Aspirant</div>
             </div>
-          </div>
+          </aside>
+        </div>
+      )}
 
-          <div className="rounded-2xl bg-[#1C1510] border border-[#36271C] p-3.5 text-xs space-y-1">
-            <div className="font-bold text-[#F6EFE6]">{user.name}</div>
-            <div className="text-[#AB9884]">{user.target_exam} Aspirant</div>
-          </div>
-        </aside>
-      </div>
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {children}
       </main>
+
+      <footer className="border-t border-zinc-200 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+          <span>JEE Mains Prep Pro · 2002–2025 PYQ Suite</span>
+          <div className="flex items-center gap-4">
+            <Link href="/practice" className="hover:text-zinc-900 transition-colors">
+              Practice
+            </Link>
+            <Link href="/mock-test" className="hover:text-zinc-900 transition-colors">
+              Mock Tests
+            </Link>
+            <Link href="/archive" className="hover:text-zinc-900 transition-colors">
+              PYQ Archive
+            </Link>
+            <Link href="/reports" className="hover:text-zinc-900 transition-colors">
+              Reports
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -27,12 +27,12 @@ html {
 body {
   font-family: var(--font-jakarta), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
-  background:
+  background-color: var(--bg-espresso);
+  background-image:
     radial-gradient(circle at 14% 8%, rgba(229, 169, 60, 0.13), transparent 42%),
     radial-gradient(circle at 86% 16%, rgba(196, 108, 46, 0.1), transparent 44%),
-    radial-gradient(circle at 50% 95%, rgba(229, 169, 60, 0.06), transparent 50%),
-    var(--bg-espresso);
-  background-attachment: fixed;
+    radial-gradient(circle at 50% 95%, rgba(229, 169, 60, 0.06), transparent 50%);
+  background-repeat: no-repeat;
   color: var(--text-latte);
 }
 
@@ -209,28 +209,28 @@ select option {
 @keyframes fadeSlideUp {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.985);
+    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .animate-reveal {
-  animation: fadeSlideUp 460ms var(--spring-smooth) both;
+  animation: fadeSlideUp 280ms var(--spring-smooth) both;
 }
 
 .animate-reveal-delay-1 {
-  animation: fadeSlideUp 460ms var(--spring-smooth) 70ms both;
+  animation: fadeSlideUp 280ms var(--spring-smooth) 45ms both;
 }
 
 .animate-reveal-delay-2 {
-  animation: fadeSlideUp 460ms var(--spring-smooth) 140ms both;
+  animation: fadeSlideUp 280ms var(--spring-smooth) 90ms both;
 }
 
 .animate-reveal-delay-3 {
-  animation: fadeSlideUp 460ms var(--spring-smooth) 210ms both;
+  animation: fadeSlideUp 280ms var(--spring-smooth) 135ms both;
 }
 
 /* 10. Liquid Heart / Liquid Fill Wave */
@@ -269,21 +269,21 @@ select option {
   animation: barFloat 2.8s ease-in-out infinite;
 }
 
-/* Smooth Page Change Transition (app/(portal)/template.tsx) - GPU transform/opacity without expensive full-page blur */
+/* Smooth Page Change Transition (app/(portal)/template.tsx) - pure GPU transform/opacity */
 @keyframes pageRouteEnter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.992);
+    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .animate-page-enter {
   will-change: transform, opacity;
-  animation: pageRouteEnter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pageRouteEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* KaTeX dark mode legibility */

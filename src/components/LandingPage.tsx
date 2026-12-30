@@ -18,7 +18,7 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
           <VelocityTiltCard
             perspective={1350}
             intensity={0.78}
-            className="gradient-frame-brand p-[2px] rounded-[36px] shadow-[0_28px_80px_-20px_rgba(229,169,60,0.22)]"
+            className="gradient-frame-brand p-[2px] rounded-[36px] shadow-2xl"
           >
           <div className="soft-blush-card rounded-[34px] overflow-hidden">
             <div className="px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">

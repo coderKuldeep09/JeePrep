@@ -21,24 +21,38 @@ export function MagneticButton({
   ...rest
 }: MagneticButtonProps) {
   const ref = useRef<HTMLButtonElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const labelRef = useRef<HTMLSpanElement>(null);
 
   const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     const el = ref.current;
+    const labelEl = labelRef.current;
     if (el) {
       const rect = el.getBoundingClientRect();
       const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
       const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-      setOffset({
-        x: Math.max(-1, Math.min(1, relX)) * strength,
-        y: Math.max(-1, Math.min(1, relY)) * (strength * 0.65),
-      });
+      const x = Math.max(-1, Math.min(1, relX)) * strength;
+      const y = Math.max(-1, Math.min(1, relY)) * (strength * 0.65);
+      el.style.transition = "transform 110ms ease-out";
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      if (labelEl) {
+        labelEl.style.transition = "transform 110ms ease-out";
+        labelEl.style.transform = `translate3d(${x * 0.38}px, ${y * 0.38}px, 0)`;
+      }
     }
     onMouseMove?.(e);
   };
 
   const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
-    setOffset({ x: 0, y: 0 });
+    const el = ref.current;
+    const labelEl = labelRef.current;
+    if (el) {
+      el.style.transition = "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)";
+      el.style.transform = "translate3d(0px, 0px, 0)";
+    }
+    if (labelEl) {
+      labelEl.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)";
+      labelEl.style.transform = "translate3d(0px, 0px, 0)";
+    }
     onMouseLeave?.(e);
   };
 
@@ -47,25 +61,12 @@ export function MagneticButton({
       ref={ref}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      style={{
-        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
-        transition:
-          offset.x === 0 && offset.y === 0
-            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)"
-            : "transform 110ms ease-out",
-      }}
       className={className}
       {...rest}
     >
       <span
+        ref={labelRef}
         className="inline-flex items-center justify-center gap-2 pointer-events-none"
-        style={{
-          transform: `translate3d(${offset.x * 0.38}px, ${offset.y * 0.38}px, 0)`,
-          transition:
-            offset.x === 0 && offset.y === 0
-              ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
-              : "transform 110ms ease-out",
-        }}
       >
         {children}
       </span>
@@ -89,18 +90,36 @@ export function MagneticLink({
   children,
 }: MagneticLinkProps) {
   const ref = useRef<HTMLAnchorElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const labelRef = useRef<HTMLSpanElement>(null);
 
   const handleMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const el = ref.current;
+    const labelEl = labelRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
     const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-    setOffset({
-      x: Math.max(-1, Math.min(1, relX)) * strength,
-      y: Math.max(-1, Math.min(1, relY)) * (strength * 0.65),
-    });
+    const x = Math.max(-1, Math.min(1, relX)) * strength;
+    const y = Math.max(-1, Math.min(1, relY)) * (strength * 0.65);
+    el.style.transition = "transform 110ms ease-out";
+    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    if (labelEl) {
+      labelEl.style.transition = "transform 110ms ease-out";
+      labelEl.style.transform = `translate3d(${x * 0.4}px, ${y * 0.4}px, 0)`;
+    }
+  };
+
+  const handleLeave = () => {
+    const el = ref.current;
+    const labelEl = labelRef.current;
+    if (el) {
+      el.style.transition = "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)";
+      el.style.transform = "translate3d(0px, 0px, 0)";
+    }
+    if (labelEl) {
+      labelEl.style.transition = "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)";
+      labelEl.style.transform = "translate3d(0px, 0px, 0)";
+    }
   };
 
   return (
@@ -109,25 +128,12 @@ export function MagneticLink({
       href={href}
       title={title}
       onMouseMove={handleMove}
-      onMouseLeave={() => setOffset({ x: 0, y: 0 })}
-      style={{
-        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
-        transition:
-          offset.x === 0 && offset.y === 0
-            ? "transform 420ms cubic-bezier(0.22, 1.32, 0.36, 1)"
-            : "transform 110ms ease-out",
-      }}
+      onMouseLeave={handleLeave}
       className={className}
     >
       <span
+        ref={labelRef}
         className="inline-flex items-center justify-center gap-2 pointer-events-none"
-        style={{
-          transform: `translate3d(${offset.x * 0.4}px, ${offset.y * 0.4}px, 0)`,
-          transition:
-            offset.x === 0 && offset.y === 0
-              ? "transform 460ms cubic-bezier(0.22, 1.32, 0.36, 1)"
-              : "transform 110ms ease-out",
-        }}
       >
         {children}
       </span>
@@ -213,8 +219,8 @@ export function TabPillGlide({
     }
 
     const applyFinalBox = () => {
-      pill.style.transform = `translate3d(${targetLeft}px, 0, 0)`;
       pill.style.width = `${targetWidth}px`;
+      pill.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1)`;
       pill.style.opacity = "1";
     };
 
@@ -238,36 +244,35 @@ export function TabPillGlide({
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
+    // Pure GPU-compositor animation: set target width once, then animate transform ONLY
     const dist = targetLeft - startBox.left;
-    const extraStretch = Math.min(34, Math.abs(dist) * 0.22);
+    const startScaleX = Math.max(0.25, startBox.width / targetWidth);
+    const stretchBonus = Math.min(0.18, Math.abs(dist) / Math.max(140, targetWidth * 3.2));
+    const midScaleX = startScaleX + (1 - startScaleX) * 0.42 + stretchBonus;
     const movingRight = dist >= 0;
     const midLeft = movingRight
-      ? startBox.left + dist * 0.34
-      : startBox.left + dist * 0.48 - extraStretch * 0.35;
-    const midWidth =
-      startBox.width + (targetWidth - startBox.width) * 0.38 + extraStretch;
+      ? startBox.left + dist * 0.36
+      : startBox.left + dist * 0.44 - targetWidth * stretchBonus * 0.3;
 
+    pill.style.width = `${targetWidth}px`;
     pill.style.opacity = "1";
 
     if (typeof pill.animate === "function") {
       const anim = pill.animate(
         [
           {
-            transform: `translate3d(${startBox.left}px, 0, 0)`,
-            width: `${startBox.width}px`,
+            transform: `translate3d(${startBox.left}px, 0, 0) scaleX(${startScaleX})`,
           },
           {
-            transform: `translate3d(${midLeft}px, 0, 0)`,
-            width: `${Math.max(24, midWidth)}px`,
-            offset: 0.38,
+            transform: `translate3d(${midLeft}px, 0, 0) scaleX(${midScaleX})`,
+            offset: 0.36,
           },
           {
-            transform: `translate3d(${targetLeft}px, 0, 0)`,
-            width: `${targetWidth}px`,
+            transform: `translate3d(${targetLeft}px, 0, 0) scaleX(1)`,
           },
         ],
         {
-          duration: 420,
+          duration: 340,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         }
@@ -325,9 +330,10 @@ export function TabPillGlide({
         ref={pillRef}
         aria-hidden
         style={{
-          willChange: "transform, width",
+          transformOrigin: "left center",
+          willChange: "transform",
         }}
-        className={`opacity-0 absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-[0_4px_14px_-4px_rgba(229,169,60,0.45)] pointer-events-none ${pillClassName}`}
+        className={`opacity-0 absolute top-1 bottom-1 left-0 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
         const isActive = item.id === activeId;
@@ -938,13 +944,23 @@ export function VelocityTiltCard({
   const lastX = useRef<number | null>(null);
   const touchActive = useRef(false);
   const decayTimer = useRef<number | null>(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, skew: 0 });
+  const rafPending = useRef<number | null>(null);
+  const latestTilt = useRef({ rx: 0, ry: 0, skew: 0 });
 
   useEffect(() => {
     return () => {
       if (decayTimer.current) window.clearTimeout(decayTimer.current);
+      if (rafPending.current) cancelAnimationFrame(rafPending.current);
     };
   }, []);
+
+  const applyTransform = (transition: string) => {
+    const el = ref.current;
+    if (!el) return;
+    const { rx, ry, skew } = latestTilt.current;
+    el.style.transition = transition;
+    el.style.transform = `perspective(${perspective}px) rotateX(${rx}deg) rotateY(${ry}deg) skewX(${skew}deg)`;
+  };
 
   const updateTilt = (clientX: number, clientY: number) => {
     const el = ref.current;
@@ -955,15 +971,23 @@ export function VelocityTiltCard({
     const dx = lastX.current !== null ? Math.max(-22, Math.min(22, clientX - lastX.current)) : 0;
     lastX.current = clientX;
 
-    setTilt({
+    latestTilt.current = {
       rx: -ny * 4 * intensity,
       ry: nx * 5 * intensity,
       skew: dx * 0.14 * intensity,
-    });
+    };
+
+    if (!rafPending.current) {
+      rafPending.current = requestAnimationFrame(() => {
+        rafPending.current = null;
+        applyTransform("transform 120ms ease-out");
+      });
+    }
 
     if (decayTimer.current) window.clearTimeout(decayTimer.current);
     decayTimer.current = window.setTimeout(() => {
-      setTilt((prev) => ({ ...prev, skew: 0 }));
+      latestTilt.current = { ...latestTilt.current, skew: 0 };
+      applyTransform("transform 180ms ease-out");
     }, 130);
   };
 
@@ -971,7 +995,12 @@ export function VelocityTiltCard({
     lastX.current = null;
     touchActive.current = false;
     if (decayTimer.current) window.clearTimeout(decayTimer.current);
-    setTilt({ rx: 0, ry: 0, skew: 0 });
+    if (rafPending.current) {
+      cancelAnimationFrame(rafPending.current);
+      rafPending.current = null;
+    }
+    latestTilt.current = { rx: 0, ry: 0, skew: 0 };
+    applyTransform("transform 480ms cubic-bezier(0.22, 1.32, 0.36, 1)");
   };
 
   return (
@@ -995,11 +1024,6 @@ export function VelocityTiltCard({
       style={{
         touchAction: "pan-y",
         willChange: "transform",
-        transform: `perspective(${perspective}px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) skewX(${tilt.skew}deg)`,
-        transition:
-          tilt.rx === 0 && tilt.ry === 0
-            ? "transform 520ms cubic-bezier(0.22, 1.32, 0.36, 1)"
-            : "transform 120ms ease-out",
       }}
       className={className}
     >

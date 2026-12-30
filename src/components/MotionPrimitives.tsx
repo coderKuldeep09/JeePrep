@@ -1061,34 +1061,51 @@ export function SkeletonHandoff({ lines = 3 }: { lines?: number }) {
 export function VelocityTiltCard({
   children,
   className = "",
+  perspective = 900,
+  intensity = 1,
 }: {
   children: React.ReactNode;
   className?: string;
+  perspective?: number;
+  intensity?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const lastX = useRef<number | null>(null);
   const touchActive = useRef(false);
+  const decayTimer = useRef<number | null>(null);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, skew: 0 });
+
+  useEffect(() => {
+    return () => {
+      if (decayTimer.current) window.clearTimeout(decayTimer.current);
+    };
+  }, []);
 
   const updateTilt = (clientX: number, clientY: number) => {
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const nx = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
-    const ny = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-    const dx = lastX.current !== null ? Math.max(-18, Math.min(18, clientX - lastX.current)) : 0;
+    const nx = Math.max(-1, Math.min(1, (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1)));
+    const ny = Math.max(-1, Math.min(1, (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1)));
+    const dx = lastX.current !== null ? Math.max(-22, Math.min(22, clientX - lastX.current)) : 0;
     lastX.current = clientX;
 
     setTilt({
-      rx: -ny * 4,
-      ry: nx * 5,
-      skew: dx * 0.12,
+      rx: -ny * 4 * intensity,
+      ry: nx * 5 * intensity,
+      skew: dx * 0.14 * intensity,
     });
+
+    if (decayTimer.current) window.clearTimeout(decayTimer.current);
+    decayTimer.current = window.setTimeout(() => {
+      setTilt((prev) => ({ ...prev, skew: 0 }));
+    }, 130);
   };
 
   const resetTilt = () => {
     lastX.current = null;
     touchActive.current = false;
+    if (decayTimer.current) window.clearTimeout(decayTimer.current);
     setTilt({ rx: 0, ry: 0, skew: 0 });
   };
 
@@ -1112,10 +1129,11 @@ export function VelocityTiltCard({
       onPointerCancel={resetTilt}
       style={{
         touchAction: "pan-y",
-        transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) skewX(${tilt.skew}deg)`,
+        willChange: "transform",
+        transform: `perspective(${perspective}px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) skewX(${tilt.skew}deg)`,
         transition:
           tilt.rx === 0 && tilt.ry === 0
-            ? "transform 480ms cubic-bezier(0.22, 1.32, 0.36, 1)"
+            ? "transform 520ms cubic-bezier(0.22, 1.32, 0.36, 1)"
             : "transform 120ms ease-out",
       }}
       className={className}

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { startTransition, useEffect, useState, useCallback } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { MathText } from "./MathText";
 import {
   LiquidBookmarkButton,
   SearchExpandInput,
@@ -10,6 +10,11 @@ import {
 } from "./MotionPrimitives";
 import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
 import type { Difficulty, PyqPaper, Question, QuestionType, Subject } from "@/types";
+
+const MathText = dynamic(() => import("./MathText").then((m) => m.MathText), {
+  ssr: false,
+  loading: () => <span className="text-xs text-[#AB9884]">Formatting equation...</span>,
+});
 
 export function ArchiveClient() {
   const [tab, setTab] = useState<"papers" | "notes" | "bank" | "bookmarks">("papers");
@@ -21,6 +26,7 @@ export function ArchiveClient() {
 
   // Papers state
   const [papers, setPapers] = useState<PyqPaper[]>([]);
+  const [visiblePaperCount, setVisiblePaperCount] = useState(24);
   const [years, setYears] = useState<Array<{ year: number; count: number }>>([]);
   const [yearFilter, setYearFilter] = useState("All");
   const [examFilter, setExamFilter] = useState("All");
@@ -82,8 +88,11 @@ export function ArchiveClient() {
     const res = await fetch(`/api/pyq-papers?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
-      setPapers(data.papers ?? []);
-      setYears(data.years ?? []);
+      startTransition(() => {
+        setPapers(data.papers ?? []);
+        setYears(data.years ?? []);
+        setVisiblePaperCount(24);
+      });
     }
   }, [yearFilter, examFilter, paperSearch]);
 
@@ -96,7 +105,9 @@ export function ArchiveClient() {
     const res = await fetch(`/api/questions?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
-      setQuestions(data.questions ?? []);
+      startTransition(() => {
+        setQuestions(data.questions ?? []);
+      });
     }
   }, [qSubject, qDifficulty, qSearch]);
 
@@ -104,22 +115,35 @@ export function ArchiveClient() {
     const res = await fetch("/api/bookmarks");
     if (res.ok) {
       const data = await res.json();
-      setBookmarks(data.bookmarks ?? []);
-      setBookmarkedIds(new Set(data.bookmarkedIds ?? []));
+      startTransition(() => {
+        setBookmarks(data.bookmarks ?? []);
+        setBookmarkedIds(new Set(data.bookmarkedIds ?? []));
+      });
     }
   }, []);
 
   useEffect(() => {
-    loadPapers();
+    const t = window.setTimeout(() => {
+      void loadPapers();
+    }, 120);
+    return () => window.clearTimeout(t);
   }, [loadPapers]);
 
   useEffect(() => {
-    loadQuestions();
-  }, [loadQuestions]);
+    const delay = tab === "bank" ? 0 : 900;
+    const t = window.setTimeout(() => {
+      void loadQuestions();
+    }, delay);
+    return () => window.clearTimeout(t);
+  }, [loadQuestions, tab]);
 
   useEffect(() => {
-    loadBookmarks();
-  }, [loadBookmarks]);
+    const delay = tab === "bookmarks" ? 0 : 950;
+    const t = window.setTimeout(() => {
+      void loadBookmarks();
+    }, delay);
+    return () => window.clearTimeout(t);
+  }, [loadBookmarks, tab]);
 
   async function toggleBookmark(questionId: number) {
     const res = await fetch("/api/bookmarks", {
@@ -343,7 +367,7 @@ export function ArchiveClient() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {papers.map((p) => (
+            {papers.slice(0, visiblePaperCount).map((p) => (
               <div
                 key={p.id}
                 className="espresso-card espresso-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3"
@@ -363,6 +387,7 @@ export function ArchiveClient() {
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#36271C]">
                   <Link
                     href={`/papers/${p.id}`}
+                    prefetch={false}
                     className="flex-1 py-1.5 px-2.5 rounded-lg gradient-btn-brand text-xs font-extrabold inline-flex items-center justify-center"
                   >
                     CBT OMR
@@ -396,6 +421,25 @@ export function ArchiveClient() {
               </div>
             ))}
           </div>
+
+          {papers.length > visiblePaperCount && (
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setVisiblePaperCount((c) => c + 36)}
+                className="px-5 py-2.5 rounded-xl bg-[#211811] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6]"
+              >
+                Load More Papers ({visiblePaperCount} / {papers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisiblePaperCount(papers.length)}
+                className="px-4 py-2.5 rounded-xl bg-[#16100B] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+              >
+                Show All ({papers.length})
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -584,6 +628,25 @@ export function ArchiveClient() {
               </div>
             ))}
           </div>
+
+          {papers.length > visiblePaperCount && (
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setVisiblePaperCount((c) => c + 36)}
+                className="px-5 py-2.5 rounded-xl bg-[#211811] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6]"
+              >
+                Load More Papers ({visiblePaperCount} / {papers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisiblePaperCount(papers.length)}
+                className="px-4 py-2.5 rounded-xl bg-[#16100B] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+              >
+                Show All ({papers.length})
+              </button>
+            </div>
+          )}
         </div>
       )}
 

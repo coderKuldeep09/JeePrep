@@ -311,6 +311,7 @@ export function TabPillGlide({
             <Link
               key={item.id}
               href={item.href}
+              prefetch={true}
               ref={(el) => {
                 itemRefs.current[item.id] = el;
               }}

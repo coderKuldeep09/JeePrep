@@ -422,6 +422,7 @@ export function VelocitySlider({
   const lastClientX = useRef<number | null>(null);
   const lastTime = useRef<number>(0);
   const decayTimer = useRef<number | null>(null);
+  const draggingRef = useRef(false);
 
   const [dragging, setDragging] = useState(false);
   const [tiltDeg, setTiltDeg] = useState(0);
@@ -459,7 +460,7 @@ export function VelocitySlider({
   }, []);
 
   return (
-    <div className="pt-7 pb-2 select-none">
+    <div className="pt-6 pb-1 select-none">
       <div
         ref={trackRef}
         role="slider"
@@ -477,72 +478,82 @@ export function VelocitySlider({
           }
         }}
         onPointerDown={(e) => {
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          try {
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          } catch {}
+          draggingRef.current = true;
           setDragging(true);
           lastClientX.current = e.clientX;
           lastTime.current = performance.now();
           updateFromClientX(e.clientX);
         }}
         onPointerMove={(e) => {
-          if (!dragging) return;
+          if (!draggingRef.current) return;
           updateFromClientX(e.clientX);
         }}
         onPointerUp={() => {
+          draggingRef.current = false;
           setDragging(false);
           setTiltDeg(0);
           lastClientX.current = null;
         }}
         onPointerCancel={() => {
+          draggingRef.current = false;
           setDragging(false);
           setTiltDeg(0);
           lastClientX.current = null;
         }}
-        className="relative h-3.5 rounded-full bg-[#2A1F16] border border-[#3E2D20] cursor-pointer touch-none"
+        onContextMenu={(e) => e.preventDefault()}
+        style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", touchAction: "none" }}
+        className="relative py-3.5 cursor-pointer touch-none"
       >
-        {/* Amber Liquid Fill Track */}
-        <div
-          style={{
-            width: `${pct}%`,
-            transition: dragging ? "none" : "width 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
-          }}
-          className="h-full rounded-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_16px_rgba(229,169,60,0.45)]"
-        />
-
-        {/* Velocity-Tilting Thumb & Floating Badge */}
-        <div
-          style={{
-            left: `${pct}%`,
-            transition: dragging ? "none" : "left 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
-          }}
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
-        >
-          {/* Floating velocity-tilted count badge */}
+        <div className="relative h-3.5 rounded-full bg-[#2A1F16] border border-[#3E2D20]">
+          {/* Amber Liquid Fill Track */}
           <div
             style={{
-              transform: `translate(-50%, ${dragging ? "-42px" : "-36px"}) rotate(${tiltDeg}deg) scale(${
-                dragging ? 1.1 : 1
-              })`,
-              transition: dragging
-                ? "transform 85ms ease-out"
-                : "transform 340ms cubic-bezier(0.22, 1.4, 0.36, 1)",
+              width: `${pct}%`,
+              transition: dragging ? "none" : "width 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
             }}
-            className="absolute left-1/2 px-2.5 py-0.5 rounded-lg bg-[#E5A93C] text-[#140D07] text-[11px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.5)] whitespace-nowrap"
-          >
-            {clamped} {unitLabel}
-          </div>
-
-          {/* Rubber Squash Thumb */}
-          <div
-            style={{
-              transform: `scale(${dragging ? 1.24 : 1}, ${dragging ? 0.88 : 1}) rotate(${
-                tiltDeg * 0.45
-              }deg)`,
-              transition: dragging
-                ? "transform 90ms ease-out"
-                : "transform 360ms cubic-bezier(0.22, 1.4, 0.36, 1)",
-            }}
-            className="w-6 h-6 rounded-full bg-[#F6EFE6] border-[3px] border-[#E5A93C] shadow-[0_4px_14px_rgba(0,0,0,0.65)]"
+            className="h-full rounded-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_16px_rgba(229,169,60,0.45)]"
           />
+
+          {/* Velocity-Tilting Thumb & Floating Badge */}
+          <div
+            style={{
+              left: `${pct}%`,
+              transition: dragging ? "none" : "left 240ms cubic-bezier(0.22, 1.32, 0.36, 1)",
+            }}
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
+          >
+            {/* Floating velocity-tilted count badge */}
+            <div
+              style={{
+                transform: `translate(-50%, ${dragging ? "-42px" : "-36px"}) rotate(${tiltDeg}deg) scale(${
+                  dragging ? 1.1 : 1
+                })`,
+                transition: dragging
+                  ? "transform 85ms ease-out"
+                  : "transform 340ms cubic-bezier(0.22, 1.4, 0.36, 1)",
+              }}
+              className="absolute left-1/2 px-2.5 py-0.5 rounded-lg bg-[#E5A93C] text-[#140D07] text-[11px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.5)] whitespace-nowrap"
+            >
+              {clamped} {unitLabel}
+            </div>
+
+            {/* Rubber Squash Thumb */}
+            <div
+              style={{
+                transform: `scale(${dragging ? 1.24 : 1}, ${dragging ? 0.88 : 1}) rotate(${
+                  tiltDeg * 0.45
+                }deg)`,
+                transition: dragging
+                  ? "transform 90ms ease-out"
+                  : "transform 360ms cubic-bezier(0.22, 1.4, 0.36, 1)",
+              }}
+              className="w-6 h-6 rounded-full bg-[#F6EFE6] border-[3px] border-[#E5A93C] shadow-[0_4px_14px_rgba(0,0,0,0.65)]"
+            />
+          </div>
         </div>
       </div>
     </div>

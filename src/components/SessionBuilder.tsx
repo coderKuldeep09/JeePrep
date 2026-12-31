@@ -828,8 +828,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 <span>Number of Questions</span>
                 <span className="text-[#F4BE52] font-bold">
                   {(autoGenerateFresh && !onlyBookmarked
-                    ? numQuestions
-                    : Math.min(numQuestions, Math.max(1, matchingCount || numQuestions)))}{" "}
+                    ? Math.min(120, Math.max(1, numQuestions))
+                    : Math.min(numQuestions, Math.min(120, Math.max(1, matchingCount || 90))))}{" "}
                   Q
                 </span>
               </div>
@@ -837,13 +837,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 min={1}
                 max={
                   autoGenerateFresh && !onlyBookmarked
-                    ? Math.max(90, matchingCount)
-                    : Math.max(1, matchingCount || 90)
+                    ? 120
+                    : Math.min(120, Math.max(1, matchingCount || 90))
                 }
                 value={
                   autoGenerateFresh && !onlyBookmarked
-                    ? Math.min(numQuestions, Math.max(90, matchingCount))
-                    : Math.min(numQuestions, Math.max(1, matchingCount || 90))
+                    ? Math.min(120, Math.max(1, numQuestions))
+                    : Math.min(numQuestions, Math.min(120, Math.max(1, matchingCount || 90)))
                 }
                 onChange={(v) => setNumQuestions(v)}
                 unitLabel="Q"

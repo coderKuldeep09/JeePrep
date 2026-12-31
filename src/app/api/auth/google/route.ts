@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID!.trim();
   const redirectUri = getGoogleRedirectUri(req);
   const nonce = crypto.randomBytes(16).toString("hex");
-  const stateToken = createOAuthStateToken(nonce);
+  const stateToken = await createOAuthStateToken(nonce);
 
   const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   authUrl.searchParams.set("client_id", clientId);

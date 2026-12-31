@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   MagneticButton,
   MagneticLink,
@@ -36,7 +35,6 @@ export function LoginClient({
   oauthError = null,
   nextPath = null,
 }: LoginClientProps) {
-  const router = useRouter();
   const [tab, setTab] = useState<"login" | "register">(initialTab);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -62,6 +60,7 @@ export function LoginClient({
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify(payload),
       });
       const data = await res.json();
@@ -73,8 +72,7 @@ export function LoginClient({
 
       const role = data.user?.role === "admin" ? "admin" : "student";
       const dest = nextPath || (role === "admin" ? "/admin" : "/dashboard");
-      router.push(dest);
-      router.refresh();
+      window.location.assign(dest);
     } catch {
       setError("Network error. Please try again.");
       setLoading(false);

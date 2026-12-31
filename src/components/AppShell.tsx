@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { User } from "@/types";
 import { useExamLock } from "./ExamLockContext";
 import { HoldConfirmButton, MagneticButton, MagneticLink, TabPillGlide } from "./MotionPrimitives";
@@ -22,7 +22,6 @@ const BASE_NAV_ITEMS = [
 
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const { locked: examLocked, lockReason, setExamLock } = useExamLock();
@@ -38,10 +37,9 @@ export function AppShell({ user, children }: AppShellProps) {
   async function handleLogout() {
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     } finally {
-      router.push("/login");
-      router.refresh();
+      window.location.assign("/login");
     }
   }
 

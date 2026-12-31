@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     await db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", [now, row.id]);
 
     const user = mapUserRow({ ...row, last_login_at: now });
-    const token = createSessionToken(user.id, user.email, user.role);
+    const token = await createSessionToken(user.id, user.email, user.role);
     const res = NextResponse.json({ user });
     res.cookies.set(SESSION_COOKIE_NAME, token, setSessionCookieOptions(req));
     return res;

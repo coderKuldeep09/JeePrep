@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   const cookieStore = await cookies();
   const storedState = cookieStore.get(GOOGLE_STATE_COOKIE_NAME)?.value;
 
-  if (!code || !state || !storedState || state !== storedState || !verifyOAuthStateToken(state)) {
+  if (!code || !state || !storedState || state !== storedState || !(await verifyOAuthStateToken(state))) {
     return failRedirect("google_state_invalid");
   }
 
@@ -129,7 +129,7 @@ export async function GET(req: Request) {
     }
 
     const user = mapUserRow({ ...row, last_login_at: now });
-    const sessionToken = createSessionToken(user.id, user.email, user.role);
+    const sessionToken = await createSessionToken(user.id, user.email, user.role);
     const dest = user.role === "admin" ? "/admin" : "/dashboard";
     const res = NextResponse.redirect(`${origin}${dest}`);
     res.cookies.set(GOOGLE_STATE_COOKIE_NAME, "", { httpOnly: true, path: "/", maxAge: 0 });

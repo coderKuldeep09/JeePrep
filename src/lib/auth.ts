@@ -10,6 +10,11 @@ export const SESSION_COOKIE_NAME = "jee_session";
 export const GOOGLE_STATE_COOKIE_NAME = "jee_google_state";
 export const DEFAULT_ASPIRANT_EMAIL = "aspirant@jeeprep.in";
 
+declare global {
+  // eslint-disable-next-line no-var
+  var __jeeAuthSecret: string | undefined;
+}
+
 interface RawUserRow {
   id: number;
   name: string;
@@ -28,21 +33,62 @@ function getSecretFile(): string {
     : path.join(process.cwd(), "data", ".auth-secret");
 }
 
-function getAuthSecret(): string {
+/** Resolve signing secret consistently across server instances via env or database app_settings. */
+export async function resolveAuthSecret(): Promise<string> {
   if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16) {
     return process.env.AUTH_SECRET;
   }
-  const secretFile = getSecretFile();
-  const dir = path.dirname(secretFile);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  if (global.__jeeAuthSecret && global.__jeeAuthSecret.length >= 16) {
+    return global.__jeeAuthSecret;
   }
-  if (fs.existsSync(secretFile)) {
-    return fs.readFileSync(secretFile, "utf8").trim();
+
+  try {
+    const db = await getDb();
+    const existing = await db.queryOne<{ value: string }>(
+      "SELECT value FROM app_settings WHERE key = ?",
+      ["auth_secret"]
+    );
+    if (existing?.value && existing.value.length >= 16) {
+      global.__jeeAuthSecret = existing.value;
+      return existing.value;
+    }
+
+    const secretFile = getSecretFile();
+    let candidate = "";
+    if (fs.existsSync(secretFile)) {
+      candidate = fs.readFileSync(secretFile, "utf8").trim();
+    }
+    if (candidate.length < 16) {
+      candidate = crypto.randomBytes(32).toString("hex");
+    }
+
+    await db.execute(
+      "INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
+      ["auth_secret", candidate]
+    );
+    const stored = await db.queryOne<{ value: string }>(
+      "SELECT value FROM app_settings WHERE key = ?",
+      ["auth_secret"]
+    );
+    const finalSecret = stored?.value || candidate;
+    global.__jeeAuthSecret = finalSecret;
+    return finalSecret;
+  } catch {
+    const secretFile = getSecretFile();
+    const dir = path.dirname(secretFile);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    if (fs.existsSync(secretFile)) {
+      const existingFile = fs.readFileSync(secretFile, "utf8").trim();
+      global.__jeeAuthSecret = existingFile;
+      return existingFile;
+    }
+    const secret = crypto.randomBytes(32).toString("hex");
+    fs.writeFileSync(secretFile, secret, { encoding: "utf8", mode: 0o600 });
+    global.__jeeAuthSecret = secret;
+    return secret;
   }
-  const secret = crypto.randomBytes(32).toString("hex");
-  fs.writeFileSync(secretFile, secret, { encoding: "utf8", mode: 0o600 });
-  return secret;
 }
 
 export interface TokenPayload {
@@ -65,7 +111,12 @@ export function mapUserRow(row: RawUserRow): User {
   };
 }
 
-export function createSessionToken(userId: number, email: string, role: UserRole = "student"): string {
+export async function createSessionToken(
+  userId: number,
+  email: string,
+  role: UserRole = "student"
+): Promise<string> {
+  const secret = await resolveAuthSecret();
   const payload: TokenPayload = {
     uid: userId,
     email,
@@ -74,18 +125,19 @@ export function createSessionToken(userId: number, email: string, role: UserRole
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto
-    .createHmac("sha256", getAuthSecret())
+    .createHmac("sha256", secret)
     .update(encoded)
     .digest("base64url");
   return `${encoded}.${sig}`;
 }
 
-export function verifySessionToken(token: string): TokenPayload | null {
+export async function verifySessionToken(token: string): Promise<TokenPayload | null> {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
+  const secret = await resolveAuthSecret();
   const expectedSig = crypto
-    .createHmac("sha256", getAuthSecret())
+    .createHmac("sha256", secret)
     .update(encoded)
     .digest("base64url");
 
@@ -105,22 +157,24 @@ export function verifySessionToken(token: string): TokenPayload | null {
   }
 }
 
-export function createOAuthStateToken(nonce: string): string {
+export async function createOAuthStateToken(nonce: string): Promise<string> {
+  const secret = await resolveAuthSecret();
   const payload = { nonce, exp: Date.now() + 10 * 60 * 1000 };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto
-    .createHmac("sha256", getAuthSecret())
+    .createHmac("sha256", secret)
     .update(encoded)
     .digest("base64url");
   return `${encoded}.${sig}`;
 }
 
-export function verifyOAuthStateToken(token: string): boolean {
+export async function verifyOAuthStateToken(token: string): Promise<boolean> {
   const parts = token.split(".");
   if (parts.length !== 2) return false;
   const [encoded, sig] = parts;
+  const secret = await resolveAuthSecret();
   const expectedSig = crypto
-    .createHmac("sha256", getAuthSecret())
+    .createHmac("sha256", secret)
     .update(encoded)
     .digest("base64url");
   const sigBuf = Buffer.from(sig, "utf8");
@@ -165,7 +219,7 @@ export async function getCurrentUser(): Promise<User | null> {
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!token) return null;
 
-    const payload = verifySessionToken(token);
+    const payload = await verifySessionToken(token);
     if (!payload) return null;
 
     const db = await getDb();

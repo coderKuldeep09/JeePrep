@@ -23,7 +23,7 @@ declare global {
 
 const PG_SCHEMA = "jeeprep";
 const JEE_TABLES =
-  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs";
+  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs|app_settings";
 const PG_TABLE_QUALIFY_RE = new RegExp(
   `(\\b(?:FROM|JOIN|INTO|UPDATE|REFERENCES)\\s+)(?!${PG_SCHEMA}\\.)(${JEE_TABLES})\\b`,
   "gi"
@@ -301,6 +301,11 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
 
     CREATE INDEX IF NOT EXISTS idx_jeeprep_audit_created ON ${PG_SCHEMA}.admin_audit_logs(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_jeeprep_audit_admin ON ${PG_SCHEMA}.admin_audit_logs(admin_id);
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `);
 }
 
@@ -456,6 +461,11 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_logs(created_at);
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `);
 
   ensureSqliteColumn(db, "users", "role", "TEXT NOT NULL DEFAULT 'student'");

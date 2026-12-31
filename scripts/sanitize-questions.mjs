@@ -112,9 +112,280 @@ function convertPlainTexMatrices(text) {
   return result;
 }
 
+function convertTrTablesToMarkdown(input) {
+  if (!/<tr\b/i.test(input)) return input;
+
+  let s = input
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n[[TABLE_BREAK]]\n")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n")
+    .replace(/<style\b[^>]*>[\s\S]*$/gi, "\n")
+    .replace(/(?:^|\n)\s*(?:table|th|td|\.tg[^{]*)\s*\{[^}]*\}(?:\s*(?:table|th|td|\.tg[^{]*)\s*\{[^}]*\})*/gim, "\n")
+    .replace(/<colgroup\b[^>]*>([\s\S]*?)<\/colgroup>/gi, (_m, inner) => {
+      const cnt = (inner.match(/<col\b/gi) || []).length;
+      return cnt >= 2 ? `\n[[TABLE_COLS:${cnt}]]\n` : "\n";
+    })
+    .replace(/<\/?(?:table|thead|tbody|tfoot|colgroup|col)\b[^>]*>/gi, "\n")
+    .replace(/<sub\b[^>]*>(.*?)<\/sub>/gi, "$_{$1}$")
+    .replace(/<sup\b[^>]*>(.*?)<\/sup>/gi, "$^{$1}$");
+
+  const splitCellsSmart = (chunk, isHeader) => {
+    const cleaned = chunk
+      .replace(/<\/?(?:td|th)\b[^>]*>/gi, "\n")
+      .replace(/<\/tr>/gi, "\n")
+      .replace(/\r/g, "");
+    if (isHeader) {
+      const paras = cleaned.split(/\n{2,}/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+      const lines = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      return { paras, lines };
+    }
+    const lines = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    return { paras: lines, lines };
+  };
+
+  const escapePipeCell = (cell) => {
+    let out = "";
+    let inMath = false;
+    for (let i = 0; i < cell.length; i++) {
+      if (cell[i] === "\\" && i + 1 < cell.length) {
+        out += cell[i] + cell[i + 1];
+        i++;
+        continue;
+      }
+      if (cell[i] === "$") {
+        inMath = !inMath;
+        out += "$";
+        continue;
+      }
+      if (cell[i] === "|" && !inMath) {
+        out += "\\|";
+      } else {
+        out += cell[i];
+      }
+    }
+    return out.replace(/\s+/g, " ").trim();
+  };
+
+  const renderMarkdownTable = (rows, colHint) => {
+    if (!rows.length) return "";
+    const maxDataCols = rows.slice(1).reduce((m, r) => Math.max(m, r.length), 0);
+    const targetHint = colHint >= 2 ? colHint : rows[0].length >= 2 ? rows[0].length : 0;
+    const preMergedRows = rows.map((row, idx) => {
+      let r = row.slice();
+      if (targetHint >= 2 && r.length > targetHint && idx > 0) {
+        while (r.length > targetHint) {
+          let mergeAt = -1;
+          for (let j = r.length - 1; j >= 1; j--) {
+            if (
+              /^(?:and|or|of|to|with|for|at|by|in|on)\b|^[A-Z0-9]{1,3}\$?_\{|\$$/.test(r[j]) ||
+              /,$|\+$|-$/.test(r[j - 1])
+            ) {
+              mergeAt = j - 1;
+              break;
+            }
+          }
+          if (mergeAt < 0) break;
+          r[mergeAt] = `${r[mergeAt]} ${r[mergeAt + 1]}`.trim();
+          r.splice(mergeAt + 1, 1);
+        }
+      }
+      return r;
+    });
+    const finalMaxData = preMergedRows.slice(1).reduce((m, r) => Math.max(m, r.length), 0);
+    const cols = Math.max(colHint || 0, finalMaxData || rows[0].length || 1, rows[0].length || 1);
+    const normalizedRows = preMergedRows.map((row, idx) => {
+      let r = row.slice();
+      if (idx === 0 && r.length < cols && cols === 4 && r.length === 2) {
+        r = [r[0], "", r[1], ""];
+      }
+      if (r.length > cols && idx > 0) {
+        while (r.length > cols) {
+          r[cols - 1] = `${r[cols - 1]} ${r[cols]}`.trim();
+          r.splice(cols, 1);
+        }
+      }
+      while (r.length < cols) r.push("");
+      return r.slice(0, cols).map(escapePipeCell);
+    });
+    const header = normalizedRows[0];
+    const sep = Array(cols).fill("---");
+    const lines = [
+      `| ${header.join(" | ")} |`,
+      `| ${sep.join(" | ")} |`,
+      ...normalizedRows.slice(1).map((r) => `| ${r.join(" | ")} |`),
+    ];
+    return `\n\n${lines.join("\n")}\n\n`;
+  };
+
+  const parts = s.split(/(?=<tr\b|\[\[TABLE_COLS:\d+\]\]|\[\[TABLE_BREAK\]\])/i);
+  let out = "";
+  let inTable = false;
+  let colHint = 0;
+  let tableRows = [];
+
+  const flushTable = () => {
+    if (tableRows.length > 0) {
+      out += renderMarkdownTable(tableRows, colHint);
+    }
+    inTable = false;
+    colHint = 0;
+    tableRows = [];
+  };
+
+  for (let idx = 0; idx < parts.length; idx++) {
+    const part = parts[idx];
+    const marker = part.match(/^\[\[(?:TABLE_COLS:(\d+)|TABLE_BREAK)\]\]\s*([\s\S]*)$/);
+    if (marker) {
+      flushTable();
+      if (marker[1]) colHint = Number(marker[1]) || 0;
+      const after = marker[2].trim();
+      if (after && !/^<tr\b/i.test(after)) {
+        out += after + "\n\n";
+      }
+      continue;
+    }
+
+    if (!/^<tr\b/i.test(part)) {
+      out += part;
+      continue;
+    }
+
+    const body = part.replace(/^<tr\b[^>]*>/i, "");
+    const nextPart = parts[idx + 1] || "";
+    const nextIsTrSameTable = /^<tr\b/i.test(nextPart);
+
+    if (!inTable) {
+      inTable = true;
+      const { paras, lines } = splitCellsSmart(body, true);
+      const hasSubtitleLines = lines.some((l) => /^\([A-Za-z][^)]{2,}\)$/.test(l));
+      let headerCells;
+      if (colHint >= 2 && lines.length === colHint && !hasSubtitleLines) {
+        headerCells = lines;
+      } else if (colHint >= 2 && paras.length <= colHint && paras.length >= 2) {
+        headerCells = paras;
+      } else {
+        headerCells = lines.length <= 12 ? lines : paras;
+      }
+      tableRows.push(headerCells);
+      continue;
+    }
+
+    if (nextIsTrSameTable) {
+      const { lines } = splitCellsSmart(body, false);
+      if (lines.length) tableRows.push(lines);
+    } else {
+      const expectedCols = colHint || tableRows[0]?.length || 2;
+      const cleaned = body.replace(/<\/?(?:td|th)\b[^>]*>/gi, "\n").replace(/<\/tr>/gi, "\n").replace(/\r/g, "");
+      const blocks = cleaned.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+      const rowCells = [];
+      let proseStart = blocks.length;
+      for (let b = 0; b < blocks.length; b++) {
+        const subLines = blocks[b].split(/\n+/).map((x) => x.trim()).filter(Boolean);
+        const looksLikeProse =
+          rowCells.length >= expectedCols ||
+          (rowCells.length >= 2 &&
+            (/^(?:Hence|Therefore|From\s|Thus|Since|Now|Choose|Statement|Here|So,|Note\b|\$\\therefore\$|<picture)/i.test(
+              blocks[b]
+            ) ||
+              blocks[b].length > 85));
+        if (looksLikeProse) {
+          proseStart = b;
+          break;
+        }
+        for (const sl of subLines) {
+          if (rowCells.length < expectedCols || b === 0) {
+            rowCells.push(sl);
+          }
+        }
+      }
+      if (rowCells.length) tableRows.push(rowCells);
+      flushTable();
+      const trailing = blocks.slice(proseStart).join("\n\n");
+      if (trailing) out += trailing;
+    }
+  }
+  flushTable();
+  return out.replace(/\[\[(?:TABLE_COLS:\d+|TABLE_BREAK)\]\]/g, "");
+}
+
+function convertAsciiTablesToMarkdown(input) {
+  return input.replace(
+    /(?:^|\n)[^\S\n]*-{8,}[^\S\n]*\n([\s\S]*?)\n[^\S\n]*(?:-{2,}[^\S\n]+)+-{2,}[^\S\n]*\n([\s\S]*?)\n[^\S\n]*-{8,}[^\S\n]*(?=\n|$)/g,
+    (match, headRaw, bodyRaw) => {
+      const splitTokens = (line) => {
+        const tokens = [];
+        let cur = "";
+        let mathDelim = null;
+        for (let i = 0; i < line.length; i++) {
+          if (line[i] === "\\" && i + 1 < line.length && mathDelim) {
+            cur += line[i] + line[i + 1];
+            i++;
+            continue;
+          }
+          if (line.startsWith("$$", i)) {
+            cur += "$$";
+            mathDelim = mathDelim === "$$" ? null : mathDelim === "$" ? mathDelim : "$$";
+            i++;
+            continue;
+          }
+          if (line[i] === "$") {
+            cur += "$";
+            mathDelim = mathDelim === "$" ? null : mathDelim === "$$" ? mathDelim : "$";
+            continue;
+          }
+          if (/\s/.test(line[i]) && !mathDelim) {
+            if (cur.trim()) tokens.push(cur.trim());
+            cur = "";
+          } else {
+            cur += line[i];
+          }
+        }
+        if (cur.trim()) tokens.push(cur.trim());
+        return tokens;
+      };
+
+      const cleanRow = (line) =>
+        splitTokens(
+          line
+            .replace(/\$\$?\s*([+\-])(?=\s|$)/g, "$$$1$$")
+            .trim()
+        );
+
+      const headLines = headRaw.split(/\n/).map((l) => l.trim()).filter(Boolean);
+      const bodyLines = bodyRaw.split(/\n/).map((l) => l.trim()).filter(Boolean);
+      if (!bodyLines.length) return match;
+
+      const parsedBody = bodyLines.map(cleanRow).filter((r) => r.length >= 2);
+      if (!parsedBody.length) return match;
+
+      let header = headLines.length ? cleanRow(headLines[0]) : [];
+      const colCount = Math.max(header.length, ...parsedBody.map((r) => r.length));
+      if (colCount < 2) return match;
+      if (header.length === 0) {
+        header = Array.from({ length: colCount }, (_, idx) => `Col ${idx + 1}`);
+      }
+      while (header.length < colCount) header.push("");
+      if (header.length > colCount && parsedBody[0].length < header.length) {
+        return match;
+      }
+
+      const fmtRow = (r) => {
+        const padded = r.slice(0, colCount);
+        while (padded.length < colCount) padded.push("");
+        return `| ${padded.join(" | ")} |`;
+      };
+      const sep = `| ${Array(colCount).fill("---").join(" | ")} |`;
+      return `\n\n${fmtRow(header)}\n${sep}\n${parsedBody.map(fmtRow).join("\n")}\n\n`;
+    }
+  );
+}
+
 export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
   if (!raw) return "";
   let s = String(raw);
+
+  // 0. Convert structured HTML <tr> tables & ASCII dashed tables into Markdown pipe tables BEFORE stripping markup
+  s = convertTrTablesToMarkdown(s);
+  s = convertAsciiTablesToMarkdown(s);
 
   // 1. Strip CSS <style>...</style> and <script>...</script> completely
   s = s.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n");
@@ -128,11 +399,9 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
   s = s.replace(/<source\b[^>]*>/gi, "");
   s = s.replace(/<\/picture>/gi, "");
 
-  // 3. Clean HTML tables into readable rows
+  // 3. Clean any remaining orphaned HTML table tags into readable newlines
   s = s.replace(/<colgroup\b[^>]*>[\s\S]*?<\/colgroup>/gi, "");
-  s = s.replace(/<\/?(?:table|thead|tbody|tfoot|colgroup|col)\b[^>]*>/gi, "\n");
-  s = s.replace(/<tr\b[^>]*>/gi, "\n");
-  s = s.replace(/<\/tr>/gi, "\n");
+  s = s.replace(/<\/?(?:table|thead|tbody|tfoot|colgroup|col|tr)\b[^>]*>/gi, "\n");
   s = s.replace(/<\/(?:td|th)>/gi, "  |  ");
   s = s.replace(/<(?:td|th)\b[^>]*>/gi, "");
 
@@ -165,6 +434,8 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
   s = s.replace(EMOJI_RE, "");
 
   // 7. Fix broken nested `$` inside braces & bare ^{...}/_{...}
+  // Fix `mgr\$` (literal backslash before closing inline `$`) outside escaped `\\$`
+  s = s.replace(/([A-Za-z0-9\)\}])\\(\$)(?=\s|$|[,.;:])/g, "$1$2 ");
   s = s.replace(/\$\\\$/g, "$");
   s = s.replace(/\${3,}/g, "$$");
   s = stripNestedDollarsInBraces(s);
@@ -189,7 +460,7 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
         let depth = 0;
         let envDepth = 0;
         let closed = false;
-        while (i < input.length && i - start < 900) {
+        while (i < input.length && i - start < 4500) {
           if (input[i] === "\\" && i + 1 < input.length) {
             if (input.startsWith("\\begin{", i)) envDepth++;
             else if (input.startsWith("\\end{", i)) envDepth = Math.max(0, envDepth - 1);
@@ -230,7 +501,7 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
         let depth = 0;
         let envDepth = 0;
         let closed = false;
-        while (i < input.length && i - start < 600) {
+        while (i < input.length && i - start < 1800) {
           if (input[i] === "\\" && i + 1 < input.length) {
             if (input.startsWith("\\begin{", i)) envDepth++;
             else if (input.startsWith("\\end{", i)) envDepth = Math.max(0, envDepth - 1);
@@ -271,16 +542,85 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
     return out;
   })(s);
 
-  // Upgrade single-$ display environments to proper $$...$$ BEFORE wrapBareScriptsOutsideMath
+  // Upgrade single-$ or bare display environments to proper $$...$$ BEFORE wrapBareScriptsOutsideMath
   s = s.replace(
     /(?<!\$)\$\s*(\\begin\{(?:aligned|matrix|pmatrix|bmatrix|cases|array)\}[\s\S]*?\\end\{(?:aligned|matrix|pmatrix|bmatrix|cases|array)\})\s*\$(?!\$)/g,
     (_m, body) => `$$\n${body}\n$$`
   );
+  s = (function wrapBareTopLevelEnvs(input) {
+    let out = "";
+    let i = 0;
+    let inMath = false;
+    let mathDelim = "";
+    const envRe = /^\\begin\{(aligned|matrix|pmatrix|bmatrix|cases|array)\}/;
+    while (i < input.length) {
+      if (input.startsWith("$$", i)) {
+        if (!inMath) {
+          inMath = true;
+          mathDelim = "$$";
+        } else if (mathDelim === "$$") {
+          inMath = false;
+          mathDelim = "";
+        }
+        out += "$$";
+        i += 2;
+        continue;
+      }
+      if (input[i] === "$" && (i === 0 || input[i - 1] !== "\\")) {
+        if (!inMath) {
+          inMath = true;
+          mathDelim = "$";
+        } else if (mathDelim === "$") {
+          inMath = false;
+          mathDelim = "";
+        }
+        out += "$";
+        i += 1;
+        continue;
+      }
+      if (!inMath && input[i] === "\\") {
+        const m = input.slice(i).match(envRe);
+        if (m) {
+          const envName = m[1];
+          const closeTag = `\\end{${envName}}`;
+          let depth = 0;
+          let j = i;
+          let closedIdx = -1;
+          while (j < input.length) {
+            if (input.startsWith(`\\begin{${envName}}`, j)) {
+              depth++;
+              j += envName.length + 8;
+              continue;
+            }
+            if (input.startsWith(closeTag, j)) {
+              depth--;
+              j += closeTag.length;
+              if (depth === 0) {
+                closedIdx = j;
+                break;
+              }
+              continue;
+            }
+            j++;
+          }
+          if (closedIdx > i) {
+            out += `\n$$\n${input.slice(i, closedIdx)}\n$$\n`;
+            i = closedIdx;
+            continue;
+          }
+        }
+      }
+      out += input[i++];
+    }
+    return out;
+  })(s);
   s = wrapBareScriptsOutsideMath(s);
 
   // 8. Fix plain TeX macros & broken spacing unsupported by KaTeX
   s = s.replace(/_\s*\\limits(?![a-zA-Z])/g, "\\limits_");
   s = s.replace(/\^\s*\\limits(?![a-zA-Z])/g, "\\limits^");
+  s = s.replace(/\\limits_\s*\\,/g, "\\limits");
+  s = s.replace(/\\hfill\b/g, "");
   s = s.replace(/\\begin\{align\*?\}([\s\S]*?)\\end\{align\*?\}/g, (_m, body) => {
     const cleanBody = body.replace(/\$/g, "").trim();
     return `$$\n\\begin{aligned}\n${cleanBody}\n\\end{aligned}\n$$`;
@@ -289,16 +629,80 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
     const cleanBody = body.replace(/\$/g, "").trim();
     return `$$\n${cleanBody}\n$$`;
   });
+  // Balanced-brace \eqalign{...} -> \begin{aligned}...\end{aligned}
+  while (/\\eqalign\s*\{/.test(s)) {
+    const idx = s.search(/\\eqalign\s*\{/);
+    const braceStart = s.indexOf("{", idx);
+    let depth = 0;
+    let j = braceStart;
+    while (j < s.length) {
+      if (s[j] === "\\" && j + 1 < s.length) {
+        j += 2;
+        continue;
+      }
+      if (s[j] === "{") depth++;
+      else if (s[j] === "}") {
+        depth--;
+        if (depth === 0) {
+          j++;
+          break;
+        }
+      }
+      j++;
+    }
+    if (depth !== 0) break;
+    const rows = s
+      .slice(braceStart + 1, j - 1)
+      .replace(/\\cr\b/g, " \\\\ ")
+      .replace(/\\&/g, "&")
+      .trim();
+    s = `${s.slice(0, idx)}\\begin{aligned}\n${rows}\n\\end{aligned}${s.slice(j)}`;
+  }
+  s = s.replace(/\\begin\{aligned\}([\s\S]*?)\\end\{aligned\}/g, (m, body) => {
+    if (!/\\hline\b/.test(body)) return m;
+    const cleaned = body
+      .split(/\n/)
+      .map((line) => line.replace(/^\s*&\s*/, ""))
+      .join("\n");
+    return `\\begin{array}{l}${cleaned}\\end{array}`;
+  });
+  // Balanced-brace \buildrel {num} \over {op} or \over \arrow
+  while (/\\buildrel\s*\{/.test(s)) {
+    const idx = s.search(/\\buildrel\s*\{/);
+    const bStart = s.indexOf("{", idx);
+    let depth = 0;
+    let j = bStart;
+    while (j < s.length) {
+      if (s[j] === "\\" && j + 1 < s.length) {
+        j += 2;
+        continue;
+      }
+      if (s[j] === "{") depth++;
+      else if (s[j] === "}") {
+        depth--;
+        if (depth === 0) {
+          j++;
+          break;
+        }
+      }
+      j++;
+    }
+    if (depth !== 0) break;
+    const topArg = s.slice(bStart + 1, j - 1);
+    const rest = s.slice(j).match(/^\s*\\over\s*(\\[a-zA-Z]+|=|\{[^}]*\}|\S)/);
+    if (!rest) break;
+    const op = rest[1];
+    let replacement = `\\overset{${topArg}}{${op}}`;
+    if (/^\\(?:longrightarrow|to|rightarrow)$/.test(op)) replacement = `\\xrightarrow{${topArg}}`;
+    else if (/^\\(?:longleftarrow|leftarrow)$/.test(op)) replacement = `\\xleftarrow{${topArg}}`;
+    s = `${s.slice(0, idx)}${replacement}${s.slice(j + rest[0].length)}`;
+  }
   s = s.replace(
-    /\\buildrel\s*\{([^}]*)\}\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs,
+    /\\buildrel\s*(\\[a-zA-Z]+|[^\s\\]+)\s*\\over\s*(?:\\longrightarrow|\\to|\\rightarrow)\b/gs,
     "\\xrightarrow{$1}"
   );
   s = s.replace(
-    /\\buildrel\s*(\\[a-zA-Z]+|[^\s\\]+)\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs,
-    "\\xrightarrow{$1}"
-  );
-  s = s.replace(
-    /\\buildrel\s*\\,\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs,
+    /\\buildrel\s*\\,\s*\\over\s*(?:\\longrightarrow|\\to|\\rightarrow)\b/gs,
     "\\longrightarrow"
   );
   s = s.replace(/\\adj\b/g, "\\operatorname{adj}");
@@ -307,7 +711,12 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
   s = s.replace(/\\(?:raise|lower)\s*-?[\d.]+[a-z]+\s*\\hbox\s*\{\s*(?:\\scriptstyle\s*)?([^}]*)\}/gi, "$1");
   s = s.replace(/\\(?:raise|lower)\s*-?[\d.]+[a-z]+/gi, "");
   s = s.replace(/\\root\s*(\d+|[a-z])\s*\\of\s*\{([^}]*)\}/gi, "\\sqrt[$1]{$2}");
+  s = s.replace(/\\root\s*(\d+|[a-z])\s*\\of\s*([A-Za-z0-9])/gi, "\\sqrt[$1]{$2}");
   s = s.replace(/\^\{\s*\}/g, "").replace(/_\{\s*\}/g, "");
+  s = s.replace(/\^\{([+\-])\}\^\{([^{}]+)\}/g, "^{$1$2}");
+  s = s.replace(/\\in([RNZQC])\b/g, "\\in $1");
+  s = s.replace(/\\(alpha|beta|gamma)(and|is|respectively)\b/g, "\\$1 $2");
+  s = s.replace(/\\text\{([^{}]*)\\text\{([^{}]*)\}([^{}]*)\}/g, "\\text{$1$2$3}");
   s = s.replace(
     /\\(Rightarrow|rightarrow|longrightarrow|leftarrow|Leftarrow|Leftrightarrow|because|therefore|times|equiv|approx|propto|omega|lambda)([A-Za-z0-9])/g,
     "\\$1 $2"
@@ -315,7 +724,7 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
   s = s.replace(/\\to([A-Z])/g, "\\to $1");
   s = s.replace(/\\circ([CFK])\b/g, "\\circ $1");
   s = s.replace(
-    /\\(theta|alpha|beta|gamma|pi)(is|are|and|or|in|of|to|for|we|at|by|as|on|if|then|so|cos|sin|tan|Then|For|So|R|T|x|t|a|f|wheren|represents)\b/g,
+    /\\(theta|alpha|beta|gamma|pi)(is|are|and|or|in|of|to|for|we|at|by|as|on|if|then|so|cos|sin|tan|Then|For|So|R|T|x|t|a|f|wheren|represents|and\\beta|respectively)/g,
     "\\$1 $2"
   );
   s = s.replace(/\\sims\b/g, "\\sim s");
@@ -522,10 +931,37 @@ function main() {
     throw err;
   }
 
-  // Also sanitize src/db/pyq-corpus.json.gz
+  // Also sanitize src/db/pyq-corpus.json.gz (re-sourcing from cleaned DB rows where matched so <tr> tables are restored!)
+  const normMatchKey = (text) =>
+    String(text || "")
+      .replace(/[\s$`\\{}\[\]().,:;!?\-_'"|]+/g, "")
+      .toLowerCase()
+      .slice(0, 65);
+  const cleanedDbRows = db
+    .prepare("SELECT subject, year, shift, correct_answer, question_text, options_json, solution_steps, formula_hint FROM questions")
+    .all();
+  const dbLookup = new Map();
+  for (const row of cleanedDbRows) {
+    const k = `${row.subject}|${row.year}|${row.shift || ""}|${row.correct_answer}|${normMatchKey(row.question_text)}`;
+    if (!dbLookup.has(k)) dbLookup.set(k, row);
+  }
+
   const gzPath = path.join(process.cwd(), "src", "db", "pyq-corpus.json.gz");
   const corpus = JSON.parse(zlib.gunzipSync(fs.readFileSync(gzPath)).toString("utf8"));
+  let gzRestoredFromRaw = 0;
   const cleanedCorpus = corpus.map((q) => {
+    const k = `${q.subject}|${q.year}|${q.shift || ""}|${q.correct_answer}|${normMatchKey(q.question_text)}`;
+    const matched = dbLookup.get(k);
+    if (matched) {
+      gzRestoredFromRaw++;
+      return {
+        ...q,
+        question_text: matched.question_text,
+        options: matched.options_json ? JSON.parse(matched.options_json) : null,
+        solution_steps: matched.solution_steps,
+        formula_hint: matched.formula_hint || null,
+      };
+    }
     const cleanOpts = Array.isArray(q.options) ? q.options.map((o) => cleanMarkupAndLatex(o)) : null;
     const ansLabel =
       q.type === "MCQ" && cleanOpts && cleanOpts[Number(q.correct_answer)] !== undefined
@@ -549,6 +985,7 @@ function main() {
     updatedDbRows: updatedRows,
     remainingHtmlRows: remainingHtml,
     remainingKatexErrorBlocks: remainingKatexErr,
+    gzRestoredFromRaw,
     corpusSizeMB: (compressed.length / 1024 / 1024).toFixed(2),
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   MagneticButton,
@@ -36,6 +36,7 @@ export function LoginClient({
   nextPath = null,
 }: LoginClientProps) {
   const [tab, setTab] = useState<"login" | "register">(initialTab);
+  const [registerOverflowOpen, setRegisterOverflowOpen] = useState(initialTab === "register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,6 +45,15 @@ export function LoginClient({
     oauthError ? ERROR_MESSAGES[oauthError] ?? "Authentication failed." : null
   );
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (tab !== "register") {
+      setRegisterOverflowOpen(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setRegisterOverflowOpen(true), 310);
+    return () => window.clearTimeout(timer);
+  }, [tab]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -81,7 +91,7 @@ export function LoginClient({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
-      <header className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex items-center justify-between">
+      <header className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 flex items-center justify-between">
         <MagneticLink
           href="/"
           strength={7}
@@ -101,10 +111,10 @@ export function LoginClient({
         </MagneticLink>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <main className="flex-1 flex items-center justify-center px-4 py-3 sm:py-5">
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
           {/* Left Pitch Card */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 space-y-5">
             <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52]">
               2002–2025 JEE Main &amp; AIEEE PYQ Suite
             </div>
@@ -119,15 +129,15 @@ export function LoginClient({
               accuracy, and review step-by-step solutions across every attempt.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="espresso-card rounded-2xl p-4 space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="espresso-card espresso-card-interactive cursor-default rounded-2xl p-4 space-y-1">
                 <div className="text-xs font-bold text-[#F4BE52]">Practice &amp; Mock Studio</div>
                 <div className="text-xs text-[#AB9884] leading-relaxed">
                   Custom PCM mocks, unit &amp; chapter drills, split-screen PYQ archive &amp;
                   analytics.
                 </div>
               </div>
-              <div className="espresso-card rounded-2xl p-4 space-y-1">
+              <div className="espresso-card espresso-card-interactive cursor-default rounded-2xl p-4 space-y-1">
                 <div className="text-xs font-bold text-[#38C993]">Zero-Repeat PYQ Bank</div>
                 <div className="text-xs text-[#AB9884] leading-relaxed">
                   13,444+ solved questions, 173 shift PDFs, and saved bookmarks in your profile.
@@ -142,7 +152,7 @@ export function LoginClient({
               intensity={0.3}
               className="gradient-frame-brand p-[2px] rounded-[28px] shadow-2xl"
             >
-              <div className="soft-blush-card rounded-[26px] p-6 sm:p-8 space-y-6">
+              <div className="soft-blush-card rounded-[26px] p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-extrabold text-[#F6EFE6]">
@@ -171,29 +181,57 @@ export function LoginClient({
                 />
 
                 {error && (
-                  <div className="rounded-xl bg-[#3A1614]/80 border border-[#EF6B63]/50 px-4 py-3 text-xs font-medium text-[#FFD0CD]">
+                  <div className="rounded-xl bg-[#3A1614]/80 border border-[#EF6B63]/50 px-4 py-2.5 text-xs font-medium text-[#FFD0CD]">
                     {error}
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {tab === "register" && (
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-[#D9C7B4]">Full Name</label>
-                      <input
-                        type="text"
-                        required
-                        minLength={2}
-                        maxLength={80}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Aarav Sharma"
-                        className="w-full px-4 py-2.5 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
-                      />
+                <form onSubmit={handleSubmit} className="space-y-3">
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      tab === "register"
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0 pointer-events-none"
+                    }`}
+                    aria-hidden={tab !== "register"}
+                  >
+                    <div
+                      className={`min-h-0 ${
+                        tab === "register" && registerOverflowOpen ? "overflow-visible" : "overflow-hidden"
+                      }`}
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-0.5">
+                        <div className="space-y-1">
+                          <label className="block text-xs font-bold text-[#D9C7B4]">Full Name</label>
+                          <input
+                            type="text"
+                            required={tab === "register"}
+                            disabled={tab !== "register"}
+                            minLength={2}
+                            maxLength={80}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Aarav Sharma"
+                            className="w-full px-3.5 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-xs font-bold text-[#D9C7B4]">Target Exam</label>
+                          <OriginSelect
+                            value={targetExam}
+                            onChange={setTargetExam}
+                            options={[
+                              { value: "JEE Main 2026", label: "JEE Main 2026" },
+                              { value: "JEE Main 2027", label: "JEE Main 2027" },
+                              { value: "JEE Advanced 2026", label: "JEE Advanced 2026" },
+                            ]}
+                          />
+                        </div>
+                      </div>
                     </div>
-                  )}
+                  </div>
 
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     <label className="block text-xs font-bold text-[#D9C7B4]">Email Address</label>
                     <input
                       type="email"
@@ -201,11 +239,11 @@ export function LoginClient({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     <label className="block text-xs font-bold text-[#D9C7B4]">Password</label>
                     <input
                       type="password"
@@ -214,30 +252,15 @@ export function LoginClient({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={tab === "register" ? "Min 6 characters" : "Enter password"}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
                     />
                   </div>
-
-                  {tab === "register" && (
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-[#D9C7B4]">Target Exam</label>
-                      <OriginSelect
-                        value={targetExam}
-                        onChange={setTargetExam}
-                        options={[
-                          { value: "JEE Main 2026", label: "JEE Main 2026" },
-                          { value: "JEE Main 2027", label: "JEE Main 2027" },
-                          { value: "JEE Advanced 2026", label: "JEE Advanced 2026" },
-                        ]}
-                      />
-                    </div>
-                  )}
 
                   <MagneticButton
                     type="submit"
                     disabled={loading}
                     strength={6}
-                    className="w-full gradient-btn-brand py-3 rounded-xl font-extrabold text-sm disabled:opacity-60"
+                    className="w-full gradient-btn-brand py-2.5 rounded-xl font-extrabold text-sm disabled:opacity-60 mt-1"
                   >
                     {loading
                       ? "Please wait..."
@@ -259,14 +282,14 @@ export function LoginClient({
 
                     <a
                       href="/api/auth/google"
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#120D09] hover:bg-[#1E1610] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-sm font-bold text-[#F6EFE6] flex items-center justify-center transition-colors"
+                      className="w-full py-2 px-4 rounded-xl bg-[#120D09] hover:bg-[#1E1610] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-sm font-bold text-[#F6EFE6] flex items-center justify-center transition-colors"
                     >
                       Continue with Google
                     </a>
                   </>
                 )}
 
-                <div className="text-center text-[11px] text-[#AB9884] pt-1">
+                <div className="text-center text-[11px] text-[#AB9884]">
                   Want to explore features first?{" "}
                   <Link href="/" className="text-[#F4BE52] hover:underline font-semibold">
                     View overview

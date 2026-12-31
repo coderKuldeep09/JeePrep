@@ -289,6 +289,7 @@ select option {
 /* KaTeX dark mode legibility */
 .katex-display {
   margin: 0.75rem 0;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.25rem 0;

@@ -36,7 +36,7 @@ function fixStrayDollarsInBracedMath(raw: string): string {
       let depth = 0;
       let envDepth = 0;
       let closed = false;
-      while (i < raw.length && i - start < 900) {
+      while (i < raw.length && i - start < 4500) {
         if (raw[i] === "\\" && i + 1 < raw.length) {
           if (raw.startsWith("\\begin{", i)) envDepth++;
           else if (raw.startsWith("\\end{", i)) envDepth = Math.max(0, envDepth - 1);
@@ -77,7 +77,7 @@ function fixStrayDollarsInBracedMath(raw: string): string {
       let depth = 0;
       let envDepth = 0;
       let closed = false;
-      while (i < raw.length && i - start < 500) {
+      while (i < raw.length && i - start < 1800) {
         if (raw[i] === "\\" && i + 1 < raw.length) {
           if (raw.startsWith("\\begin{", i)) envDepth++;
           else if (raw.startsWith("\\end{", i)) envDepth = Math.max(0, envDepth - 1);
@@ -182,63 +182,173 @@ function preCleanInput(raw: string): string {
   );
 }
 
+function renderInlineAndDisplay(input: string): string {
+  const tokens: Array<{ type: "text" | "inline" | "display"; content: string }> = [];
+  let i = 0;
+
+  while (i < input.length) {
+    if (input[i] === "$" && input[i + 1] === "$") {
+      const end = input.indexOf("$$", i + 2);
+      if (end !== -1) {
+        tokens.push({ type: "display", content: input.slice(i + 2, end) });
+        i = end + 2;
+        continue;
+      }
+    }
+    if (input[i] === "$") {
+      const end = input.indexOf("$", i + 1);
+      if (end !== -1 && !input.slice(i + 1, end).includes("\n")) {
+        tokens.push({ type: "inline", content: input.slice(i + 1, end) });
+        i = end + 1;
+        continue;
+      }
+    }
+    const nextDollar = input.indexOf("$", i + 1);
+    if (nextDollar === -1) {
+      tokens.push({ type: "text", content: input.slice(i) });
+      break;
+    } else {
+      tokens.push({ type: "text", content: input.slice(i, nextDollar) });
+      i = nextDollar;
+    }
+  }
+
+  return tokens
+    .map((tok) => {
+      if (tok.type === "display") {
+        return renderTexSegment(tok.content, true);
+      }
+      if (tok.type === "inline") {
+        return renderTexSegment(tok.content, false);
+      }
+      return tok.content
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(
+          /!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,
+          '<img src="$2" alt="$1" loading="lazy" class="my-2.5 max-h-72 max-w-full rounded-xl border border-[#36271C] bg-[#FAF6F0] p-2" />'
+        )
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br />");
+    })
+    .join("");
+}
+
+function splitMarkdownTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells: string[] = [];
+  let cur = "";
+  let inDollar = false;
+  let braceDepth = 0;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "\\" && i + 1 < trimmed.length) {
+      if (trimmed[i + 1] === "|" && !inDollar && braceDepth === 0) {
+        cur += "|";
+      } else {
+        cur += ch + trimmed[i + 1];
+      }
+      i++;
+      continue;
+    }
+    if (ch === "$") {
+      inDollar = !inDollar;
+      cur += "$";
+      continue;
+    }
+    if (!inDollar) {
+      if (ch === "{") braceDepth++;
+      else if (ch === "}") braceDepth = Math.max(0, braceDepth - 1);
+    }
+    if (ch === "|" && !inDollar && braceDepth === 0) {
+      cells.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function isMarkdownTableSeparator(line: string): boolean {
+  return /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(line);
+}
+
+function renderWithMarkdownTables(normalizedText: string): string {
+  if (!normalizedText.includes("|")) {
+    return renderInlineAndDisplay(normalizedText);
+  }
+
+  const lines = normalizedText.split("\n");
+  const out: string[] = [];
+  let proseBuf: string[] = [];
+
+  const flushProse = () => {
+    if (proseBuf.length > 0) {
+      out.push(renderInlineAndDisplay(proseBuf.join("\n")));
+      proseBuf = [];
+    }
+  };
+
+  let idx = 0;
+  while (idx < lines.length) {
+    const line = lines[idx];
+    const nextLine = idx + 1 < lines.length ? lines[idx + 1] : "";
+    if (/^\s*\|.*\|\s*$/.test(line) && isMarkdownTableSeparator(nextLine)) {
+      flushProse();
+      const headers = splitMarkdownTableRow(line);
+      idx += 2;
+      const bodyRows: string[][] = [];
+      while (idx < lines.length && /^\s*\|.*\|\s*$/.test(lines[idx])) {
+        bodyRows.push(splitMarkdownTableRow(lines[idx]));
+        idx++;
+      }
+
+      const thHtml = headers
+        .map(
+          (h) =>
+            `<th class="border-b border-r last:border-r-0 border-[#3E2D20] bg-[#211710] px-3 py-2 font-bold text-[#F4BE52] whitespace-nowrap">${
+              h ? renderInlineAndDisplay(h) : "&nbsp;"
+            }</th>`
+        )
+        .join("");
+
+      const trHtml = bodyRows
+        .map((row) => {
+          const tds = headers
+            .map((_, cIdx) => {
+              const cell = row[cIdx] ?? "";
+              return `<td class="border-b border-r last:border-r-0 border-[#2D2016] px-3 py-1.5 text-[#F6EFE6] align-top">${
+                cell ? renderInlineAndDisplay(cell) : "&nbsp;"
+              }</td>`;
+            })
+            .join("");
+          return `<tr class="last:[&>td]:border-b-0 odd:bg-[#140E0A] even:bg-[#18110C]">${tds}</tr>`;
+        })
+        .join("");
+
+      out.push(
+        `<div class="my-3 overflow-x-auto rounded-xl border border-[#3E2D20] bg-[#140E0A] shadow-inner"><table class="w-full min-w-[260px] text-left border-collapse text-xs sm:text-sm"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
+      );
+      continue;
+    }
+
+    proseBuf.push(line);
+    idx++;
+  }
+
+  flushProse();
+  return out.join("");
+}
+
 export function MathText({ text, className = "" }: MathTextProps) {
   const html = useMemo(() => {
     if (!text) return "";
-
     const normalizedText = preCleanInput(text);
-
-    const tokens: Array<{ type: "text" | "inline" | "display"; content: string }> = [];
-    let i = 0;
-
-    while (i < normalizedText.length) {
-      if (normalizedText[i] === "$" && normalizedText[i + 1] === "$") {
-        const end = normalizedText.indexOf("$$", i + 2);
-        if (end !== -1) {
-          tokens.push({ type: "display", content: normalizedText.slice(i + 2, end) });
-          i = end + 2;
-          continue;
-        }
-      }
-      if (normalizedText[i] === "$") {
-        const end = normalizedText.indexOf("$", i + 1);
-        if (end !== -1 && !normalizedText.slice(i + 1, end).includes("\n")) {
-          tokens.push({ type: "inline", content: normalizedText.slice(i + 1, end) });
-          i = end + 1;
-          continue;
-        }
-      }
-      const nextDollar = normalizedText.indexOf("$", i + 1);
-      if (nextDollar === -1) {
-        tokens.push({ type: "text", content: normalizedText.slice(i) });
-        break;
-      } else {
-        tokens.push({ type: "text", content: normalizedText.slice(i, nextDollar) });
-        i = nextDollar;
-      }
-    }
-
-    return tokens
-      .map((tok) => {
-        if (tok.type === "display") {
-          return renderTexSegment(tok.content, true);
-        }
-        if (tok.type === "inline") {
-          return renderTexSegment(tok.content, false);
-        }
-        const escaped = tok.content
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(
-            /!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,
-            '<img src="$2" alt="$1" loading="lazy" class="my-2.5 max-h-72 max-w-full rounded-xl border border-[#36271C] bg-[#FAF6F0] p-2" />'
-          )
-          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-          .replace(/\n/g, "<br />");
-        return escaped;
-      })
-      .join("");
+    return renderWithMarkdownTables(normalizedText);
   }, [text]);
 
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;

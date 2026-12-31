@@ -1,5 +1,31 @@
 import { redirect } from "next/navigation";
+import { getCurrentUser, isGoogleOAuthConfigured } from "@/lib/auth";
+import { LoginClient } from "@/components/LoginClient";
 
-export default function LoginPage() {
-  redirect("/mock-test");
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; error?: string; next?: string }>;
+}) {
+  const user = await getCurrentUser();
+  const query = await searchParams;
+  const safeNext =
+    query.next && query.next.startsWith("/") && !query.next.startsWith("//")
+      ? query.next
+      : null;
+
+  if (user) {
+    redirect(safeNext || (user.role === "admin" ? "/admin" : "/dashboard"));
+  }
+
+  return (
+    <LoginClient
+      googleConfigured={isGoogleOAuthConfigured()}
+      initialTab={query.tab === "register" ? "register" : "login"}
+      oauthError={query.error ?? null}
+      nextPath={safeNext}
+    />
+  );
 }

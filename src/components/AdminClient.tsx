@@ -1,0 +1,2011 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import {
+  MagneticButton,
+  OriginSelect,
+  SearchExpandInput,
+  TabPillGlide,
+} from "./MotionPrimitives";
+import type {
+  Difficulty,
+  PyqPaper,
+  Question,
+  QuestionType,
+  StudyNote,
+  Subject,
+  UserRole,
+} from "@/types";
+
+const MathText = dynamic(() => import("./MathText").then((m) => m.MathText), {
+  ssr: false,
+  loading: () => <span className="text-xs text-[#AB9884]">Rendering LaTeX...</span>,
+});
+
+interface AdminClientProps {
+  currentAdminId: number;
+  currentAdminEmail: string;
+}
+
+interface OverviewResponse {
+  counts: {
+    totalUsers: number;
+    activeUsers: number;
+    adminUsers: number;
+    totalQuestions: number;
+    totalPapers: number;
+    totalNotes: number;
+    totalSessions: number;
+    completedSessions: number;
+    avgAccuracy: number;
+    totalAttempts: number;
+    bySubject: Record<string, number>;
+    byDifficulty: Record<string, number>;
+    byType: Record<string, number>;
+  };
+  recentSessions: Array<{
+    id: number;
+    mode: string;
+    title: string;
+    total_questions: number;
+    score: number;
+    max_score: number;
+    accuracy: number;
+    status: string;
+    started_at: string;
+    user_id: number;
+    user_name: string;
+    user_email: string;
+  }>;
+  auditLogs: Array<{
+    id: number;
+    admin_id: number | null;
+    admin_email: string | null;
+    action: string;
+    entity_type: string;
+    entity_id: string | null;
+    details: string | null;
+    created_at: string;
+  }>;
+}
+
+interface AdminUserRow {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  is_active: boolean;
+  target_exam: string;
+  created_at: string;
+  last_login_at?: string | null;
+  sessionsCount: number;
+  completedCount: number;
+  avgAccuracy: number;
+  bookmarksCount: number;
+}
+
+interface QuestionFormState {
+  id?: number;
+  subject: Subject;
+  chapter: string;
+  topic: string;
+  difficulty: Difficulty;
+  type: QuestionType;
+  year: string;
+  shift: string;
+  question_text: string;
+  optA: string;
+  optB: string;
+  optC: string;
+  optD: string;
+  correct_answer: string;
+  solution_steps: string;
+  formula_hint: string;
+  source: string;
+}
+
+const EMPTY_Q_FORM: QuestionFormState = {
+  subject: "Physics",
+  chapter: "",
+  topic: "",
+  difficulty: "Medium",
+  type: "MCQ",
+  year: "2025",
+  shift: "",
+  question_text: "",
+  optA: "",
+  optB: "",
+  optC: "",
+  optD: "",
+  correct_answer: "0",
+  solution_steps: "",
+  formula_hint: "",
+  source: "Admin Added Question",
+};
+
+export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientProps) {
+  const [tab, setTab] = useState<"overview" | "questions" | "papers" | "notes" | "users">(
+    "overview"
+  );
+  const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  // Overview state
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+
+  // Questions state
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [qTotal, setQTotal] = useState(0);
+  const [qPage, setQPage] = useState(1);
+  const [qTotalPages, setQTotalPages] = useState(1);
+  const [qSubject, setQSubject] = useState("All");
+  const [qDifficulty, setQDifficulty] = useState("All");
+  const [qType, setQType] = useState("All");
+  const [qSearch, setQSearch] = useState("");
+  const [qLoading, setQLoading] = useState(false);
+  const [qModalOpen, setQModalOpen] = useState(false);
+  const [qForm, setQForm] = useState<QuestionFormState>(EMPTY_Q_FORM);
+  const [qSaving, setQSaving] = useState(false);
+
+  // Bulk import state
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkJson, setBulkJson] = useState("");
+  const [bulkSaving, setBulkSaving] = useState(false);
+
+  // Papers state
+  const [papers, setPapers] = useState<PyqPaper[]>([]);
+  const [pYear, setPYear] = useState("All");
+  const [pSearch, setPSearch] = useState("");
+  const [pLoading, setPLoading] = useState(false);
+  const [pModalOpen, setPModalOpen] = useState(false);
+  const [pForm, setPForm] = useState<{
+    id?: number;
+    year: string;
+    exam_name: string;
+    title: string;
+    session_or_mode: string;
+    pdf_url: string;
+    drive_file_id: string;
+  }>({
+    year: "2025",
+    exam_name: "JEE Main",
+    title: "",
+    session_or_mode: "January Session",
+    pdf_url: "",
+    drive_file_id: "",
+  });
+  const [pSaving, setPSaving] = useState(false);
+
+  // Notes state
+  const [notes, setNotes] = useState<StudyNote[]>([]);
+  const [nSubject, setNSubject] = useState("All");
+  const [nSearch, setNSearch] = useState("");
+  const [nLoading, setNLoading] = useState(false);
+  const [nModalOpen, setNModalOpen] = useState(false);
+  const [nForm, setNForm] = useState<{
+    id?: number;
+    subject: Subject;
+    unit: string;
+    title: string;
+    chapters: string;
+    pages: string;
+    drive_file_id: string;
+    pdf_url: string;
+  }>({
+    subject: "Physics",
+    unit: "Class XI",
+    title: "",
+    chapters: "",
+    pages: "50",
+    drive_file_id: "",
+    pdf_url: "",
+  });
+  const [nSaving, setNSaving] = useState(false);
+
+  // Users state
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [uRole, setURole] = useState("ALL");
+  const [uSearch, setUSearch] = useState("");
+  const [uLoading, setULoading] = useState(false);
+  const [uModalOpen, setUModalOpen] = useState(false);
+  const [uForm, setUForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "student" as UserRole,
+    target_exam: "JEE Main 2026",
+  });
+  const [uSaving, setUSaving] = useState(false);
+  const [resetPwTarget, setResetPwTarget] = useState<AdminUserRow | null>(null);
+  const [resetPwValue, setResetPwValue] = useState("");
+
+  function notify(kind: "ok" | "err", text: string) {
+    setToast({ kind, text });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.text === text ? null : prev));
+    }, 4000);
+  }
+
+  const loadOverview = useCallback(async () => {
+    setOverviewLoading(true);
+    try {
+      const res = await fetch("/api/admin/overview");
+      if (res.ok) {
+        setOverview(await res.json());
+      }
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, []);
+
+  const loadQuestions = useCallback(async () => {
+    setQLoading(true);
+    try {
+      const params = new URLSearchParams({
+        subject: qSubject,
+        difficulty: qDifficulty,
+        type: qType,
+        search: qSearch,
+        page: String(qPage),
+        limit: "20",
+      });
+      const res = await fetch(`/api/admin/questions?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setQuestions(data.questions ?? []);
+        setQTotal(data.total ?? 0);
+        setQTotalPages(data.totalPages ?? 1);
+      }
+    } finally {
+      setQLoading(false);
+    }
+  }, [qSubject, qDifficulty, qType, qSearch, qPage]);
+
+  const loadPapers = useCallback(async () => {
+    setPLoading(true);
+    try {
+      const params = new URLSearchParams({ year: pYear, search: pSearch });
+      const res = await fetch(`/api/admin/papers?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setPapers(data.papers ?? []);
+      }
+    } finally {
+      setPLoading(false);
+    }
+  }, [pYear, pSearch]);
+
+  const loadNotes = useCallback(async () => {
+    setNLoading(true);
+    try {
+      const params = new URLSearchParams({ subject: nSubject, search: nSearch });
+      const res = await fetch(`/api/admin/notes?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setNotes(data.notes ?? []);
+      }
+    } finally {
+      setNLoading(false);
+    }
+  }, [nSubject, nSearch]);
+
+  const loadUsers = useCallback(async () => {
+    setULoading(true);
+    try {
+      const params = new URLSearchParams({ role: uRole, search: uSearch });
+      const res = await fetch(`/api/admin/users?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setUsers(data.users ?? []);
+      }
+    } finally {
+      setULoading(false);
+    }
+  }, [uRole, uSearch]);
+
+  useEffect(() => {
+    if (tab === "overview") void loadOverview();
+  }, [tab, loadOverview]);
+
+  useEffect(() => {
+    if (tab === "questions") void loadQuestions();
+  }, [tab, loadQuestions]);
+
+  useEffect(() => {
+    if (tab === "papers") void loadPapers();
+  }, [tab, loadPapers]);
+
+  useEffect(() => {
+    if (tab === "notes") void loadNotes();
+  }, [tab, loadNotes]);
+
+  useEffect(() => {
+    if (tab === "users") void loadUsers();
+  }, [tab, loadUsers]);
+
+  function openEditQuestion(q: Question) {
+    setQForm({
+      id: q.id,
+      subject: q.subject,
+      chapter: q.chapter,
+      topic: q.topic,
+      difficulty: q.difficulty,
+      type: q.type,
+      year: q.year ? String(q.year) : "",
+      shift: q.shift ?? "",
+      question_text: q.question_text,
+      optA: q.options?.[0] ?? "",
+      optB: q.options?.[1] ?? "",
+      optC: q.options?.[2] ?? "",
+      optD: q.options?.[3] ?? "",
+      correct_answer: q.correct_answer,
+      solution_steps: q.solution_steps,
+      formula_hint: q.formula_hint ?? "",
+      source: q.source || "JEE Main PYQ Bank",
+    });
+    setQModalOpen(true);
+  }
+
+  async function saveQuestion(e: React.FormEvent) {
+    e.preventDefault();
+    setQSaving(true);
+    try {
+      const payload = {
+        subject: qForm.subject,
+        chapter: qForm.chapter.trim(),
+        topic: qForm.topic.trim() || qForm.chapter.trim(),
+        difficulty: qForm.difficulty,
+        type: qForm.type,
+        year: qForm.year.trim() ? Number(qForm.year) : null,
+        shift: qForm.shift.trim() || null,
+        question_text: qForm.question_text.trim(),
+        options:
+          qForm.type === "MCQ"
+            ? [qForm.optA.trim(), qForm.optB.trim(), qForm.optC.trim(), qForm.optD.trim()]
+            : null,
+        correct_answer: qForm.correct_answer.trim(),
+        solution_steps: qForm.solution_steps.trim(),
+        formula_hint: qForm.formula_hint.trim() || null,
+        source: qForm.source.trim() || "Admin Added Question",
+      };
+
+      const url = qForm.id ? `/api/admin/questions/${qForm.id}` : "/api/admin/questions";
+      const method = qForm.id ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify("err", data.error || "Failed saving question");
+        return;
+      }
+      setQModalOpen(false);
+      notify("ok", qForm.id ? `Updated Question #${qForm.id}` : "Added new question");
+      void loadQuestions();
+      void loadOverview();
+    } finally {
+      setQSaving(false);
+    }
+  }
+
+  async function deleteQuestion(id: number) {
+    if (!window.confirm(`Delete Question #${id} permanently?`)) return;
+    const res = await fetch(`/api/admin/questions/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("ok", `Deleted Question #${id}`);
+      void loadQuestions();
+      void loadOverview();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      notify("err", data.error || "Delete failed");
+    }
+  }
+
+  async function submitBulkImport(e: React.FormEvent) {
+    e.preventDefault();
+    setBulkSaving(true);
+    try {
+      const parsedJson = JSON.parse(bulkJson);
+      const list = Array.isArray(parsedJson) ? parsedJson : parsedJson.questions;
+      if (!Array.isArray(list)) {
+        notify("err", "JSON must be an array or { questions: [...] }");
+        return;
+      }
+      const res = await fetch("/api/questions/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ questions: list, replaceExisting: true, dedupeTableFirst: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify("err", data.error || "Bulk import failed");
+        return;
+      }
+      setBulkOpen(false);
+      setBulkJson("");
+      notify(
+        "ok",
+        `Imported: +${data.inserted} new, ${data.updated} updated, ${data.totalQuestionsInDb} total`
+      );
+      void loadQuestions();
+      void loadOverview();
+    } catch {
+      notify("err", "Invalid JSON syntax");
+    } finally {
+      setBulkSaving(false);
+    }
+  }
+
+  async function savePaper(e: React.FormEvent) {
+    e.preventDefault();
+    setPSaving(true);
+    try {
+      const payload = {
+        year: Number(pForm.year),
+        exam_name: pForm.exam_name.trim(),
+        title: pForm.title.trim(),
+        session_or_mode: pForm.session_or_mode.trim(),
+        pdf_url: pForm.pdf_url.trim(),
+        drive_file_id: pForm.drive_file_id.trim(),
+      };
+      const url = pForm.id ? `/api/admin/papers/${pForm.id}` : "/api/admin/papers";
+      const method = pForm.id ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify("err", data.error || "Failed saving paper");
+        return;
+      }
+      setPModalOpen(false);
+      notify("ok", pForm.id ? "Updated PYQ paper" : "Added new PYQ paper");
+      void loadPapers();
+      void loadOverview();
+    } finally {
+      setPSaving(false);
+    }
+  }
+
+  async function deletePaper(id: number) {
+    if (!window.confirm(`Delete PYQ Paper #${id}?`)) return;
+    const res = await fetch(`/api/admin/papers/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("ok", `Deleted PYQ Paper #${id}`);
+      void loadPapers();
+      void loadOverview();
+    } else {
+      notify("err", "Failed deleting paper");
+    }
+  }
+
+  async function saveNote(e: React.FormEvent) {
+    e.preventDefault();
+    setNSaving(true);
+    try {
+      const payload = {
+        subject: nForm.subject,
+        unit: nForm.unit.trim(),
+        title: nForm.title.trim(),
+        chapters: nForm.chapters.trim(),
+        pages: Number(nForm.pages) || 1,
+        drive_file_id: nForm.drive_file_id.trim(),
+        pdf_url: nForm.pdf_url.trim(),
+      };
+      const url = nForm.id ? `/api/admin/notes/${nForm.id}` : "/api/admin/notes";
+      const method = nForm.id ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify("err", data.error || "Failed saving study note");
+        return;
+      }
+      setNModalOpen(false);
+      notify("ok", nForm.id ? "Updated study note" : "Added study note");
+      void loadNotes();
+      void loadOverview();
+    } finally {
+      setNSaving(false);
+    }
+  }
+
+  async function deleteNote(id: number) {
+    if (!window.confirm(`Delete Study Note #${id}?`)) return;
+    const res = await fetch(`/api/admin/notes/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("ok", `Deleted Study Note #${id}`);
+      void loadNotes();
+      void loadOverview();
+    } else {
+      notify("err", "Failed deleting note");
+    }
+  }
+
+  async function createUser(e: React.FormEvent) {
+    e.preventDefault();
+    setUSaving(true);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(uForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify("err", data.error || "Failed creating user");
+        return;
+      }
+      setUModalOpen(false);
+      setUForm({
+        name: "",
+        email: "",
+        password: "",
+        role: "student",
+        target_exam: "JEE Main 2026",
+      });
+      notify("ok", `Created user ${data.user?.email}`);
+      void loadUsers();
+      void loadOverview();
+    } finally {
+      setUSaving(false);
+    }
+  }
+
+  async function updateUserPatch(
+    userId: number,
+    patch: { role?: UserRole; is_active?: boolean; new_password?: string }
+  ) {
+    const res = await fetch(`/api/admin/users/${userId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      notify("err", data.error || "Update failed");
+      return;
+    }
+    notify("ok", "User updated");
+    void loadUsers();
+    void loadOverview();
+  }
+
+  async function deleteUser(u: AdminUserRow) {
+    if (!window.confirm(`Delete user ${u.email} and all their test sessions?`)) return;
+    const res = await fetch(`/api/admin/users/${u.id}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!res.ok) {
+      notify("err", data.error || "Delete failed");
+      return;
+    }
+    notify("ok", `Deleted user ${u.email}`);
+    void loadUsers();
+    void loadOverview();
+  }
+
+  async function deleteSession(id: number) {
+    if (!window.confirm(`Delete test session #${id}?`)) return;
+    const res = await fetch(`/api/admin/sessions/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("ok", `Deleted session #${id}`);
+      void loadOverview();
+    } else {
+      notify("err", "Failed deleting session");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Admin Top Header */}
+      <div className="espresso-card rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center px-3 py-1 rounded-full bg-[#E5A93C]/15 border border-[#E5A93C]/30 text-[11px] font-bold text-[#F4BE52] mb-2">
+            Supabase Postgres Admin Console · {currentAdminEmail}
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6] tracking-tight">
+            Platform Management Center
+          </h1>
+          <p className="text-xs sm:text-sm text-[#AB9884] mt-1">
+            Manage questions &amp; LaTeX, PYQ shift PDFs, study notes, user accounts, roles, and
+            live test analytics from one workspace.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <MagneticButton
+            type="button"
+            strength={6}
+            onClick={() => {
+              if (tab === "overview") void loadOverview();
+              if (tab === "questions") void loadQuestions();
+              if (tab === "papers") void loadPapers();
+              if (tab === "notes") void loadNotes();
+              if (tab === "users") void loadUsers();
+            }}
+            className="px-4 py-2 rounded-xl border border-[#3E2D20] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6]"
+          >
+            Refresh Data
+          </MagneticButton>
+          <Link
+            href="/dashboard"
+            className="px-4 py-2 rounded-xl border border-[#3E2D20] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-bold text-[#AB9884] hover:text-[#F6EFE6]"
+          >
+            Student View
+          </Link>
+        </div>
+      </div>
+
+      {toast && (
+        <div
+          className={`rounded-2xl px-4 py-3 text-xs font-bold border ${
+            toast.kind === "ok"
+              ? "bg-[#132920] border-[#38C993]/50 text-[#9CF2CF]"
+              : "bg-[#3A1614] border-[#EF6B63]/50 text-[#FFD0CD]"
+          }`}
+        >
+          {toast.text}
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
+      <TabPillGlide
+        items={[
+          { id: "overview", label: "Overview & Activity" },
+          { id: "questions", label: `Questions (${overview?.counts.totalQuestions ?? "13.4k+"})` },
+          { id: "papers", label: `PYQ Papers (${overview?.counts.totalPapers ?? "..."})` },
+          { id: "notes", label: `Study Notes (${overview?.counts.totalNotes ?? "..."})` },
+          { id: "users", label: `Users & Roles (${overview?.counts.totalUsers ?? "..."})` },
+        ]}
+        activeId={tab}
+        onSelect={(id) => setTab(id as typeof tab)}
+        persistenceKey="admin-tabs"
+      />
+
+      {/* TAB 1: OVERVIEW & ACTIVITY */}
+      {tab === "overview" && (
+        <div className="space-y-6">
+          {overviewLoading && !overview ? (
+            <div className="espresso-card rounded-2xl p-8 text-sm text-[#AB9884]">
+              Loading live platform analytics...
+            </div>
+          ) : overview ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+                {[
+                  {
+                    label: "Total Questions",
+                    val: overview.counts.totalQuestions.toLocaleString(),
+                    sub: `${overview.counts.byType.MCQ ?? 0} MCQ · ${overview.counts.byType.NUMERICAL ?? 0} Num`,
+                  },
+                  {
+                    label: "Users",
+                    val: overview.counts.totalUsers.toLocaleString(),
+                    sub: `${overview.counts.activeUsers} active · ${overview.counts.adminUsers} admin`,
+                  },
+                  {
+                    label: "PYQ Papers",
+                    val: overview.counts.totalPapers.toLocaleString(),
+                    sub: "2002–2025 Shifts",
+                  },
+                  {
+                    label: "Study Notes",
+                    val: overview.counts.totalNotes.toLocaleString(),
+                    sub: "DB Managed PDFs",
+                  },
+                  {
+                    label: "Test Sessions",
+                    val: overview.counts.totalSessions.toLocaleString(),
+                    sub: `${overview.counts.completedSessions} completed`,
+                  },
+                  {
+                    label: "Avg Accuracy",
+                    val: `${overview.counts.avgAccuracy}%`,
+                    sub: `${overview.counts.totalAttempts.toLocaleString()} attempts`,
+                  },
+                ].map((kpi) => (
+                  <div key={kpi.label} className="espresso-card rounded-2xl p-4 space-y-1">
+                    <div className="text-[11px] font-semibold text-[#AB9884]">{kpi.label}</div>
+                    <div className="text-xl font-extrabold text-[#F6EFE6]">{kpi.val}</div>
+                    <div className="text-[11px] text-[#8E7C6A]">{kpi.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Breakdown cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="espresso-card rounded-2xl p-5 space-y-3">
+                  <h2 className="text-sm font-bold text-[#F6EFE6]">Questions by Subject</h2>
+                  {(["Physics", "Chemistry", "Mathematics"] as Subject[]).map((subj) => {
+                    const count = overview.counts.bySubject[subj] ?? 0;
+                    const pct =
+                      overview.counts.totalQuestions > 0
+                        ? Math.round((count / overview.counts.totalQuestions) * 100)
+                        : 0;
+                    return (
+                      <div key={subj} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="font-semibold text-[#F6EFE6]">{subj}</span>
+                          <span className="text-[#AB9884]">
+                            {count.toLocaleString()} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[#1C140E] overflow-hidden">
+                          <div
+                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full bg-gradient-to-r from-[#F2BE54] to-[#CF6D28]"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="espresso-card rounded-2xl p-5 space-y-3">
+                  <h2 className="text-sm font-bold text-[#F6EFE6]">Questions by Difficulty</h2>
+                  {(["Easy", "Medium", "Hard"] as Difficulty[]).map((diff) => {
+                    const count = overview.counts.byDifficulty[diff] ?? 0;
+                    const pct =
+                      overview.counts.totalQuestions > 0
+                        ? Math.round((count / overview.counts.totalQuestions) * 100)
+                        : 0;
+                    return (
+                      <div key={diff} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="font-semibold text-[#F6EFE6]">{diff}</span>
+                          <span className="text-[#AB9884]">
+                            {count.toLocaleString()} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[#1C140E] overflow-hidden">
+                          <div
+                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full bg-gradient-to-r from-[#38C993] to-[#218D66]"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Recent Test Sessions across all users */}
+              <div className="espresso-card rounded-2xl p-5 space-y-3">
+                <h2 className="text-sm font-bold text-[#F6EFE6]">
+                  Recent Platform Test Sessions (All Students)
+                </h2>
+                {overview.recentSessions.length === 0 ? (
+                  <p className="text-xs text-[#AB9884]">No test sessions recorded yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="text-[#AB9884] border-b border-[#36271C]">
+                        <tr>
+                          <th className="py-2 pr-3">ID</th>
+                          <th className="py-2 pr-3">Student</th>
+                          <th className="py-2 pr-3">Test Title</th>
+                          <th className="py-2 pr-3">Mode</th>
+                          <th className="py-2 pr-3">Score</th>
+                          <th className="py-2 pr-3">Accuracy</th>
+                          <th className="py-2 pr-3">Status</th>
+                          <th className="py-2 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#2B1F16]">
+                        {overview.recentSessions.map((s) => (
+                          <tr key={s.id}>
+                            <td className="py-2.5 pr-3 font-mono text-[#AB9884]">#{s.id}</td>
+                            <td className="py-2.5 pr-3">
+                              <div className="font-semibold text-[#F6EFE6]">{s.user_name}</div>
+                              <div className="text-[11px] text-[#8E7C6A]">{s.user_email}</div>
+                            </td>
+                            <td className="py-2.5 pr-3 text-[#F6EFE6] max-w-[220px] truncate">
+                              {s.title}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              <span className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold">
+                                {s.mode}
+                              </span>
+                            </td>
+                            <td className="py-2.5 pr-3 font-bold text-[#F4BE52]">
+                              {s.score}/{s.max_score}
+                            </td>
+                            <td className="py-2.5 pr-3">{Math.round(s.accuracy)}%</td>
+                            <td className="py-2.5 pr-3">
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  s.status === "COMPLETED" ? "text-[#38C993]" : "text-[#F4BE52]"
+                                }`}
+                              >
+                                {s.status}
+                              </span>
+                            </td>
+                            <td className="py-2.5 text-right space-x-2 whitespace-nowrap">
+                              <Link
+                                href={`/session/${s.id}`}
+                                className="text-[#F4BE52] hover:underline font-semibold"
+                              >
+                                Inspect
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => deleteSession(s.id)}
+                                className="text-[#EF6B63] hover:underline font-semibold"
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Audit Logs */}
+              <div className="espresso-card rounded-2xl p-5 space-y-3">
+                <h2 className="text-sm font-bold text-[#F6EFE6]">Admin Audit Log</h2>
+                {overview.auditLogs.length === 0 ? (
+                  <p className="text-xs text-[#AB9884]">
+                    Admin create, update, and delete actions will appear here.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    {overview.auditLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#16100B] border border-[#2B1F16] px-3.5 py-2 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] font-bold text-[10px]">
+                            {log.action}
+                          </span>
+                          <span className="font-semibold text-[#F6EFE6]">
+                            {log.entity_type}
+                            {log.entity_id ? ` #${log.entity_id}` : ""}
+                          </span>
+                          {log.details && (
+                            <span className="text-[#AB9884]">· {log.details}</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[#8E7C6A]">
+                          {log.admin_email || "System"} ·{" "}
+                          {new Date(log.created_at).toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : null}
+        </div>
+      )}
+
+      {/* TAB 2: QUESTIONS MANAGER */}
+      {tab === "questions" && (
+        <div className="space-y-4">
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
+            <div className="flex flex-wrap gap-2.5 items-center flex-1 min-w-[260px]">
+              <OriginSelect
+                value={qSubject}
+                onChange={(v) => {
+                  setQSubject(v);
+                  setQPage(1);
+                }}
+                className="w-40"
+                options={[
+                  { value: "All", label: "All Subjects" },
+                  { value: "Physics", label: "Physics" },
+                  { value: "Chemistry", label: "Chemistry" },
+                  { value: "Mathematics", label: "Mathematics" },
+                ]}
+              />
+              <OriginSelect
+                value={qDifficulty}
+                onChange={(v) => {
+                  setQDifficulty(v);
+                  setQPage(1);
+                }}
+                className="w-36"
+                options={[
+                  { value: "All", label: "All Levels" },
+                  { value: "Easy", label: "Easy" },
+                  { value: "Medium", label: "Medium" },
+                  { value: "Hard", label: "Hard" },
+                ]}
+              />
+              <OriginSelect
+                value={qType}
+                onChange={(v) => {
+                  setQType(v);
+                  setQPage(1);
+                }}
+                className="w-36"
+                options={[
+                  { value: "All", label: "All Types" },
+                  { value: "MCQ", label: "MCQ" },
+                  { value: "NUMERICAL", label: "Numerical" },
+                ]}
+              />
+              <SearchExpandInput
+                value={qSearch}
+                onChange={(val) => {
+                  setQSearch(val);
+                  setQPage(1);
+                }}
+                placeholder="Search ID, LaTeX text, chapter..."
+                collapsedLabel="Search Qs"
+                expandedWidthClass="w-64 max-w-full"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <MagneticButton
+                type="button"
+                strength={6}
+                onClick={() => setBulkOpen(true)}
+                className="px-4 py-2 rounded-xl border border-[#3E2D20] bg-[#1E1610] hover:border-[#E5A93C]/50 text-xs font-bold text-[#F6EFE6]"
+              >
+                Bulk JSON Import
+              </MagneticButton>
+              <MagneticButton
+                type="button"
+                strength={6}
+                onClick={() => {
+                  setQForm(EMPTY_Q_FORM);
+                  setQModalOpen(true);
+                }}
+                className="gradient-btn-brand px-4 py-2 rounded-xl text-xs font-extrabold"
+              >
+                + Add Question
+              </MagneticButton>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-[#AB9884] px-1">
+            <span>
+              Showing page {qPage} of {qTotalPages} ({qTotal.toLocaleString()} matching questions)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={qPage <= 1 || qLoading}
+                onClick={() => setQPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1 rounded-lg bg-[#1C140E] border border-[#36271C] disabled:opacity-40 font-semibold text-[#F6EFE6]"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={qPage >= qTotalPages || qLoading}
+                onClick={() => setQPage((p) => Math.min(qTotalPages, p + 1))}
+                className="px-3 py-1 rounded-lg bg-[#1C140E] border border-[#36271C] disabled:opacity-40 font-semibold text-[#F6EFE6]"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {qLoading ? (
+              <div className="espresso-card rounded-2xl p-6 text-xs text-[#AB9884]">
+                Loading questions...
+              </div>
+            ) : questions.length === 0 ? (
+              <div className="espresso-card rounded-2xl p-6 text-xs text-[#AB9884]">
+                No questions match the selected filters.
+              </div>
+            ) : (
+              questions.map((q) => (
+                <div key={q.id} className="espresso-card rounded-2xl p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="font-mono font-bold text-[#F4BE52]">#{q.id}</span>
+                      <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] font-bold">
+                        {q.subject}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#241B14] text-[#D9C7B4]">
+                        {q.chapter}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#1C140E] border border-[#36271C] text-[#AB9884]">
+                        {q.difficulty} · {q.type}
+                        {q.year ? ` · ${q.year}` : ""}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => openEditQuestion(q)}
+                        className="px-3 py-1 rounded-lg bg-[#241B14] border border-[#E5A93C]/40 text-[#F4BE52] font-bold hover:bg-[#332419]"
+                      >
+                        Edit / Fix LaTeX
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteQuestion(q.id)}
+                        className="px-3 py-1 rounded-lg bg-[#3A1614] border border-[#EF6B63]/40 text-[#FFD0CD] font-bold hover:bg-[#4D1D1A]"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-sm text-[#F6EFE6] leading-relaxed">
+                    <MathText text={q.question_text} />
+                  </div>
+                  <div className="text-[11px] text-[#38C993] font-semibold">
+                    Correct Answer:{" "}
+                    {q.type === "MCQ" && q.options
+                      ? `Option ${Number(q.correct_answer) + 1}`
+                      : q.correct_answer}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: PYQ PAPERS MANAGER */}
+      {tab === "papers" && (
+        <div className="space-y-4">
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
+            <div className="flex flex-wrap gap-2.5 items-center flex-1">
+              <OriginSelect
+                value={pYear}
+                onChange={setPYear}
+                className="w-36"
+                options={[
+                  { value: "All", label: "All Years" },
+                  ...Array.from({ length: 24 }, (_, idx) => {
+                    const y = String(2025 - idx);
+                    return { value: y, label: y };
+                  }),
+                ]}
+              />
+              <SearchExpandInput
+                value={pSearch}
+                onChange={setPSearch}
+                placeholder="Search paper title or shift..."
+                collapsedLabel="Search Papers"
+                expandedWidthClass="w-60 max-w-full"
+              />
+            </div>
+
+            <MagneticButton
+              type="button"
+              strength={6}
+              onClick={() => {
+                setPForm({
+                  year: "2025",
+                  exam_name: "JEE Main",
+                  title: "",
+                  session_or_mode: "January Session",
+                  pdf_url: "",
+                  drive_file_id: "",
+                });
+                setPModalOpen(true);
+              }}
+              className="gradient-btn-brand px-4 py-2 rounded-xl text-xs font-extrabold"
+            >
+              + Add PYQ Paper
+            </MagneticButton>
+          </div>
+
+          {pLoading ? (
+            <div className="espresso-card rounded-2xl p-6 text-xs text-[#AB9884]">
+              Loading papers...
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {papers.map((p) => (
+                <div
+                  key={p.id}
+                  className="espresso-card rounded-2xl p-4 flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] mb-1">
+                      <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] font-bold">
+                        {p.year} · {p.exam_name}
+                      </span>
+                      <span className="font-mono text-[#8E7C6A]">#{p.id}</span>
+                    </div>
+                    <h3 className="text-sm font-bold text-[#F6EFE6]">{p.title}</h3>
+                    <p className="text-xs text-[#AB9884] mt-0.5">{p.session_or_mode}</p>
+                    <p className="text-[11px] font-mono text-[#7B6958] mt-1 truncate">
+                      ID: {p.drive_file_id}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#2B1F16] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPForm({
+                          id: p.id,
+                          year: String(p.year),
+                          exam_name: p.exam_name,
+                          title: p.title,
+                          session_or_mode: p.session_or_mode,
+                          pdf_url: p.pdf_url,
+                          drive_file_id: p.drive_file_id,
+                        });
+                        setPModalOpen(true);
+                      }}
+                      className="flex-1 py-1.5 rounded-lg bg-[#241B14] border border-[#E5A93C]/40 text-[#F4BE52] font-bold"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deletePaper(p.id)}
+                      className="px-3 py-1.5 rounded-lg bg-[#3A1614] border border-[#EF6B63]/40 text-[#FFD0CD] font-bold"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: STUDY NOTES MANAGER */}
+      {tab === "notes" && (
+        <div className="space-y-4">
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
+            <div className="flex flex-wrap gap-2.5 items-center flex-1">
+              <OriginSelect
+                value={nSubject}
+                onChange={setNSubject}
+                className="w-40"
+                options={[
+                  { value: "All", label: "All Subjects" },
+                  { value: "Physics", label: "Physics" },
+                  { value: "Chemistry", label: "Chemistry" },
+                  { value: "Mathematics", label: "Mathematics" },
+                ]}
+              />
+              <SearchExpandInput
+                value={nSearch}
+                onChange={setNSearch}
+                placeholder="Search note title or chapters..."
+                collapsedLabel="Search Notes"
+                expandedWidthClass="w-60 max-w-full"
+              />
+            </div>
+
+            <MagneticButton
+              type="button"
+              strength={6}
+              onClick={() => {
+                setNForm({
+                  subject: "Physics",
+                  unit: "Class XI",
+                  title: "",
+                  chapters: "",
+                  pages: "50",
+                  drive_file_id: "",
+                  pdf_url: "",
+                });
+                setNModalOpen(true);
+              }}
+              className="gradient-btn-brand px-4 py-2 rounded-xl text-xs font-extrabold"
+            >
+              + Add Study Note
+            </MagneticButton>
+          </div>
+
+          {nLoading ? (
+            <div className="espresso-card rounded-2xl p-6 text-xs text-[#AB9884]">
+              Loading study notes...
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {notes.map((n) => (
+                <div
+                  key={n.id}
+                  className="espresso-card rounded-2xl p-4 flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] mb-1">
+                      <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] font-bold">
+                        {n.subject} · {n.unit}
+                      </span>
+                      <span className="text-[#AB9884]">{n.pages} pages</span>
+                    </div>
+                    <h3 className="text-sm font-bold text-[#F6EFE6]">{n.title}</h3>
+                    <p className="text-xs text-[#B8A592] mt-1 line-clamp-2">{n.chapters}</p>
+                  </div>
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#2B1F16] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNForm({
+                          id: n.id,
+                          subject: n.subject,
+                          unit: n.unit,
+                          title: n.title,
+                          chapters: n.chapters,
+                          pages: String(n.pages),
+                          drive_file_id: n.drive_file_id,
+                          pdf_url: n.pdf_url,
+                        });
+                        setNModalOpen(true);
+                      }}
+                      className="flex-1 py-1.5 rounded-lg bg-[#241B14] border border-[#E5A93C]/40 text-[#F4BE52] font-bold"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteNote(n.id)}
+                      className="px-3 py-1.5 rounded-lg bg-[#3A1614] border border-[#EF6B63]/40 text-[#FFD0CD] font-bold"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 5: USERS & ROLES MANAGER */}
+      {tab === "users" && (
+        <div className="space-y-4">
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
+            <div className="flex flex-wrap gap-2.5 items-center flex-1">
+              <OriginSelect
+                value={uRole}
+                onChange={setURole}
+                className="w-40"
+                options={[
+                  { value: "ALL", label: "All Roles" },
+                  { value: "student", label: "Students Only" },
+                  { value: "admin", label: "Admins Only" },
+                ]}
+              />
+              <SearchExpandInput
+                value={uSearch}
+                onChange={setUSearch}
+                placeholder="Search name or email..."
+                collapsedLabel="Search Users"
+                expandedWidthClass="w-60 max-w-full"
+              />
+            </div>
+
+            <MagneticButton
+              type="button"
+              strength={6}
+              onClick={() => setUModalOpen(true)}
+              className="gradient-btn-brand px-4 py-2 rounded-xl text-xs font-extrabold"
+            >
+              + Create User
+            </MagneticButton>
+          </div>
+
+          <div className="espresso-card rounded-2xl p-4 overflow-x-auto">
+            {uLoading ? (
+              <div className="text-xs text-[#AB9884] p-2">Loading users...</div>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead className="text-[#AB9884] border-b border-[#36271C]">
+                  <tr>
+                    <th className="py-2 pr-3">User</th>
+                    <th className="py-2 pr-3">Role</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2 pr-3">Tests</th>
+                    <th className="py-2 pr-3">Accuracy</th>
+                    <th className="py-2 pr-3">Last Login</th>
+                    <th className="py-2 text-right">Manage</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2B1F16]">
+                  {users.map((u) => {
+                    const isSelf = u.id === currentAdminId;
+                    return (
+                      <tr key={u.id}>
+                        <td className="py-3 pr-3">
+                          <div className="font-bold text-[#F6EFE6]">
+                            {u.name}{" "}
+                            {isSelf && (
+                              <span className="text-[10px] text-[#F4BE52]">(You)</span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#8E7C6A]">
+                            {u.email} · {u.target_exam}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                              u.role === "admin"
+                                ? "bg-[#E5A93C]/20 text-[#F4BE52]"
+                                : "bg-[#241B14] text-[#D9C7B4]"
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <span
+                            className={`font-bold ${
+                              u.is_active ? "text-[#38C993]" : "text-[#EF6B63]"
+                            }`}
+                          >
+                            {u.is_active ? "Active" : "Deactivated"}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-3">
+                          {u.completedCount}/{u.sessionsCount}
+                        </td>
+                        <td className="py-3 pr-3">{u.avgAccuracy}%</td>
+                        <td className="py-3 pr-3 text-[#8E7C6A]">
+                          {u.last_login_at
+                            ? new Date(u.last_login_at).toLocaleDateString()
+                            : "Never"}
+                        </td>
+                        <td className="py-3 text-right space-x-2 whitespace-nowrap">
+                          {!isSelf && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateUserPatch(u.id, {
+                                    role: u.role === "admin" ? "student" : "admin",
+                                  })
+                                }
+                                className="px-2.5 py-1 rounded bg-[#241B14] border border-[#3E2D20] text-[#F4BE52] font-semibold"
+                              >
+                                {u.role === "admin" ? "Make Student" : "Make Admin"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateUserPatch(u.id, { is_active: !u.is_active })
+                                }
+                                className="px-2.5 py-1 rounded bg-[#241B14] border border-[#3E2D20] text-[#D9C7B4] font-semibold"
+                              >
+                                {u.is_active ? "Suspend" : "Activate"}
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResetPwTarget(u);
+                              setResetPwValue("");
+                            }}
+                            className="px-2.5 py-1 rounded bg-[#241B14] border border-[#3E2D20] text-[#F6EFE6] font-semibold"
+                          >
+                            Reset PW
+                          </button>
+                          {!isSelf && (
+                            <button
+                              type="button"
+                              onClick={() => deleteUser(u)}
+                              className="px-2.5 py-1 rounded bg-[#3A1614] border border-[#EF6B63]/40 text-[#FFD0CD] font-semibold"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ADD/EDIT QUESTION WITH LIVE KATEX PREVIEW */}
+      {qModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <form
+            onSubmit={saveQuestion}
+            className="espresso-card rounded-3xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-[#36271C] pb-3">
+              <h2 className="text-lg font-extrabold text-[#F6EFE6]">
+                {qForm.id ? `Edit Question #${qForm.id}` : "Create New Question"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setQModalOpen(false)}
+                className="px-3 py-1 rounded-lg bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Subject</label>
+                <OriginSelect
+                  value={qForm.subject}
+                  onChange={(v) => setQForm((s) => ({ ...s, subject: v as Subject }))}
+                  options={[
+                    { value: "Physics", label: "Physics" },
+                    { value: "Chemistry", label: "Chemistry" },
+                    { value: "Mathematics", label: "Mathematics" },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Difficulty</label>
+                <OriginSelect
+                  value={qForm.difficulty}
+                  onChange={(v) => setQForm((s) => ({ ...s, difficulty: v as Difficulty }))}
+                  options={[
+                    { value: "Easy", label: "Easy" },
+                    { value: "Medium", label: "Medium" },
+                    { value: "Hard", label: "Hard" },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Type</label>
+                <OriginSelect
+                  value={qForm.type}
+                  onChange={(v) => setQForm((s) => ({ ...s, type: v as QuestionType }))}
+                  options={[
+                    { value: "MCQ", label: "MCQ" },
+                    { value: "NUMERICAL", label: "Numerical" },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Year</label>
+                <input
+                  type="number"
+                  min={2002}
+                  max={2026}
+                  value={qForm.year}
+                  onChange={(e) => setQForm((s) => ({ ...s, year: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Chapter</label>
+                <input
+                  required
+                  value={qForm.chapter}
+                  onChange={(e) => setQForm((s) => ({ ...s, chapter: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Topic</label>
+                <input
+                  required
+                  value={qForm.topic}
+                  onChange={(e) => setQForm((s) => ({ ...s, topic: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Shift / Tag</label>
+                <input
+                  value={qForm.shift}
+                  onChange={(e) => setQForm((s) => ({ ...s, shift: e.target.value }))}
+                  placeholder="e.g. Jan 22 Shift 1"
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                  Question Text (supports $...$ / $$...$$ LaTeX)
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={qForm.question_text}
+                  onChange={(e) => setQForm((s) => ({ ...s, question_text: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs font-mono text-[#F6EFE6]"
+                />
+              </div>
+              <div className="rounded-xl bg-[#120D09] border border-[#36271C] p-3">
+                <div className="text-[11px] font-bold text-[#F4BE52] mb-1.5">
+                  Live KaTeX Preview
+                </div>
+                <div className="text-xs text-[#F6EFE6] leading-relaxed">
+                  {qForm.question_text ? (
+                    <MathText text={qForm.question_text} />
+                  ) : (
+                    <span className="text-[#7B6958]">Preview will appear here...</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {qForm.type === "MCQ" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(["optA", "optB", "optC", "optD"] as const).map((key, idx) => (
+                  <div key={key}>
+                    <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                      Option {idx + 1}
+                    </label>
+                    <input
+                      required
+                      value={qForm[key]}
+                      onChange={(e) => setQForm((s) => ({ ...s, [key]: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                  Correct Answer {qForm.type === "MCQ" ? "(0, 1, 2, or 3)" : "(numeric value)"}
+                </label>
+                <input
+                  required
+                  value={qForm.correct_answer}
+                  onChange={(e) => setQForm((s) => ({ ...s, correct_answer: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                  Formula Hint (optional)
+                </label>
+                <input
+                  value={qForm.formula_hint}
+                  onChange={(e) => setQForm((s) => ({ ...s, formula_hint: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                  Solution Steps (LaTeX)
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={qForm.solution_steps}
+                  onChange={(e) => setQForm((s) => ({ ...s, solution_steps: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs font-mono text-[#F6EFE6]"
+                />
+              </div>
+              <div className="rounded-xl bg-[#120D09] border border-[#36271C] p-3">
+                <div className="text-[11px] font-bold text-[#38C993] mb-1.5">
+                  Solution KaTeX Preview
+                </div>
+                <div className="text-xs text-[#F6EFE6] leading-relaxed">
+                  {qForm.solution_steps ? (
+                    <MathText text={qForm.solution_steps} />
+                  ) : (
+                    <span className="text-[#7B6958]">Solution preview...</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setQModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={qSaving}
+                className="gradient-btn-brand px-5 py-2 rounded-xl text-xs font-extrabold disabled:opacity-60"
+              >
+                {qSaving ? "Saving..." : qForm.id ? "Save Changes" : "Create Question"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: BULK JSON IMPORT */}
+      {bulkOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={submitBulkImport}
+            className="espresso-card rounded-3xl p-6 w-full max-w-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-[#F6EFE6]">Bulk Import Questions (JSON)</h2>
+              <button
+                type="button"
+                onClick={() => setBulkOpen(false)}
+                className="px-3 py-1 rounded-lg bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Close
+              </button>
+            </div>
+            <textarea
+              required
+              rows={10}
+              value={bulkJson}
+              onChange={(e) => setBulkJson(e.target.value)}
+              placeholder='[{"subject":"Physics","chapter":"Electrostatics","topic":"Gauss Law","difficulty":"Medium","type":"MCQ","year":2025,"question_text":"...","options":["A","B","C","D"],"correct_answer":"0","solution_steps":"..."}]'
+              className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs font-mono text-[#F6EFE6]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkOpen(false)}
+                className="px-4 py-2 rounded-xl bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={bulkSaving}
+                className="gradient-btn-brand px-5 py-2 rounded-xl text-xs font-extrabold disabled:opacity-60"
+              >
+                {bulkSaving ? "Importing..." : "Import to Database"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: ADD/EDIT PYQ PAPER */}
+      {pModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={savePaper}
+            className="espresso-card rounded-3xl p-6 w-full max-w-lg space-y-3.5"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-[#F6EFE6]">
+                {pForm.id ? "Edit PYQ Paper" : "Add PYQ Paper"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPModalOpen(false)}
+                className="px-3 py-1 rounded-lg bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Year</label>
+                <input
+                  required
+                  type="number"
+                  min={2002}
+                  max={2026}
+                  value={pForm.year}
+                  onChange={(e) => setPForm((s) => ({ ...s, year: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Exam</label>
+                <input
+                  required
+                  value={pForm.exam_name}
+                  onChange={(e) => setPForm((s) => ({ ...s, exam_name: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Paper Title</label>
+              <input
+                required
+                value={pForm.title}
+                onChange={(e) => setPForm((s) => ({ ...s, title: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                Session / Mode
+              </label>
+              <input
+                required
+                value={pForm.session_or_mode}
+                onChange={(e) => setPForm((s) => ({ ...s, session_or_mode: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">PDF URL</label>
+              <input
+                required
+                type="url"
+                value={pForm.pdf_url}
+                onChange={(e) => setPForm((s) => ({ ...s, pdf_url: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                Drive / Storage File ID
+              </label>
+              <input
+                required
+                value={pForm.drive_file_id}
+                onChange={(e) => setPForm((s) => ({ ...s, drive_file_id: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="submit"
+                disabled={pSaving}
+                className="gradient-btn-brand px-5 py-2 rounded-xl text-xs font-extrabold disabled:opacity-60"
+              >
+                {pSaving ? "Saving..." : "Save Paper"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: ADD/EDIT STUDY NOTE */}
+      {nModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={saveNote}
+            className="espresso-card rounded-3xl p-6 w-full max-w-lg space-y-3.5"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-[#F6EFE6]">
+                {nForm.id ? "Edit Study Note" : "Add Study Note"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setNModalOpen(false)}
+                className="px-3 py-1 rounded-lg bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Subject</label>
+                <OriginSelect
+                  value={nForm.subject}
+                  onChange={(v) => setNForm((s) => ({ ...s, subject: v as Subject }))}
+                  options={[
+                    { value: "Physics", label: "Physics" },
+                    { value: "Chemistry", label: "Chemistry" },
+                    { value: "Mathematics", label: "Mathematics" },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Unit</label>
+                <input
+                  required
+                  value={nForm.unit}
+                  onChange={(e) => setNForm((s) => ({ ...s, unit: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Title</label>
+                <input
+                  required
+                  value={nForm.title}
+                  onChange={(e) => setNForm((s) => ({ ...s, title: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Pages</label>
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  value={nForm.pages}
+                  onChange={(e) => setNForm((s) => ({ ...s, pages: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                Chapters Covered
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={nForm.chapters}
+                onChange={(e) => setNForm((s) => ({ ...s, chapters: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">PDF URL</label>
+              <input
+                required
+                type="url"
+                value={nForm.pdf_url}
+                onChange={(e) => setNForm((s) => ({ ...s, pdf_url: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                Drive File ID
+              </label>
+              <input
+                required
+                value={nForm.drive_file_id}
+                onChange={(e) => setNForm((s) => ({ ...s, drive_file_id: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="submit"
+                disabled={nSaving}
+                className="gradient-btn-brand px-5 py-2 rounded-xl text-xs font-extrabold disabled:opacity-60"
+              >
+                {nSaving ? "Saving..." : "Save Note"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: CREATE USER */}
+      {uModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={createUser}
+            className="espresso-card rounded-3xl p-6 w-full max-w-md space-y-3.5"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-[#F6EFE6]">Create User Account</h2>
+              <button
+                type="button"
+                onClick={() => setUModalOpen(false)}
+                className="px-3 py-1 rounded-lg bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Close
+              </button>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Name</label>
+              <input
+                required
+                value={uForm.name}
+                onChange={(e) => setUForm((s) => ({ ...s, name: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Email</label>
+              <input
+                required
+                type="email"
+                value={uForm.email}
+                onChange={(e) => setUForm((s) => ({ ...s, email: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Password</label>
+              <input
+                required
+                type="password"
+                minLength={6}
+                value={uForm.password}
+                onChange={(e) => setUForm((s) => ({ ...s, password: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Role</label>
+                <OriginSelect
+                  value={uForm.role}
+                  onChange={(v) => setUForm((s) => ({ ...s, role: v as UserRole }))}
+                  options={[
+                    { value: "student", label: "Student" },
+                    { value: "admin", label: "Admin" },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#AB9884] mb-1">
+                  Target Exam
+                </label>
+                <input
+                  required
+                  value={uForm.target_exam}
+                  onChange={(e) => setUForm((s) => ({ ...s, target_exam: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                disabled={uSaving}
+                className="gradient-btn-brand px-5 py-2 rounded-xl text-xs font-extrabold disabled:opacity-60"
+              >
+                {uSaving ? "Creating..." : "Create User"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: RESET USER PASSWORD */}
+      {resetPwTarget && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await updateUserPatch(resetPwTarget.id, { new_password: resetPwValue });
+              setResetPwTarget(null);
+            }}
+            className="espresso-card rounded-3xl p-6 w-full max-w-sm space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-[#F6EFE6]">Reset Password</h2>
+              <button
+                type="button"
+                onClick={() => setResetPwTarget(null)}
+                className="px-2.5 py-1 rounded-lg bg-[#241B14] text-xs font-bold text-[#AB9884]"
+              >
+                Close
+              </button>
+            </div>
+            <p className="text-xs text-[#AB9884]">
+              Setting new password for <strong className="text-[#F6EFE6]">{resetPwTarget.email}</strong>
+            </p>
+            <input
+              required
+              type="password"
+              minLength={6}
+              value={resetPwValue}
+              onChange={(e) => setResetPwValue(e.target.value)}
+              placeholder="New password (min 6 chars)"
+              className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] text-xs text-[#F6EFE6]"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="gradient-btn-brand px-4 py-2 rounded-xl text-xs font-extrabold"
+              >
+                Update Password
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

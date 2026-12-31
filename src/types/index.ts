@@ -3,13 +3,17 @@ export type Difficulty = "Easy" | "Medium" | "Hard";
 export type QuestionType = "MCQ" | "NUMERICAL";
 export type SessionMode = "PRACTICE" | "MOCK";
 export type SessionStatus = "IN_PROGRESS" | "COMPLETED";
+export type UserRole = "student" | "admin";
 
 export interface User {
   id: number;
   name: string;
   email: string;
+  role: UserRole;
+  is_active: boolean;
   target_exam: string;
   created_at: string;
+  last_login_at?: string | null;
 }
 
 export interface Question {
@@ -39,6 +43,18 @@ export interface PyqPaper {
   pdf_url: string;
   drive_file_id: string;
   gist_source: string;
+}
+
+export interface StudyNote {
+  id: number;
+  subject: Subject;
+  unit: string;
+  title: string;
+  chapters: string;
+  pages: number;
+  drive_file_id: string;
+  pdf_url: string;
+  created_at?: string;
 }
 
 export interface TestSession {

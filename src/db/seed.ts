@@ -4,12 +4,16 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { getDb } from "./index";
 import { PYQ_PAPERS_SEED } from "./pyq-papers-data";
+import { STUDY_NOTES_DATA } from "./notes-data";
 import { PHYSICS_QUESTIONS } from "./questions-physics";
 import { CHEMISTRY_QUESTIONS } from "./questions-chemistry";
 import { MATH_QUESTIONS } from "./questions-math";
 import { JEE_2025_JAN22_S1_QUESTIONS } from "./questions-2025-jan22-s1";
 import { JEE_2025_MORE_QUESTIONS } from "./questions-2025-more";
 import { upsertQuestionsBatch, type QuestionUpsertInput } from "@/lib/question-dedupe";
+
+export const DEFAULT_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "admin@jeeprep.in").trim().toLowerCase();
+export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "JeeprepAdmin@2026";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -95,15 +99,59 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
     });
   }
 
+  const nCountRow = await db.queryOne<{ c: number | string }>(
+    "SELECT COUNT(*) as c FROM study_notes"
+  );
+
+  if (Number(nCountRow?.c ?? 0) === 0) {
+    await db.transaction(async (tx) => {
+      for (const n of STUDY_NOTES_DATA) {
+        await tx.execute(
+          `INSERT INTO study_notes (
+            subject, unit, title, chapters, pages, drive_file_id, pdf_url, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (pdf_url) DO NOTHING`,
+          [n.subject, n.unit, n.title, n.chapters, n.pages, n.drive_file_id, n.pdf_url, now]
+        );
+      }
+    });
+  }
+
   const demoUser = await db.queryOne<{ id: number }>(
     "SELECT id FROM users WHERE email = ?",
     ["aspirant@jeeprep.in"]
   );
   if (!demoUser) {
     await db.execute(
-      "INSERT INTO users (name, email, password_hash, target_exam, created_at) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at) VALUES (?, ?, ?, 'student', 1, ?, ?)",
       ["JEE Aspirant", "aspirant@jeeprep.in", hashPassword("jee2026"), "JEE Main 2026", now]
     );
+  }
+
+  const existingAdmin = await db.queryOne<{ id: number }>(
+    "SELECT id FROM users WHERE role = 'admin' LIMIT 1"
+  );
+  if (!existingAdmin) {
+    const emailMatch = await db.queryOne<{ id: number }>(
+      "SELECT id FROM users WHERE email = ?",
+      [DEFAULT_ADMIN_EMAIL]
+    );
+    if (emailMatch) {
+      await db.execute(
+        "UPDATE users SET role = 'admin', is_active = 1 WHERE id = ?",
+        [emailMatch.id]
+      );
+    } else {
+      await db.execute(
+        "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at) VALUES (?, ?, ?, 'admin', 1, ?, ?)",
+        [
+          "Platform Admin",
+          DEFAULT_ADMIN_EMAIL,
+          hashPassword(DEFAULT_ADMIN_PASSWORD),
+          "JEE Main Admin",
+          now,
+        ]
+      );
+    }
   }
 
   const finalQ = await db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions");

@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { ensureSeeded, verifyPassword } from "@/db/seed";
 import {
   createSessionToken,
+  mapUserRow,
   SESSION_COOKIE_NAME,
   setSessionCookieOptions,
 } from "@/lib/auth";
@@ -32,10 +33,13 @@ export async function POST(req: Request) {
       name: string;
       email: string;
       password_hash: string;
+      role: string;
+      is_active: number | boolean;
       target_exam: string;
       created_at: string;
+      last_login_at: string | null;
     }>(
-      "SELECT id, name, email, password_hash, target_exam, created_at FROM users WHERE email = ?",
+      "SELECT id, name, email, password_hash, role, is_active, target_exam, created_at, last_login_at FROM users WHERE email = ?",
       [email]
     );
 
@@ -43,16 +47,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
-    const token = createSessionToken(row.id, row.email);
-    const res = NextResponse.json({
-      user: {
-        id: row.id,
-        name: row.name,
-        email: row.email,
-        target_exam: row.target_exam,
-        created_at: row.created_at,
-      },
-    });
+    if (!Boolean(Number(row.is_active ?? 1))) {
+      return NextResponse.json(
+        { error: "This account has been deactivated by an administrator." },
+        { status: 403 }
+      );
+    }
+
+    const now = new Date().toISOString();
+    await db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", [now, row.id]);
+
+    const user = mapUserRow({ ...row, last_login_at: now });
+    const token = createSessionToken(user.id, user.email, user.role);
+    const res = NextResponse.json({ user });
     res.cookies.set(SESSION_COOKIE_NAME, token, setSessionCookieOptions(req));
     return res;
   } catch (err) {

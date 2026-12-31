@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { getCurrentUser } from "@/lib/auth";
 import { findPaperQuestionSolution } from "@/lib/pyq-pdf-service";
 import type { PyqPaper, Subject } from "@/types";
 
@@ -9,6 +10,10 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   await ensureSeeded();
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   const { id } = await context.params;
   const paperId = Number(id);
   if (!Number.isInteger(paperId) || paperId <= 0) {

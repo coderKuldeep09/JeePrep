@@ -109,6 +109,11 @@ export async function upsertQuestionsBatch(
 
     dedupedRemoved = removed;
 
+    const pendingInserts: Array<{
+      normalized: string;
+      values: Array<string | number | null>;
+    }> = [];
+
     for (const q of items) {
       const normalized = normalizeQuestionText(q.question_text);
       const existingId = keptByKey.get(normalized);
@@ -146,12 +151,10 @@ export async function upsertQuestionsBatch(
         );
         updated++;
       } else {
-        const newId = await tx.insertAndGetId(
-          `INSERT INTO questions (
-            subject, chapter, topic, difficulty, type, year, shift,
-            question_text, options_json, correct_answer, solution_steps, formula_hint, source, created_by, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
+        keptByKey.set(normalized, -1);
+        pendingInserts.push({
+          normalized,
+          values: [
             q.subject,
             q.chapter,
             q.topic,
@@ -167,11 +170,26 @@ export async function upsertQuestionsBatch(
             source,
             createdBy,
             now,
-          ]
-        );
-        keptByKey.set(normalized, newId);
-        inserted++;
+          ],
+        });
       }
+    }
+
+    const CHUNK_SIZE = 200;
+    for (let i = 0; i < pendingInserts.length; i += CHUNK_SIZE) {
+      const chunk = pendingInserts.slice(i, i + CHUNK_SIZE);
+      const placeholders = chunk
+        .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .join(", ");
+      const flatParams = chunk.flatMap((c) => c.values);
+      await tx.execute(
+        `INSERT INTO questions (
+          subject, chapter, topic, difficulty, type, year, shift,
+          question_text, options_json, correct_answer, solution_steps, formula_hint, source, created_by, created_at
+        ) VALUES ${placeholders}`,
+        flatParams
+      );
+      inserted += chunk.length;
     }
   });
 

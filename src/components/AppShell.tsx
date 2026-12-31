@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@/types";
 import { useExamLock } from "./ExamLockContext";
 import { HoldConfirmButton, MagneticButton, MagneticLink, TabPillGlide } from "./MotionPrimitives";
@@ -12,7 +12,7 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { id: "overview", href: "/dashboard", label: "Overview" },
   { id: "practice", href: "/practice", label: "Practice" },
   { id: "mock-test", href: "/mock-test", label: "Mock Tests" },
@@ -22,11 +22,28 @@ const NAV_ITEMS = [
 
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const { locked: examLocked, lockReason, setExamLock } = useExamLock();
 
+  const navItems =
+    user.role === "admin"
+      ? [...BASE_NAV_ITEMS, { id: "admin", href: "/admin", label: "Admin" }]
+      : BASE_NAV_ITEMS;
+
   const activeNavId =
-    NAV_ITEMS.find((item) => pathname.startsWith(item.href))?.id ?? "overview";
+    navItems.find((item) => pathname.startsWith(item.href))?.id ?? "overview";
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.push("/login");
+      router.refresh();
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
@@ -90,7 +107,7 @@ export function AppShell({ user, children }: AppShellProps) {
             ) : (
               <nav key="navbar-unlocked" className="hidden lg:flex items-center animate-origin-pop">
                 <TabPillGlide
-                  items={NAV_ITEMS}
+                  items={navItems}
                   activeId={activeNavId}
                   persistenceKey="main-navbar"
                   magneticStrength={8}
@@ -107,27 +124,35 @@ export function AppShell({ user, children }: AppShellProps) {
                   <span className="px-3.5 py-1.5 rounded-full text-xs">
                     {user.name} · {user.target_exam}
                   </span>
-                  <span className="px-3.5 py-1.5 rounded-full text-xs">Home</span>
+                  <span className="px-3.5 py-1.5 rounded-full text-xs">Sign Out</span>
                 </div>
               ) : (
                 <>
                   <MagneticLink
-                    href="/reports"
+                    href={user.role === "admin" ? "/admin" : "/reports"}
                     strength={6}
                     className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
-                    title="Open Student Reports"
+                    title={user.role === "admin" ? "Open Admin Console" : "Open Student Reports"}
                   >
                     <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
-                    <span className="text-[#AB9884]">· {user.target_exam}</span>
+                    {user.role === "admin" ? (
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#E5A93C]/20 text-[#F4BE52] text-[10px] font-extrabold uppercase">
+                        Admin
+                      </span>
+                    ) : (
+                      <span className="text-[#AB9884]">· {user.target_exam}</span>
+                    )}
                   </MagneticLink>
-                  <MagneticLink
-                    href="/"
+                  <MagneticButton
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={handleLogout}
                     strength={7}
-                    className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6] transition-colors"
-                    title="Home / Landing Page"
+                    className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#EF6B63]/60 hover:text-[#FFD0CD] text-xs font-semibold text-[#F6EFE6] transition-colors disabled:opacity-60"
+                    title="Sign out of your account"
                   >
-                    Home
-                  </MagneticLink>
+                    {loggingOut ? "..." : "Sign Out"}
+                  </MagneticButton>
                 </>
               )}
             </div>
@@ -174,7 +199,7 @@ export function AppShell({ user, children }: AppShellProps) {
             </div>
 
             <div className="space-y-1.5">
-              {NAV_ITEMS.map((item, idx) => {
+              {navItems.map((item, idx) => {
                 const active = pathname.startsWith(item.href);
                 return (
                   <Link
@@ -199,9 +224,26 @@ export function AppShell({ user, children }: AppShellProps) {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#1C1510] border border-[#36271C] p-3.5 text-xs space-y-1">
-            <div className="font-bold text-[#F6EFE6]">{user.name}</div>
-            <div className="text-[#AB9884]">{user.target_exam} Aspirant</div>
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-[#1C1510] border border-[#36271C] p-3.5 text-xs space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-[#F6EFE6] truncate">{user.name}</span>
+                {user.role === "admin" && (
+                  <span className="px-1.5 py-0.5 rounded bg-[#E5A93C]/20 text-[#F4BE52] text-[10px] font-bold uppercase">
+                    Admin
+                  </span>
+                )}
+              </div>
+              <div className="text-[#AB9884] truncate">{user.email}</div>
+            </div>
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={handleLogout}
+              className="w-full py-2.5 rounded-xl bg-[#241614] border border-[#EF6B63]/40 text-xs font-bold text-[#FFD0CD] hover:bg-[#321B18]"
+            >
+              {loggingOut ? "Signing Out..." : "Sign Out"}
+            </button>
           </div>
         </aside>
       </div>

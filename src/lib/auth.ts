@@ -1,76 +1,211 @@
-import { cookies, headers } from "next/headers";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { cookies } from "next/headers";
 import { getDb } from "@/db";
-import { ensureSeeded, hashPassword } from "@/db/seed";
-import type { User } from "@/types";
+import { ensureSeeded } from "@/db/seed";
+import type { User, UserRole } from "@/types";
 
-export const DEFAULT_ASPIRANT_EMAIL = "aspirant@jeeprep.in";
 export const SESSION_COOKIE_NAME = "jee_session";
-export const DEVICE_COOKIE_NAME = "jee_profile_id";
-export const DEVICE_HEADER_NAME = "x-jee-profile-id";
+export const GOOGLE_STATE_COOKIE_NAME = "jee_google_state";
+export const DEFAULT_ASPIRANT_EMAIL = "aspirant@jeeprep.in";
 
-const VALID_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+interface RawUserRow {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  is_active: number | boolean;
+  target_exam: string;
+  created_at: string;
+  last_login_at?: string | null;
+}
 
-async function ensureUserByEmail(email: string, name: string): Promise<User> {
-  const db = await getDb();
+function getSecretFile(): string {
+  const isReadOnlyEnv = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  return isReadOnlyEnv
+    ? "/tmp/.auth-secret"
+    : path.join(process.cwd(), "data", ".auth-secret");
+}
 
-  let user = await db.queryOne<User>(
-    "SELECT id, name, email, target_exam, created_at FROM users WHERE email = ?",
-    [email]
-  );
-
-  if (!user) {
-    const now = new Date().toISOString();
-    await db.execute(
-      `INSERT INTO users (name, email, password_hash, target_exam, created_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (email) DO NOTHING`,
-      [name, email, hashPassword("jee2026"), "JEE Main 2026", now]
-    );
-    user = (await db.queryOne<User>(
-      "SELECT id, name, email, target_exam, created_at FROM users WHERE email = ?",
-      [email]
-    ))!;
+function getAuthSecret(): string {
+  if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16) {
+    return process.env.AUTH_SECRET;
   }
+  const secretFile = getSecretFile();
+  const dir = path.dirname(secretFile);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  if (fs.existsSync(secretFile)) {
+    return fs.readFileSync(secretFile, "utf8").trim();
+  }
+  const secret = crypto.randomBytes(32).toString("hex");
+  fs.writeFileSync(secretFile, secret, { encoding: "utf8", mode: 0o600 });
+  return secret;
+}
 
+export interface TokenPayload {
+  uid: number;
+  email: string;
+  role: UserRole;
+  exp: number;
+}
+
+export function mapUserRow(row: RawUserRow): User {
+  return {
+    id: Number(row.id),
+    name: row.name,
+    email: row.email,
+    role: row.role === "admin" ? "admin" : "student",
+    is_active: Boolean(Number(row.is_active ?? 1)),
+    target_exam: row.target_exam,
+    created_at: row.created_at,
+    last_login_at: row.last_login_at ?? null,
+  };
+}
+
+export function createSessionToken(userId: number, email: string, role: UserRole = "student"): string {
+  const payload: TokenPayload = {
+    uid: userId,
+    email,
+    role,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(encoded)
+    .digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export function verifySessionToken(token: string): TokenPayload | null {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(encoded)
+    .digest("base64url");
+
+  const sigBuf = Buffer.from(sig, "utf8");
+  const expBuf = Buffer.from(expectedSig, "utf8");
+  if (sigBuf.length !== expBuf.length) return null;
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as TokenPayload;
+    if (!parsed.uid || !parsed.exp || Date.now() > parsed.exp) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function createOAuthStateToken(nonce: string): string {
+  const payload = { nonce, exp: Date.now() + 10 * 60 * 1000 };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(encoded)
+    .digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export function verifyOAuthStateToken(token: string): boolean {
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(encoded)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig, "utf8");
+  const expBuf = Buffer.from(expectedSig, "utf8");
+  if (sigBuf.length !== expBuf.length) return false;
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as {
+      nonce?: string;
+      exp?: number;
+    };
+    return Boolean(parsed.nonce && parsed.exp && Date.now() <= parsed.exp);
+  } catch {
+    return false;
+  }
+}
+
+export function isGoogleOAuthConfigured(): boolean {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()
+  );
+}
+
+export function getGoogleRedirectUri(req: Request): string {
+  if (process.env.GOOGLE_REDIRECT_URI?.trim()) {
+    return process.env.GOOGLE_REDIRECT_URI.trim();
+  }
+  const forwardedHost = req.headers.get("x-forwarded-host");
+  const forwardedProto = req.headers.get("x-forwarded-proto") || "https";
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}/api/auth/google/callback`;
+  }
+  const url = new URL(req.url);
+  return `${url.origin}/api/auth/google/callback`;
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  await ensureSeeded();
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!token) return null;
+
+    const payload = verifySessionToken(token);
+    if (!payload) return null;
+
+    const db = await getDb();
+    const row = await db.queryOne<RawUserRow>(
+      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      [payload.uid]
+    );
+
+    if (!row) return null;
+    const mapped = mapUserRow(row);
+    if (!mapped.is_active) return null;
+    return mapped;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireAdminUser(): Promise<User | null> {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "admin") return null;
   return user;
 }
 
-export async function getCurrentUser(): Promise<User> {
-  await ensureSeeded();
-
-  let profileId: string | undefined;
+export function isHttpsRequest(req?: Request): boolean {
+  if (!req) return Boolean(process.env.VERCEL);
+  const proto = req.headers.get("x-forwarded-proto");
+  if (proto) return proto.split(",")[0].trim() === "https";
   try {
-    const cookieStore = await cookies();
-    profileId = cookieStore.get(DEVICE_COOKIE_NAME)?.value;
-    if (!profileId || !VALID_ID_RE.test(profileId)) {
-      const headerStore = await headers();
-      const hdr = headerStore.get(DEVICE_HEADER_NAME);
-      if (hdr && VALID_ID_RE.test(hdr)) {
-        profileId = hdr;
-      }
-    }
+    return new URL(req.url).protocol === "https:";
   } catch {
-    // Fallback outside request context
+    return false;
   }
-
-  if (profileId && VALID_ID_RE.test(profileId)) {
-    const shortTag = profileId.slice(0, 6).toUpperCase();
-    return ensureUserByEmail(`student-${profileId}@local.jeeprep`, `Aspirant #${shortTag}`);
-  }
-
-  return ensureUserByEmail(DEFAULT_ASPIRANT_EMAIL, "JEE Aspirant");
 }
 
-export function createSessionToken(_userId: number, _email: string): string {
-  return "";
-}
-
-export function setSessionCookieOptions(_req?: Request) {
+export function setSessionCookieOptions(req?: Request) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
     path: "/",
-    maxAge: 0,
-    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 7,
+    secure: isHttpsRequest(req),
   };
 }

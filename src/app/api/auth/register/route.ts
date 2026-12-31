@@ -4,10 +4,10 @@ import { getDb } from "@/db";
 import { ensureSeeded, hashPassword } from "@/db/seed";
 import {
   createSessionToken,
+  mapUserRow,
   SESSION_COOKIE_NAME,
   setSessionCookieOptions,
 } from "@/lib/auth";
-import type { User } from "@/types";
 
 const RegisterSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
@@ -45,16 +45,26 @@ export async function POST(req: Request) {
     const passwordHash = hashPassword(password);
     const now = new Date().toISOString();
     const userId = await db.insertAndGetId(
-      "INSERT INTO users (name, email, password_hash, target_exam, created_at) VALUES (?, ?, ?, ?, ?)",
-      [name, email, passwordHash, target_exam ?? "JEE Main 2026", now]
+      "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at, last_login_at) VALUES (?, ?, ?, 'student', 1, ?, ?, ?)",
+      [name, email, passwordHash, target_exam ?? "JEE Main 2026", now, now]
     );
 
-    const user = (await db.queryOne<User>(
-      "SELECT id, name, email, target_exam, created_at FROM users WHERE id = ?",
+    const row = (await db.queryOne<{
+      id: number;
+      name: string;
+      email: string;
+      role: string;
+      is_active: number | boolean;
+      target_exam: string;
+      created_at: string;
+      last_login_at: string | null;
+    }>(
+      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [userId]
     ))!;
 
-    const token = createSessionToken(user.id, user.email);
+    const user = mapUserRow(row);
+    const token = createSessionToken(user.id, user.email, user.role);
     const res = NextResponse.json({ user }, { status: 201 });
     res.cookies.set(SESSION_COOKIE_NAME, token, setSessionCookieOptions(req));
     return res;

@@ -1,0 +1,143 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { ensureSeeded, hashPassword } from "@/db/seed";
+import { mapUserRow, requireAdminUser } from "@/lib/auth";
+import { recordAdminAudit } from "@/lib/admin-audit";
+
+const CreateUserSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().toLowerCase(),
+  password: z.string().min(6).max(100),
+  role: z.enum(["student", "admin"]).default("student"),
+  target_exam: z.string().trim().min(2).max(50).default("JEE Main 2026"),
+});
+
+export async function GET(req: Request) {
+  await ensureSeeded();
+  const admin = await requireAdminUser();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
+  const db = await getDb();
+  const url = new URL(req.url);
+  const search = url.searchParams.get("search")?.trim();
+  const role = url.searchParams.get("role");
+
+  const where: string[] = [];
+  const params: Array<string | number> = [];
+
+  if (role && role !== "ALL") {
+    where.push("u.role = ?");
+    params.push(role);
+  }
+  if (search) {
+    where.push("(LOWER(u.name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?))");
+    const like = `%${search}%`;
+    params.push(like, like);
+  }
+
+  const rows = await db.queryAll<{
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    is_active: number | boolean;
+    target_exam: string;
+    created_at: string;
+    last_login_at: string | null;
+    sessions_count: number | string;
+    completed_count: number | string;
+    avg_accuracy: number | string | null;
+    bookmarks_count: number | string;
+  }>(
+    `SELECT u.id, u.name, u.email, u.role, u.is_active, u.target_exam, u.created_at, u.last_login_at,
+            COUNT(DISTINCT ts.id) as sessions_count,
+            SUM(CASE WHEN ts.status = 'COMPLETED' THEN 1 ELSE 0 END) as completed_count,
+            AVG(CASE WHEN ts.status = 'COMPLETED' THEN ts.accuracy ELSE NULL END) as avg_accuracy,
+            COUNT(DISTINCT b.id) as bookmarks_count
+     FROM users u
+     LEFT JOIN test_sessions ts ON ts.user_id = u.id
+     LEFT JOIN bookmarks b ON b.user_id = u.id
+     ${where.length ? "WHERE " + where.join(" AND ") : ""}
+     GROUP BY u.id
+     ORDER BY u.id DESC`,
+    params
+  );
+
+  const users = rows.map((r) => ({
+    ...mapUserRow(r),
+    sessionsCount: Number(r.sessions_count ?? 0),
+    completedCount: Number(r.completed_count ?? 0),
+    avgAccuracy: Math.round(Number(r.avg_accuracy ?? 0) * 10) / 10,
+    bookmarksCount: Number(r.bookmarks_count ?? 0),
+  }));
+
+  return NextResponse.json({ users });
+}
+
+export async function POST(req: Request) {
+  await ensureSeeded();
+  const admin = await requireAdminUser();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    const parsed = CreateUserSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Invalid user payload" },
+        { status: 400 }
+      );
+    }
+
+    const u = parsed.data;
+    const db = await getDb();
+    const existing = await db.queryOne<{ id: number }>("SELECT id FROM users WHERE email = ?", [u.email]);
+    if (existing) {
+      return NextResponse.json({ error: "Email already exists" }, { status: 409 });
+    }
+
+    const now = new Date().toISOString();
+    const newId = await db.insertAndGetId(
+      `INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at)
+       VALUES (?, ?, ?, ?, 1, ?, ?)`,
+      [u.name, u.email, hashPassword(u.password), u.role, u.target_exam, now]
+    );
+
+    const created = (await db.queryOne<{
+      id: number;
+      name: string;
+      email: string;
+      role: string;
+      is_active: number | boolean;
+      target_exam: string;
+      created_at: string;
+      last_login_at: string | null;
+    }>(
+      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      [newId]
+    ))!;
+
+    await recordAdminAudit(db, admin.id, "CREATE", "user", newId, `${u.email} (${u.role})`);
+
+    return NextResponse.json(
+      {
+        user: {
+          ...mapUserRow(created),
+          sessionsCount: 0,
+          completedCount: 0,
+          avgAccuracy: 0,
+          bookmarksCount: 0,
+        },
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    console.error("Admin create user error:", err);
+    return NextResponse.json({ error: "Failed to create user" }, { status: 500 });
+  }
+}

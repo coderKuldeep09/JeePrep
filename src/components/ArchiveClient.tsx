@@ -10,7 +10,7 @@ import {
   TabPillGlide,
 } from "./MotionPrimitives";
 import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
-import type { Difficulty, PyqPaper, Question, QuestionType, Subject } from "@/types";
+import type { Difficulty, PyqPaper, Question, QuestionType, StudyNote, Subject } from "@/types";
 
 const MathText = dynamic(() => import("./MathText").then((m) => m.MathText), {
   ssr: false,
@@ -21,9 +21,10 @@ export function ArchiveClient() {
   const [tab, setTab] = useState<"papers" | "notes" | "bank" | "bookmarks">("papers");
 
   // Notes state
+  const [notes, setNotes] = useState<StudyNote[]>(STUDY_NOTES_DATA);
   const [noteSubject, setNoteSubject] = useState<"All" | Subject>("All");
   const [noteSearch, setNoteSearch] = useState("");
-  const [previewNote, setPreviewNote] = useState<StudyNoteItem | null>(null);
+  const [previewNote, setPreviewNote] = useState<StudyNoteItem | StudyNote | null>(null);
 
   // Papers state
   const [papers, setPapers] = useState<PyqPaper[]>([]);
@@ -80,6 +81,18 @@ export function ArchiveClient() {
     totalQuestionsInDb: number;
   } | null>(null);
 
+  const loadNotes = useCallback(async () => {
+    const res = await fetch("/api/notes");
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.notes) && data.notes.length > 0) {
+        startTransition(() => {
+          setNotes(data.notes);
+        });
+      }
+    }
+  }, []);
+
   const loadPapers = useCallback(async () => {
     const params = new URLSearchParams({
       year: yearFilter,
@@ -126,9 +139,10 @@ export function ArchiveClient() {
   useEffect(() => {
     const t = window.setTimeout(() => {
       void loadPapers();
+      void loadNotes();
     }, 120);
     return () => window.clearTimeout(t);
-  }, [loadPapers]);
+  }, [loadPapers, loadNotes]);
 
   useEffect(() => {
     const delay = tab === "bank" ? 0 : 900;
@@ -572,10 +586,10 @@ export function ArchiveClient() {
               onChange={(val) => setNoteSubject(val as "All" | Subject)}
               className="flex-1 min-w-[130px] transition-all duration-300"
               options={[
-                { value: "All", label: `All Subjects (${STUDY_NOTES_DATA.length})` },
-                { value: "Physics", label: "Physics (7)" },
-                { value: "Chemistry", label: "Chemistry (6)" },
-                { value: "Mathematics", label: "Mathematics (26)" },
+                { value: "All", label: `All Subjects (${notes.length})` },
+                { value: "Physics", label: `Physics (${notes.filter((n) => n.subject === "Physics").length})` },
+                { value: "Chemistry", label: `Chemistry (${notes.filter((n) => n.subject === "Chemistry").length})` },
+                { value: "Mathematics", label: `Mathematics (${notes.filter((n) => n.subject === "Mathematics").length})` },
               ]}
             />
 
@@ -590,7 +604,7 @@ export function ArchiveClient() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {STUDY_NOTES_DATA.filter((n) => {
+            {notes.filter((n) => {
               if (noteSubject !== "All" && n.subject !== noteSubject) return false;
               const q = noteSearch.trim().toLowerCase();
               if (!q) return true;

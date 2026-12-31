@@ -65,6 +65,9 @@ const RestoreBackupSchema = z.object({
 export async function GET() {
   await ensureSeeded();
   const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   const db = await getDb();
 
   const sessionRows = await db.queryAll<{
@@ -187,6 +190,9 @@ export async function GET() {
 export async function POST(req: Request) {
   await ensureSeeded();
   const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   const db = await getDb();
 
   try {

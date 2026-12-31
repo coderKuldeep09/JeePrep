@@ -21,6 +21,14 @@ declare global {
   var __jeeSchemaInitPromise: Promise<void> | undefined;
 }
 
+const PG_SCHEMA = "jeeprep";
+const JEE_TABLES =
+  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs";
+const PG_TABLE_QUALIFY_RE = new RegExp(
+  `(\\b(?:FROM|JOIN|INTO|UPDATE|REFERENCES)\\s+)(?!${PG_SCHEMA}\\.)(${JEE_TABLES})\\b`,
+  "gi"
+);
+
 function getPostgresUrl(): string | undefined {
   return (
     process.env.DATABASE_URL_POOLED ||
@@ -31,31 +39,33 @@ function getPostgresUrl(): string | undefined {
   );
 }
 
-function toPgPlaceholders(sql: string): string {
+/** Rewrite `?` placeholders to `$1..$n` and scope unqualified JEEPrep tables to `jeeprep.*`. */
+function toPgSql(sql: string): string {
   let idx = 0;
-  return sql.replace(/\?/g, () => `$${++idx}`);
+  const withSchema = sql.replace(PG_TABLE_QUALIFY_RE, `$1${PG_SCHEMA}.$2`);
+  return withSchema.replace(/\?/g, () => `$${++idx}`);
 }
 
 function makePgClient(executor: Pool | PoolClient, pool: Pool): DbClient {
   const client: DbClient = {
     isPostgres: true,
     async queryAll<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
-      const res = await executor.query(toPgPlaceholders(sql), params);
+      const res = await executor.query(toPgSql(sql), params);
       return res.rows as T[];
     },
     async queryOne<T = Record<string, unknown>>(
       sql: string,
       params: unknown[] = []
     ): Promise<T | undefined> {
-      const res = await executor.query(toPgPlaceholders(sql), params);
+      const res = await executor.query(toPgSql(sql), params);
       return (res.rows[0] as T | undefined) ?? undefined;
     },
     async execute(sql: string, params: unknown[] = []) {
-      const res = await executor.query(toPgPlaceholders(sql), params);
+      const res = await executor.query(toPgSql(sql), params);
       return { changes: res.rowCount ?? 0 };
     },
     async insertAndGetId(sql: string, params: unknown[] = []): Promise<number> {
-      const pgSql = toPgPlaceholders(sql).replace(/;\s*$/, "") + " RETURNING id";
+      const pgSql = toPgSql(sql).replace(/;\s*$/, "") + " RETURNING id";
       const res = await executor.query(pgSql, params);
       return Number(res.rows[0]?.id ?? 0);
     },
@@ -63,6 +73,7 @@ function makePgClient(executor: Pool | PoolClient, pool: Pool): DbClient {
       const conn = await pool.connect();
       try {
         await conn.query("BEGIN");
+        await conn.query(`SET LOCAL search_path TO ${PG_SCHEMA}, public`);
         const txClient = makePgClient(conn, pool);
         const result = await fn(txClient);
         await conn.query("COMMIT");
@@ -123,14 +134,14 @@ function makeSqliteClient(db: SqliteDatabaseSync): DbClient {
     async insertAndGetId(sql: string, params: unknown[] = []): Promise<number> {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = db.prepare(sql).run(...(params as any[]));
-      return Number(res.lastInsertRowid);
+      return Number(res.lastInsertRowid ?? 0);
     },
     async transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T> {
-      db.exec("BEGIN TRANSACTION");
+      db.exec("BEGIN IMMEDIATE");
       try {
-        const res = await fn(client);
+        const result = await fn(client);
         db.exec("COMMIT");
-        return res;
+        return result;
       } catch (err) {
         db.exec("ROLLBACK");
         throw err;
@@ -142,16 +153,28 @@ function makeSqliteClient(db: SqliteDatabaseSync): DbClient {
 
 async function initPostgresSchema(pool: Pool): Promise<void> {
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS users (
+    CREATE SCHEMA IF NOT EXISTS ${PG_SCHEMA};
+    REVOKE ALL ON SCHEMA ${PG_SCHEMA} FROM PUBLIC;
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.users (
       id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin')),
+      is_active INTEGER NOT NULL DEFAULT 1,
       target_exam TEXT NOT NULL DEFAULT 'JEE Main 2026',
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      last_login_at TEXT
     );
 
-    CREATE TABLE IF NOT EXISTS questions (
+    ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
+    ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS is_active INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS last_login_at TEXT;
+
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_users_role ON ${PG_SCHEMA}.users(role);
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.questions (
       id SERIAL PRIMARY KEY,
       subject TEXT NOT NULL CHECK(subject IN ('Physics', 'Chemistry', 'Mathematics')),
       chapter TEXT NOT NULL,
@@ -166,16 +189,21 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       solution_steps TEXT NOT NULL,
       formula_hint TEXT,
       source TEXT NOT NULL DEFAULT 'JEE Main PYQ Bank',
-      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-      created_at TEXT NOT NULL
+      created_by INTEGER REFERENCES ${PG_SCHEMA}.users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT
     );
 
-    CREATE INDEX IF NOT EXISTS idx_questions_subject ON questions(subject);
-    CREATE INDEX IF NOT EXISTS idx_questions_difficulty ON questions(difficulty);
-    CREATE INDEX IF NOT EXISTS idx_questions_chapter ON questions(chapter);
-    CREATE INDEX IF NOT EXISTS idx_questions_type ON questions(type);
+    ALTER TABLE ${PG_SCHEMA}.questions ADD COLUMN IF NOT EXISTS updated_at TEXT;
 
-    CREATE TABLE IF NOT EXISTS pyq_papers (
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_questions_subject ON ${PG_SCHEMA}.questions(subject);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_questions_difficulty ON ${PG_SCHEMA}.questions(difficulty);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_questions_chapter ON ${PG_SCHEMA}.questions(chapter);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_questions_type ON ${PG_SCHEMA}.questions(type);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_questions_year ON ${PG_SCHEMA}.questions(year);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_questions_created_by ON ${PG_SCHEMA}.questions(created_by);
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.pyq_papers (
       id SERIAL PRIMARY KEY,
       year INTEGER NOT NULL,
       exam_name TEXT NOT NULL,
@@ -186,11 +214,25 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       gist_source TEXT NOT NULL DEFAULT 'https://gist.github.com/Alimammiya/d4279f7660aa6eca1fc873d81a4fdeaf'
     );
 
-    CREATE INDEX IF NOT EXISTS idx_pyq_papers_year ON pyq_papers(year);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_pyq_papers_year ON ${PG_SCHEMA}.pyq_papers(year);
 
-    CREATE TABLE IF NOT EXISTS test_sessions (
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.study_notes (
       id SERIAL PRIMARY KEY,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      subject TEXT NOT NULL CHECK(subject IN ('Physics', 'Chemistry', 'Mathematics')),
+      unit TEXT NOT NULL,
+      title TEXT NOT NULL,
+      chapters TEXT NOT NULL,
+      pages INTEGER NOT NULL DEFAULT 1,
+      drive_file_id TEXT NOT NULL,
+      pdf_url TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_study_notes_subject ON ${PG_SCHEMA}.study_notes(subject);
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.test_sessions (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES ${PG_SCHEMA}.users(id) ON DELETE CASCADE,
       mode TEXT NOT NULL CHECK(mode IN ('PRACTICE', 'MOCK')),
       title TEXT NOT NULL,
       subjects_json TEXT NOT NULL,
@@ -213,13 +255,14 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       completed_at TEXT
     );
 
-    CREATE INDEX IF NOT EXISTS idx_test_sessions_user ON test_sessions(user_id);
-    CREATE INDEX IF NOT EXISTS idx_test_sessions_mode ON test_sessions(mode);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_test_sessions_user ON ${PG_SCHEMA}.test_sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_test_sessions_mode ON ${PG_SCHEMA}.test_sessions(mode);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_test_sessions_status ON ${PG_SCHEMA}.test_sessions(status);
 
-    CREATE TABLE IF NOT EXISTS session_attempts (
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.session_attempts (
       id SERIAL PRIMARY KEY,
-      session_id INTEGER NOT NULL REFERENCES test_sessions(id) ON DELETE CASCADE,
-      question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+      session_id INTEGER NOT NULL REFERENCES ${PG_SCHEMA}.test_sessions(id) ON DELETE CASCADE,
+      question_id INTEGER NOT NULL REFERENCES ${PG_SCHEMA}.questions(id) ON DELETE CASCADE,
       question_order INTEGER NOT NULL,
       user_answer TEXT,
       is_correct INTEGER,
@@ -231,17 +274,46 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       UNIQUE(session_id, question_id)
     );
 
-    CREATE INDEX IF NOT EXISTS idx_session_attempts_session ON session_attempts(session_id);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_session_attempts_session ON ${PG_SCHEMA}.session_attempts(session_id);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_session_attempts_question ON ${PG_SCHEMA}.session_attempts(question_id);
 
-    CREATE TABLE IF NOT EXISTS bookmarks (
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.bookmarks (
       id SERIAL PRIMARY KEY,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES ${PG_SCHEMA}.users(id) ON DELETE CASCADE,
+      question_id INTEGER NOT NULL REFERENCES ${PG_SCHEMA}.questions(id) ON DELETE CASCADE,
       note TEXT,
       created_at TEXT NOT NULL,
       UNIQUE(user_id, question_id)
     );
+
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_bookmarks_user ON ${PG_SCHEMA}.bookmarks(user_id);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_bookmarks_question ON ${PG_SCHEMA}.bookmarks(question_id);
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.admin_audit_logs (
+      id SERIAL PRIMARY KEY,
+      admin_id INTEGER REFERENCES ${PG_SCHEMA}.users(id) ON DELETE SET NULL,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT,
+      details TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_audit_created ON ${PG_SCHEMA}.admin_audit_logs(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_audit_admin ON ${PG_SCHEMA}.admin_audit_logs(admin_id);
   `);
+}
+
+function ensureSqliteColumn(
+  db: SqliteDatabaseSync,
+  table: string,
+  column: string,
+  definition: string
+): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 
 function initSqliteSchema(db: SqliteDatabaseSync): void {
@@ -251,8 +323,11 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student', 'admin')),
+      is_active INTEGER NOT NULL DEFAULT 1,
       target_exam TEXT NOT NULL DEFAULT 'JEE Main 2026',
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_login_at TEXT
     );
 
     CREATE TABLE IF NOT EXISTS questions (
@@ -272,6 +347,7 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
       source TEXT NOT NULL DEFAULT 'JEE Main PYQ Bank',
       created_by INTEGER,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT,
       FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
     );
 
@@ -279,6 +355,7 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_questions_difficulty ON questions(difficulty);
     CREATE INDEX IF NOT EXISTS idx_questions_chapter ON questions(chapter);
     CREATE INDEX IF NOT EXISTS idx_questions_type ON questions(type);
+    CREATE INDEX IF NOT EXISTS idx_questions_year ON questions(year);
 
     CREATE TABLE IF NOT EXISTS pyq_papers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -292,6 +369,20 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_pyq_papers_year ON pyq_papers(year);
+
+    CREATE TABLE IF NOT EXISTS study_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT NOT NULL CHECK(subject IN ('Physics', 'Chemistry', 'Mathematics')),
+      unit TEXT NOT NULL,
+      title TEXT NOT NULL,
+      chapters TEXT NOT NULL,
+      pages INTEGER NOT NULL DEFAULT 1,
+      drive_file_id TEXT NOT NULL,
+      pdf_url TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_study_notes_subject ON study_notes(subject);
 
     CREATE TABLE IF NOT EXISTS test_sessions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -321,6 +412,7 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_test_sessions_user ON test_sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_test_sessions_mode ON test_sessions(mode);
+    CREATE INDEX IF NOT EXISTS idx_test_sessions_status ON test_sessions(status);
 
     CREATE TABLE IF NOT EXISTS session_attempts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -351,7 +443,25 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
       FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE,
       UNIQUE(user_id, question_id)
     );
+
+    CREATE TABLE IF NOT EXISTS admin_audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      admin_id INTEGER,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT,
+      details TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_logs(created_at);
   `);
+
+  ensureSqliteColumn(db, "users", "role", "TEXT NOT NULL DEFAULT 'student'");
+  ensureSqliteColumn(db, "users", "is_active", "INTEGER NOT NULL DEFAULT 1");
+  ensureSqliteColumn(db, "users", "last_login_at", "TEXT");
+  ensureSqliteColumn(db, "questions", "updated_at", "TEXT");
 }
 
 export async function getDb(): Promise<DbClient> {

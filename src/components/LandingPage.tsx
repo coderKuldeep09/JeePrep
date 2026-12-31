@@ -2,14 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
+import type { User } from "@/types";
 import { MagneticLink, VelocityTiltCard } from "./MotionPrimitives";
 
 interface LandingPageProps {
   qCount: number;
   pCount: number;
+  currentUser?: User | null;
 }
 
-export function LandingPage({ qCount, pCount }: LandingPageProps) {
+export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
@@ -25,7 +27,7 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
               {/* Hero Left Copy */}
               <div className="lg:col-span-7 space-y-7">
                 <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52] shadow-sm animate-reveal">
-                  2002–2025 JEE Main &amp; AIEEE Complete PYQ Suite · No Login Needed
+                  2002–2025 JEE Main &amp; AIEEE PYQ Suite · Cloud Postgres Synced
                 </div>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#F6EFE6] animate-reveal-delay-1">
@@ -44,33 +46,59 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3.5 pt-1 animate-reveal-delay-3">
-                  <MagneticLink
-                    href="/mock-test"
-                    className="gradient-btn-brand px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center"
-                  >
-                    Start Mock Test
-                  </MagneticLink>
-
-                  <MagneticLink
-                    href="/practice"
-                    className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm transition-colors"
-                  >
-                    Custom Practice
-                  </MagneticLink>
-
-                  <MagneticLink
-                    href="/dashboard"
-                    strength={7}
-                    className="px-4 py-3.5 rounded-2xl text-[#AB9884] hover:text-[#F4BE52] font-semibold text-sm inline-flex items-center transition-colors"
-                  >
-                    Overview &amp; Reports
-                  </MagneticLink>
+                  {currentUser ? (
+                    <>
+                      <MagneticLink
+                        href="/mock-test"
+                        className="gradient-btn-brand px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center"
+                      >
+                        Start Mock Test
+                      </MagneticLink>
+                      <MagneticLink
+                        href="/dashboard"
+                        className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm transition-colors"
+                      >
+                        Open Dashboard
+                      </MagneticLink>
+                      {currentUser.role === "admin" && (
+                        <MagneticLink
+                          href="/admin"
+                          strength={7}
+                          className="px-5 py-3.5 rounded-2xl bg-[#E5A93C]/15 border border-[#E5A93C]/40 text-[#F4BE52] hover:bg-[#E5A93C]/25 font-bold text-sm inline-flex items-center transition-colors"
+                        >
+                          Admin Panel
+                        </MagneticLink>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <MagneticLink
+                        href="/login"
+                        className="gradient-btn-brand px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center"
+                      >
+                        Sign In to Portal
+                      </MagneticLink>
+                      <MagneticLink
+                        href="/login?tab=register"
+                        className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] px-6 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm transition-colors"
+                      >
+                        Create Student Account
+                      </MagneticLink>
+                      <MagneticLink
+                        href="/login?next=%2Fadmin"
+                        strength={7}
+                        className="px-4 py-3.5 rounded-2xl text-[#AB9884] hover:text-[#F4BE52] font-semibold text-sm inline-flex items-center transition-colors"
+                      >
+                        Admin Login
+                      </MagneticLink>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#AB9884] pt-1">
                   <span>{qCount.toLocaleString()}+ Verified Questions</span>
                   <span>Zero-Repeat Mock Engine</span>
-                  <span>Instant Access · Free Forever</span>
+                  <span>Dedicated Cloud Database</span>
                 </div>
               </div>
 
@@ -251,8 +279,8 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
                 desc: "Select entire units like Electromagnetism, Calculus, or Organic Chemistry in one click or drill individual chapters with custom +4/-1 marking.",
               },
               {
-                title: "Zero-Friction Access & Saved Analytics",
-                desc: "Jump straight into practice or mock tests with zero sign-up barriers while saving every test attempt, accuracy trend, and bookmark to the database.",
+                title: "Account-Synced Progress & Server Analytics",
+                desc: "Sign in with email or Google so every mock test attempt, accuracy trend, bookmark, and solution history is permanently saved in PostgreSQL.",
               },
             ].map((feat) => (
               <div
@@ -278,8 +306,8 @@ export function LandingPage({ qCount, pCount }: LandingPageProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
               {
-                q: "Do I need to sign in or create an account to use the app?",
-                a: "No! All 13,444+ questions, custom Practice Studio, NTA Mock Tests, Reports, and 173 PYQ PDFs are directly accessible without any login wall.",
+                q: "How are my test records and mock analytics stored?",
+                a: "Every student signs in with a secure account (Email/Password or Google), and all mock attempts, chapter accuracy, and bookmarks sync directly to the server database.",
               },
               {
                 q: "Do Mock Tests repeat the same questions every time?",

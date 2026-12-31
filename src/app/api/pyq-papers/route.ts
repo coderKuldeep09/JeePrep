@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { getCurrentUser } from "@/lib/auth";
 import type { PyqPaper } from "@/types";
 
 export async function GET(req: Request) {
   await ensureSeeded();
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   const db = await getDb();
   const url = new URL(req.url);
 

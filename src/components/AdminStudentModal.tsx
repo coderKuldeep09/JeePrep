@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface StudentDetailResponse {
   student: {
@@ -97,10 +98,15 @@ export function AdminStudentModal({
   onClose: () => void;
   onInspectSession: (sessionId: number) => void;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [data, setData] = useState<StudentDetailResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [innerTab, setInnerTab] = useState<"reports" | "logins" | "subjects">("reports");
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!studentId) return;
@@ -149,25 +155,19 @@ export function AdminStudentModal({
     };
   }, [studentId]);
 
-  if (!studentId) return null;
+  if (!studentId || !mounted) return null;
 
-  return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-hidden"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="espresso-card rounded-3xl w-full max-w-5xl h-[88vh] max-h-[820px] flex flex-col overflow-hidden border border-[#3E2D20] shadow-2xl"
-      >
-        {/* Sticky Top Header */}
-        <div className="shrink-0 bg-[#17110C]/95 border-b border-[#36271C] px-5 sm:px-6 pt-5 pb-3.5 space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+  return createPortal(
+    <div className="fixed inset-0 z-[80] bg-[#0D0907] flex flex-col w-screen h-[100dvh] overflow-hidden">
+      {/* Pinned Full-Width Top Header with Top-Right Close */}
+      <div className="shrink-0 bg-[#17110C] border-b border-[#36271C] px-4 sm:px-8 py-4">
+        <div className="max-w-6xl mx-auto space-y-3">
+          <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#F4BE52]">
                 Student Activity &amp; Preserved Reports
               </div>
-              <h2 className="text-xl font-extrabold text-[#F6EFE6] mt-0.5 truncate">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#F6EFE6] mt-0.5 truncate">
                 {data ? data.student.name : `Student #${studentId}`}
               </h2>
               {data && (
@@ -188,10 +188,11 @@ export function AdminStudentModal({
                 </div>
               )}
             </div>
+
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-xs font-bold text-[#F6EFE6] shrink-0"
+              className="px-4 py-2 rounded-xl bg-[#241B14] border border-[#E5A93C]/50 hover:bg-[#E5A93C] text-[#F4BE52] hover:text-[#1A1008] text-xs font-extrabold transition-colors shrink-0"
             >
               Close
             </button>
@@ -220,11 +221,13 @@ export function AdminStudentModal({
             </div>
           )}
         </div>
+      </div>
 
-        {/* Single Smooth Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-4 space-y-5">
+      {/* Full-Height Smooth Scrollable Body */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-8 py-6">
+        <div className="max-w-6xl mx-auto space-y-5">
           {loading && (
-            <div className="py-12 text-center text-xs text-[#AB9884]">
+            <div className="py-16 text-center text-sm text-[#AB9884]">
               Loading full student profile, login logs, and saved reports...
             </div>
           )}
@@ -238,56 +241,56 @@ export function AdminStudentModal({
           {data && !loading && (
             <>
               {/* KPI Row */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4">
                   <div className="text-[11px] text-[#AB9884]">Total Test Reports</div>
-                  <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
+                  <div className="text-xl font-extrabold text-[#F6EFE6] mt-0.5">
                     {data.summary.completedSessions} / {data.summary.totalSessions}
                   </div>
-                  <div className="text-[11px] text-[#F4BE52]">
+                  <div className="text-[11px] text-[#F4BE52] mt-0.5">
                     {data.summary.deletedByStudentCount} deleted by student (saved)
                   </div>
                 </div>
-                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+                <div className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4">
                   <div className="text-[11px] text-[#AB9884]">Overall Accuracy</div>
-                  <div className="text-lg font-extrabold text-[#38C993] mt-0.5">
+                  <div className="text-xl font-extrabold text-[#38C993] mt-0.5">
                     {data.summary.overallAccuracy}%
                   </div>
-                  <div className="text-[11px] text-[#8E7C6A]">
+                  <div className="text-[11px] text-[#8E7C6A] mt-0.5">
                     {data.summary.totalCorrect} right · {data.summary.totalWrong} wrong
                   </div>
                 </div>
-                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+                <div className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4">
                   <div className="text-[11px] text-[#AB9884]">Total Study Time</div>
-                  <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
+                  <div className="text-xl font-extrabold text-[#F6EFE6] mt-0.5">
                     {formatDuration(data.summary.totalTimeSec)}
                   </div>
-                  <div className="text-[11px] text-[#8E7C6A]">
+                  <div className="text-[11px] text-[#8E7C6A] mt-0.5">
                     {data.summary.bookmarksCount} bookmarked Qs
                   </div>
                 </div>
-                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+                <div className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4">
                   <div className="text-[11px] text-[#AB9884]">Account Activity</div>
-                  <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
+                  <div className="text-xl font-extrabold text-[#F6EFE6] mt-0.5">
                     {data.summary.loginCount} Logins
                   </div>
-                  <div className="text-[11px] text-[#8E7C6A]">
+                  <div className="text-[11px] text-[#8E7C6A] mt-0.5">
                     Joined {formatDateTime(data.student.created_at)}
                   </div>
                 </div>
               </div>
 
               {innerTab === "reports" && (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {data.reports.length === 0 ? (
-                    <p className="text-xs text-[#AB9884] py-6 text-center">
+                    <div className="rounded-2xl bg-[#16100B] border border-[#36271C] py-10 text-center text-xs text-[#AB9884]">
                       This student has not started or submitted any tests yet.
-                    </p>
+                    </div>
                   ) : (
                     data.reports.map((r) => (
                       <div
                         key={r.id}
-                        className="rounded-2xl bg-[#140E0A] border border-[#36271C] hover:border-[#E5A93C]/45 p-4 transition-colors grid grid-cols-1 lg:grid-cols-12 gap-3 items-center"
+                        className="rounded-2xl bg-[#16100B] border border-[#36271C] hover:border-[#E5A93C]/50 p-4 sm:px-5 transition-colors grid grid-cols-1 lg:grid-cols-12 gap-3 items-center"
                       >
                         <div className="lg:col-span-5 min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -344,7 +347,7 @@ export function AdminStudentModal({
                           <button
                             type="button"
                             onClick={() => onInspectSession(r.id)}
-                            className="px-3.5 py-1.5 rounded-xl bg-[#241B14] border border-[#E5A93C]/50 text-[#F4BE52] hover:bg-[#2F231A] text-xs font-bold"
+                            className="px-4 py-2 rounded-xl bg-[#241B14] border border-[#E5A93C]/50 text-[#F4BE52] hover:bg-[#2F231A] text-xs font-bold"
                           >
                             Full Report
                           </button>
@@ -356,17 +359,17 @@ export function AdminStudentModal({
               )}
 
               {innerTab === "logins" && (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {data.loginHistory.length === 0 ? (
-                    <p className="text-xs text-[#AB9884] py-4">
+                    <div className="rounded-2xl bg-[#16100B] border border-[#36271C] p-6 text-xs text-[#AB9884]">
                       No login events recorded yet after audit activation. Last recorded login:{" "}
                       {formatDateTime(data.student.last_login_at)}
-                    </p>
+                    </div>
                   ) : (
                     data.loginHistory.map((log) => (
                       <div
                         key={log.id}
-                        className="rounded-xl bg-[#140E0A] border border-[#36271C] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="rounded-xl bg-[#16100B] border border-[#36271C] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div className="flex flex-wrap items-center gap-2.5">
                           <span className="font-bold text-[#F6EFE6]">
@@ -377,7 +380,7 @@ export function AdminStudentModal({
                           </span>
                           <span className="font-mono text-[#AB9884]">{log.ip_address || "—"}</span>
                         </div>
-                        <div className="text-[11px] text-[#8E7C6A] max-w-md truncate">
+                        <div className="text-[11px] text-[#8E7C6A] max-w-xl truncate">
                           {log.user_agent || "—"}
                         </div>
                       </div>
@@ -387,26 +390,26 @@ export function AdminStudentModal({
               )}
 
               {innerTab === "subjects" && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {data.subjectBreakdown.map((subj) => (
                     <div
                       key={subj.subject}
-                      className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-4 space-y-2"
+                      className="rounded-2xl bg-[#16100B] border border-[#36271C] p-5 space-y-2.5"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-bold text-[#F6EFE6]">{subj.subject}</span>
                         <span className="text-xs font-extrabold text-[#F4BE52]">{subj.accuracy}%</span>
                       </div>
-                      <div className="h-2 rounded-full bg-[#241B14] overflow-hidden">
+                      <div className="h-2.5 rounded-full bg-[#241B14] overflow-hidden">
                         <div
                           style={{ width: `${Math.min(100, Math.round(subj.accuracy))}%` }}
                           className="h-full rounded-full bg-gradient-to-r from-[#F2BE54] to-[#38C993]"
                         />
                       </div>
-                      <div className="text-[11px] text-[#AB9884]">
+                      <div className="text-xs text-[#AB9884]">
                         Attempted: {subj.attempted} / {subj.total} · +{subj.correct} / -{subj.wrong}
                       </div>
-                      <div className="text-[10px] text-[#8E7C6A]">
+                      <div className="text-[11px] text-[#8E7C6A]">
                         Time spent: {formatDuration(subj.timeSec)}
                       </div>
                     </div>
@@ -417,6 +420,7 @@ export function AdminStudentModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

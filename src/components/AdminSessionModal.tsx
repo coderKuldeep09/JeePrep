@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import type { Question } from "@/types";
 
@@ -80,10 +81,15 @@ export function AdminSessionModal({
   onClose: () => void;
   onOpenStudent: (studentId: number) => void;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [data, setData] = useState<AdminSessionDetailResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"ALL" | "CORRECT" | "WRONG" | "SKIPPED">("ALL");
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -132,7 +138,7 @@ export function AdminSessionModal({
     };
   }, [sessionId]);
 
-  if (!sessionId) return null;
+  if (!sessionId || !mounted) return null;
 
   const formatOptionLabel = (q: Question, val: string | null | undefined) => {
     if (val === null || val === undefined || val.trim() === "") return "Unattempted";
@@ -152,64 +158,58 @@ export function AdminSessionModal({
     return true;
   });
 
-  return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-hidden"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="espresso-card rounded-3xl w-full max-w-5xl h-[88vh] max-h-[840px] flex flex-col overflow-hidden border border-[#3E2D20] shadow-2xl"
-      >
-        {/* Sticky Top Header */}
-        <div className="shrink-0 bg-[#17110C]/95 border-b border-[#36271C] px-5 sm:px-6 pt-5 pb-3.5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#F4BE52]">
-                Admin Full Report Inspector · Session #{sessionId}
-              </div>
-              <h2 className="text-xl font-extrabold text-[#F6EFE6] mt-0.5 truncate">
-                {data ? data.session.title : "Loading report..."}
-              </h2>
-              {data && (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#AB9884] mt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenStudent(data.student.id);
-                    }}
-                    className="text-[#F4BE52] hover:underline font-bold"
-                  >
-                    {data.student.name} ({data.student.email})
-                  </button>
-                  <span>·</span>
-                  <span>{data.session.mode}</span>
-                  <span>·</span>
-                  <span>Started: {formatDateTime(data.session.started_at)}</span>
-                  {data.session.completed_at && (
-                    <>
-                      <span>·</span>
-                      <span>Submitted: {formatDateTime(data.session.completed_at)}</span>
-                    </>
-                  )}
-                </div>
-              )}
+  return createPortal(
+    <div className="fixed inset-0 z-[90] bg-[#0D0907] flex flex-col w-screen h-[100dvh] overflow-hidden">
+      {/* Sticky Full-Width Top Header with Top-Right Close */}
+      <div className="shrink-0 bg-[#17110C] border-b border-[#36271C] px-4 sm:px-8 py-4">
+        <div className="max-w-6xl mx-auto flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#F4BE52]">
+              Admin Full Report Inspector · Session #{sessionId}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-xs font-bold text-[#F6EFE6] shrink-0"
-            >
-              Close
-            </button>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#F6EFE6] mt-0.5 truncate">
+              {data ? data.session.title : "Loading report..."}
+            </h2>
+            {data && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#AB9884] mt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenStudent(data.student.id);
+                  }}
+                  className="text-[#F4BE52] hover:underline font-bold"
+                >
+                  {data.student.name} ({data.student.email})
+                </button>
+                <span>·</span>
+                <span>{data.session.mode}</span>
+                <span>·</span>
+                <span>Started: {formatDateTime(data.session.started_at)}</span>
+                {data.session.completed_at && (
+                  <>
+                    <span>·</span>
+                    <span>Submitted: {formatDateTime(data.session.completed_at)}</span>
+                  </>
+                )}
+              </div>
+            )}
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-[#241B14] border border-[#E5A93C]/50 hover:bg-[#E5A93C] text-[#F4BE52] hover:text-[#1A1008] text-xs font-extrabold transition-colors shrink-0"
+          >
+            Close
+          </button>
         </div>
+      </div>
 
-        {/* Smooth Single Scrollable Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-4 space-y-5">
+      {/* Smooth Full-Height Scrollable Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-8 py-6">
+        <div className="max-w-6xl mx-auto space-y-5">
           {loading && (
-            <div className="py-12 text-center text-xs text-[#AB9884]">
+            <div className="py-16 text-center text-sm text-[#AB9884]">
               Loading question-by-question answers and OMR breakdown...
             </div>
           )}
@@ -229,7 +229,7 @@ export function AdminSessionModal({
                 </div>
               )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
                 {[
                   { label: "Score", val: `${data.session.score} / ${data.session.max_score}`, color: "text-[#F4BE52]" },
                   { label: "Accuracy", val: `${Math.round(data.session.accuracy)}%`, color: "text-[#38C993]" },
@@ -239,24 +239,24 @@ export function AdminSessionModal({
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3"
+                    className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4"
                   >
                     <div className="text-[11px] text-[#AB9884]">{stat.label}</div>
-                    <div className={`text-lg font-extrabold mt-0.5 ${stat.color}`}>{stat.val}</div>
+                    <div className={`text-xl font-extrabold mt-0.5 ${stat.color}`}>{stat.val}</div>
                   </div>
                 ))}
               </div>
 
               {data.omrDetails?.omrSheet && data.omrDetails.omrSheet.length > 0 && (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <h3 className="text-sm font-bold text-[#F6EFE6]">
                     CBT Paper OMR Sheet ({data.omrDetails.omrSheet.length} Questions)
                   </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
                     {data.omrDetails.omrSheet.map((row) => (
                       <div
                         key={row.qNum}
-                        className="rounded-xl bg-[#140E0A] border border-[#36271C] p-2.5 text-xs space-y-1"
+                        className="rounded-xl bg-[#16100B] border border-[#36271C] p-2.5 text-xs space-y-1"
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-mono font-bold text-[#F4BE52]">Q{row.qNum}</span>
@@ -294,10 +294,10 @@ export function AdminSessionModal({
                           key={pill.id}
                           type="button"
                           onClick={() => setFilter(pill.id)}
-                          className={`px-3 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                             filter === pill.id
                               ? "bg-[#E5A93C] text-[#1A1008] border-[#E5A93C]"
-                              : "bg-[#140E0A] text-[#D9C7B4] border-[#36271C] hover:border-[#E5A93C]/50"
+                              : "bg-[#16100B] text-[#D9C7B4] border-[#36271C] hover:border-[#E5A93C]/50"
                           }`}
                         >
                           {pill.label}
@@ -310,7 +310,7 @@ export function AdminSessionModal({
                     {filteredAttempts.map((a) => (
                       <div
                         key={a.id}
-                        className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-4 space-y-2.5"
+                        className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4 sm:p-5 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                           <div className="flex flex-wrap items-center gap-2">
@@ -360,6 +360,7 @@ export function AdminSessionModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

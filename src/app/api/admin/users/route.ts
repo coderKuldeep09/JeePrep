@@ -10,7 +10,7 @@ const CreateUserSchema = z.object({
   email: z.string().trim().email().toLowerCase(),
   password: z.string().min(6).max(100),
   role: z.enum(["student", "admin"]).default("student"),
-  target_exam: z.string().trim().min(2).max(50).default("JEE Main 2026"),
+  target_exam: z.string().trim().min(2).max(50).default("JEE Main 2027"),
 });
 
 export async function GET(req: Request) {

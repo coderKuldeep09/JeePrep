@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
     const userId = await db.insertAndGetId(
       "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at, last_login_at) VALUES (?, ?, ?, 'student', 1, ?, ?, ?)",
-      [name, email, passwordHash, target_exam ?? "JEE Main 2026", now, now]
+      [name, email, passwordHash, target_exam ?? "JEE Main 2027", now, now]
     );
 
     const row = (await db.queryOne<{

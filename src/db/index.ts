@@ -163,7 +163,7 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin')),
       is_active INTEGER NOT NULL DEFAULT 1,
-      target_exam TEXT NOT NULL DEFAULT 'JEE Main 2026',
+      target_exam TEXT NOT NULL DEFAULT 'JEE Main 2027',
       created_at TEXT NOT NULL,
       last_login_at TEXT
     );
@@ -330,7 +330,7 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student', 'admin')),
       is_active INTEGER NOT NULL DEFAULT 1,
-      target_exam TEXT NOT NULL DEFAULT 'JEE Main 2026',
+      target_exam TEXT NOT NULL DEFAULT 'JEE Main 2027',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       last_login_at TEXT
     );

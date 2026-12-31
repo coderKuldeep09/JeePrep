@@ -106,7 +106,7 @@ export async function GET(req: Request) {
       const randomPassword = crypto.randomBytes(32).toString("hex");
       const userId = await db.insertAndGetId(
         "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at, last_login_at) VALUES (?, ?, ?, 'student', 1, ?, ?, ?)",
-        [displayName, email, hashPassword(randomPassword), "JEE Main 2026", now, now]
+        [displayName, email, hashPassword(randomPassword), "JEE Main 2027", now, now]
       );
       row = (await db.queryOne<{
         id: number;

@@ -215,7 +215,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
     email: "",
     password: "",
     role: "student" as UserRole,
-    target_exam: "JEE Main 2026",
+    target_exam: "JEE Main 2027",
   });
   const [uSaving, setUSaving] = useState(false);
   const [resetPwTarget, setResetPwTarget] = useState<AdminUserRow | null>(null);
@@ -551,7 +551,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
         email: "",
         password: "",
         role: "student",
-        target_exam: "JEE Main 2026",
+        target_exam: "JEE Main 2027",
       });
       notify("ok", `Created user ${data.user?.email}`);
       void loadUsers();

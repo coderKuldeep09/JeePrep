@@ -40,7 +40,7 @@ export function LoginClient({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [targetExam, setTargetExam] = useState("JEE Main 2026");
+  const [targetExam, setTargetExam] = useState("JEE Main 2027");
   const [error, setError] = useState<string | null>(
     oauthError ? ERROR_MESSAGES[oauthError] ?? "Authentication failed." : null
   );
@@ -221,9 +221,9 @@ export function LoginClient({
                             value={targetExam}
                             onChange={setTargetExam}
                             options={[
-                              { value: "JEE Main 2026", label: "JEE Main 2026" },
                               { value: "JEE Main 2027", label: "JEE Main 2027" },
-                              { value: "JEE Advanced 2026", label: "JEE Advanced 2026" },
+                              { value: "JEE Advanced 2027", label: "JEE Advanced 2027" },
+                              { value: "JEE Main 2028", label: "JEE Main 2028" },
                             ]}
                           />
                         </div>

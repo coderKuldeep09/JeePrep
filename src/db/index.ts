@@ -30,13 +30,19 @@ const PG_TABLE_QUALIFY_RE = new RegExp(
 );
 
 function getPostgresUrl(): string | undefined {
-  return (
+  const raw =
     process.env.DATABASE_URL_POOLED ||
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_PRISMA_URL ||
-    undefined
-  );
+    undefined;
+  if (!raw) return undefined;
+  // On serverless (Vercel), switch Supabase Shared Session Pooler (:5432, pool_size=15)
+  // to Transaction Pooler (:6543) to eliminate EMAXCONNSESSION connection exhaustion.
+  if (process.env.VERCEL && /pooler\.supabase\.com:5432\b/i.test(raw)) {
+    return raw.replace(/(pooler\.supabase\.com):5432\b/i, "$1:6543");
+  }
+  return raw;
 }
 
 /** Rewrite `?` placeholders to `$1..$n` and scope unqualified JEEPrep tables to `jeeprep.*`. */
@@ -46,31 +52,60 @@ function toPgSql(sql: string): string {
   return withSchema.replace(/\?/g, () => `$${++idx}`);
 }
 
+function isTransientPgPoolError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = "code" in err ? String((err as { code?: unknown }).code) : "";
+  const msg = "message" in err ? String((err as { message?: unknown }).message) : "";
+  return (
+    code === "XX000" ||
+    code === "53300" ||
+    /MaxClientsInSessionMode|max clients reached|too many clients/i.test(msg)
+  );
+}
+
+async function queryWithRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt < maxRetries && isTransientPgPoolError(err)) {
+        attempt++;
+        await new Promise((r) => setTimeout(r, 120 * attempt));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 function makePgClient(executor: Pool | PoolClient, pool: Pool): DbClient {
+  const isTxConn = executor !== pool;
+  const exec = <T>(fn: () => Promise<T>) => (isTxConn ? fn() : queryWithRetry(fn));
   const client: DbClient = {
     isPostgres: true,
     async queryAll<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
-      const res = await executor.query(toPgSql(sql), params);
+      const res = await exec(() => executor.query(toPgSql(sql), params));
       return res.rows as T[];
     },
     async queryOne<T = Record<string, unknown>>(
       sql: string,
       params: unknown[] = []
     ): Promise<T | undefined> {
-      const res = await executor.query(toPgSql(sql), params);
+      const res = await exec(() => executor.query(toPgSql(sql), params));
       return (res.rows[0] as T | undefined) ?? undefined;
     },
     async execute(sql: string, params: unknown[] = []) {
-      const res = await executor.query(toPgSql(sql), params);
+      const res = await exec(() => executor.query(toPgSql(sql), params));
       return { changes: res.rowCount ?? 0 };
     },
     async insertAndGetId(sql: string, params: unknown[] = []): Promise<number> {
       const pgSql = toPgSql(sql).replace(/;\s*$/, "") + " RETURNING id";
-      const res = await executor.query(pgSql, params);
+      const res = await exec(() => executor.query(pgSql, params));
       return Number(res.rows[0]?.id ?? 0);
     },
     async transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T> {
-      const conn = await pool.connect();
+      const conn = await queryWithRetry(() => pool.connect());
       try {
         await conn.query("BEGIN");
         await conn.query(`SET LOCAL search_path TO ${PG_SCHEMA}, public`);
@@ -79,7 +114,7 @@ function makePgClient(executor: Pool | PoolClient, pool: Pool): DbClient {
         await conn.query("COMMIT");
         return result;
       } catch (err) {
-        await conn.query("ROLLBACK");
+        await conn.query("ROLLBACK").catch(() => {});
         throw err;
       } finally {
         conn.release();
@@ -154,7 +189,8 @@ function makeSqliteClient(db: SqliteDatabaseSync): DbClient {
 async function initPostgresSchema(pool: Pool): Promise<void> {
   // Fast read-only probe so warm/new serverless Lambdas skip heavyweight DDL & locks once initialized
   try {
-    const check = await pool.query(`
+    const check = await queryWithRetry(() =>
+      pool.query(`
       SELECT
         to_regclass('${PG_SCHEMA}.users') IS NOT NULL AS has_users,
         to_regclass('${PG_SCHEMA}.user_logins') IS NOT NULL AS has_logins,
@@ -164,7 +200,8 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
             AND table_name = 'test_sessions'
             AND column_name = 'user_deleted'
         ) AS has_soft_del
-    `);
+    `)
+    );
     const row = check.rows[0] as { has_users?: boolean; has_logins?: boolean; has_soft_del?: boolean } | undefined;
     if (row?.has_users && row?.has_logins && row?.has_soft_del) {
       return;
@@ -538,9 +575,10 @@ export async function getDb(): Promise<DbClient> {
         ssl: pgUrl.includes("localhost") || pgUrl.includes("127.0.0.1")
           ? false
           : { rejectUnauthorized: false },
-        max: process.env.VERCEL ? 3 : 10,
+        max: process.env.VERCEL ? 1 : 10,
         connectionTimeoutMillis: 8000,
-        idleTimeoutMillis: 20000,
+        idleTimeoutMillis: process.env.VERCEL ? 1500 : 20000,
+        allowExitOnIdle: Boolean(process.env.VERCEL),
       });
     }
     if (!global.__jeeSchemaInitPromise) {

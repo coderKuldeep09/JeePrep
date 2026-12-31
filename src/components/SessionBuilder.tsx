@@ -84,17 +84,25 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (subjects.length > 0) params.set("subjects", subjects.join(","));
-    if (difficulties.length > 0) params.set("difficulties", difficulties.join(","));
-    if (chapters.length > 0) params.set("chapters", chapters.join(","));
-    if (questionTypes.length > 0) params.set("types", questionTypes.join(","));
-    if (yearFilter !== "All") params.set("year", yearFilter);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams();
+      if (subjects.length > 0) params.set("subjects", subjects.join(","));
+      if (difficulties.length > 0) params.set("difficulties", difficulties.join(","));
+      if (chapters.length > 0) params.set("chapters", chapters.join(","));
+      if (questionTypes.length > 0) params.set("types", questionTypes.join(","));
+      if (yearFilter !== "All") params.set("year", yearFilter);
 
-    fetch(`/api/questions/meta?${params.toString()}`)
-      .then((r) => r.json())
-      .then((data: MetaResponse) => setMeta(data))
-      .catch(() => {});
+      fetch(`/api/questions/meta?${params.toString()}`, { signal: controller.signal })
+        .then((r) => r.json())
+        .then((data: MetaResponse) => setMeta(data))
+        .catch(() => {});
+    }, 90);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [subjects, difficulties, chapters, questionTypes, yearFilter]);
 
   useEffect(() => {

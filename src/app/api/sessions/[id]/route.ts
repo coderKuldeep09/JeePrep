@@ -33,43 +33,44 @@ export async function GET(
   const hideAnswers =
     sessionRow.mode === "MOCK" && sessionRow.status === "IN_PROGRESS";
 
-  const attemptRows = await db.queryAll<
-    RawQuestionRow & {
-      attempt_id: number;
-      session_id: number;
-      question_id: number;
-      question_order: number;
-      user_answer: string | null;
-      is_correct: number | null;
-      is_marked_review: number;
-      is_visited: number;
-      marks_awarded: number;
-      time_spent_sec: number;
-    }
-  >(
-    `SELECT
-      sa.id as attempt_id,
-      sa.session_id,
-      sa.question_id,
-      sa.question_order,
-      sa.user_answer,
-      sa.is_correct,
-      sa.is_marked_review,
-      sa.is_visited,
-      sa.marks_awarded,
-      sa.time_spent_sec,
-      q.*
-     FROM session_attempts sa
-     JOIN questions q ON q.id = sa.question_id
-     WHERE sa.session_id = ?
-     ORDER BY sa.question_order ASC`,
-    [sessionId]
-  );
-
-  const bookmarkedRows = await db.queryAll<{ question_id: number }>(
-    "SELECT question_id FROM bookmarks WHERE user_id = ?",
-    [user.id]
-  );
+  const [attemptRows, bookmarkedRows] = await Promise.all([
+    db.queryAll<
+      RawQuestionRow & {
+        attempt_id: number;
+        session_id: number;
+        question_id: number;
+        question_order: number;
+        user_answer: string | null;
+        is_correct: number | null;
+        is_marked_review: number;
+        is_visited: number;
+        marks_awarded: number;
+        time_spent_sec: number;
+      }
+    >(
+      `SELECT
+        sa.id as attempt_id,
+        sa.session_id,
+        sa.question_id,
+        sa.question_order,
+        sa.user_answer,
+        sa.is_correct,
+        sa.is_marked_review,
+        sa.is_visited,
+        sa.marks_awarded,
+        sa.time_spent_sec,
+        q.*
+       FROM session_attempts sa
+       JOIN questions q ON q.id = sa.question_id
+       WHERE sa.session_id = ?
+       ORDER BY sa.question_order ASC`,
+      [sessionId]
+    ),
+    db.queryAll<{ question_id: number }>(
+      "SELECT question_id FROM bookmarks WHERE user_id = ?",
+      [user.id]
+    ),
+  ]);
   const bookmarkedIds = bookmarkedRows.map((b) => b.question_id);
 
   const rawChapters = JSON.parse(String(sessionRow.chapters_json));

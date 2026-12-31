@@ -291,83 +291,92 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     return attempt.time_spent_sec + delta;
   }
 
-  async function saveAttemptPatch(
+  function saveAttemptPatch(
     attempt: SessionAttempt,
     updates: {
       userAnswer?: string | null;
       isMarkedReview?: boolean;
       isVisited?: boolean;
+      nextQuestionId?: number;
       checkNow?: boolean;
     }
-  ) {
+  ): Promise<void> {
     const nextTime = getUpdatedQuestionTime(attempt);
-    // Optimistically update local time & fields
+    // Optimistically update local time, active attempt, and target visited state immediately (0ms UI)
     setAttempts((prev) =>
-      prev.map((a) =>
-        a.question_id === attempt.question_id
-          ? {
-              ...a,
-              user_answer: updates.userAnswer !== undefined ? updates.userAnswer : a.user_answer,
-              is_marked_review:
-                updates.isMarkedReview !== undefined ? updates.isMarkedReview : a.is_marked_review,
-              is_visited: updates.isVisited !== undefined ? updates.isVisited : a.is_visited,
-              time_spent_sec: nextTime,
-            }
-          : a
-      )
+      prev.map((a) => {
+        if (a.question_id === attempt.question_id) {
+          return {
+            ...a,
+            user_answer: updates.userAnswer !== undefined ? updates.userAnswer : a.user_answer,
+            is_marked_review:
+              updates.isMarkedReview !== undefined ? updates.isMarkedReview : a.is_marked_review,
+            is_visited: updates.isVisited !== undefined ? updates.isVisited : a.is_visited,
+            time_spent_sec: nextTime,
+          };
+        }
+        if (updates.nextQuestionId && a.question_id === updates.nextQuestionId && !a.is_visited) {
+          return { ...a, is_visited: true };
+        }
+        return a;
+      })
     );
 
-    const res = await fetch(`/api/sessions/${sessionId}/attempt`, {
+    return fetch(`/api/sessions/${sessionId}/attempt`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
+      keepalive: true,
       body: JSON.stringify({
         questionId: attempt.question_id,
         userAnswer: updates.userAnswer,
         isMarkedReview: updates.isMarkedReview,
         isVisited: updates.isVisited,
+        nextQuestionId: updates.nextQuestionId,
         timeSpentSec: nextTime,
         elapsedSessionSec: elapsedRef.current,
         checkNow: updates.checkNow,
       }),
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      if (data.solution_steps !== undefined) {
-        setAttempts((prev) =>
-          prev.map((a) =>
-            a.question_id === attempt.question_id
-              ? {
-                  ...a,
-                  is_correct: data.is_correct,
-                  marks_awarded: data.marks_awarded,
-                  question: a.question
-                    ? {
-                        ...a.question,
-                        correct_answer: data.correct_answer,
-                        solution_steps: data.solution_steps,
-                        formula_hint: data.formula_hint,
-                      }
-                    : a.question,
-                }
-              : a
-          )
-        );
-      }
-    }
+    })
+      .then(async (res) => {
+        if (!res.ok || !updates.checkNow) return;
+        const data = await res.json();
+        if (data.solution_steps !== undefined) {
+          setAttempts((prev) =>
+            prev.map((a) =>
+              a.question_id === attempt.question_id
+                ? {
+                    ...a,
+                    is_correct: data.is_correct,
+                    marks_awarded: data.marks_awarded,
+                    question: a.question
+                      ? {
+                          ...a.question,
+                          correct_answer: data.correct_answer,
+                          solution_steps: data.solution_steps,
+                          formula_hint: data.formula_hint,
+                        }
+                      : a.question,
+                  }
+                : a
+            )
+          );
+        }
+      })
+      .catch(() => {});
   }
 
-  async function jumpToQuestion(nextIdx: number) {
+  function jumpToQuestion(nextIdx: number) {
     if (nextIdx < 0 || nextIdx >= attempts.length) return;
     const current = attempts[currentIndex];
-    if (current && session?.status === "IN_PROGRESS") {
-      await saveAttemptPatch(current, { isVisited: true });
-    }
     const target = attempts[nextIdx];
     questionStartRef.current = Date.now();
+    // Instant question switch — zero await before UI renders next question
     setCurrentIndex(nextIdx);
-    if (target && !target.is_visited && session?.status === "IN_PROGRESS") {
-      saveAttemptPatch(target, { isVisited: true });
+    if (current && session?.status === "IN_PROGRESS") {
+      void saveAttemptPatch(current, {
+        isVisited: true,
+        nextQuestionId: target?.question_id,
+      });
     }
   }
 
@@ -1429,14 +1438,19 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={async () => {
-                  await saveAttemptPatch(currentAttempt, {
+                onClick={() => {
+                  const hasNext = currentIndex < attempts.length - 1;
+                  const nextTarget = hasNext ? attempts[currentIndex + 1] : undefined;
+                  if (hasNext) {
+                    questionStartRef.current = Date.now();
+                    setCurrentIndex(currentIndex + 1);
+                  }
+                  void saveAttemptPatch(currentAttempt, {
                     userAnswer: currentAttempt.user_answer,
                     isMarkedReview: !currentAttempt.is_marked_review,
+                    isVisited: true,
+                    nextQuestionId: nextTarget?.question_id,
                   });
-                  if (currentIndex < attempts.length - 1) {
-                    jumpToQuestion(currentIndex + 1);
-                  }
                 }}
                 className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
                   currentAttempt.is_marked_review
@@ -1449,13 +1463,18 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
 
               <button
                 type="button"
-                onClick={async () => {
-                  await saveAttemptPatch(currentAttempt, {
-                    userAnswer: currentAttempt.user_answer,
-                  });
-                  if (currentIndex < attempts.length - 1) {
-                    jumpToQuestion(currentIndex + 1);
+                onClick={() => {
+                  const hasNext = currentIndex < attempts.length - 1;
+                  const nextTarget = hasNext ? attempts[currentIndex + 1] : undefined;
+                  if (hasNext) {
+                    questionStartRef.current = Date.now();
+                    setCurrentIndex(currentIndex + 1);
                   }
+                  void saveAttemptPatch(currentAttempt, {
+                    userAnswer: currentAttempt.user_answer,
+                    isVisited: true,
+                    nextQuestionId: nextTarget?.question_id,
+                  });
                 }}
                 className="px-4 py-2 rounded-xl gradient-btn-brand text-xs font-extrabold"
               >

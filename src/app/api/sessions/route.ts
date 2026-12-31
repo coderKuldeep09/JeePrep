@@ -197,20 +197,28 @@ export async function POST(req: Request) {
       params.push(user.id);
     }
 
-    const candidateRows = await db.queryAll<RawQuestionRow>(
-      `SELECT q.* FROM questions q WHERE ${where.join(" AND ")}`,
-      params
-    );
-
-    // Count how many times the user has seen each question in prior sessions
-    const seenRows = await db.queryAll<{ question_id: number; times_seen: number | string }>(
-      `SELECT sa.question_id, COUNT(*) as times_seen
-       FROM session_attempts sa
-       JOIN test_sessions ts ON ts.id = sa.session_id
-       WHERE ts.user_id = ?
-       GROUP BY sa.question_id`,
-      [user.id]
-    );
+    const [candidateRows, seenRows] = await Promise.all([
+      db.queryAll<{ id: number; subject: Subject; is_rich: number }>(
+        `SELECT q.id, q.subject,
+                CASE
+                  WHEN q.solution_steps IS NOT NULL
+                   AND LENGTH(TRIM(q.solution_steps)) >= 35
+                   AND q.solution_steps NOT LIKE 'Official %Answer Key:%'
+                  THEN 1 ELSE 0
+                END as is_rich
+         FROM questions q
+         WHERE ${where.join(" AND ")}`,
+        params
+      ),
+      db.queryAll<{ question_id: number; times_seen: number | string }>(
+        `SELECT sa.question_id, COUNT(*) as times_seen
+         FROM session_attempts sa
+         JOIN test_sessions ts ON ts.id = sa.session_id
+         WHERE ts.user_id = ?
+         GROUP BY sa.question_id`,
+        [user.id]
+      ),
+    ]);
     const seenCountMap = new Map<number, number>();
     for (const r of seenRows) {
       seenCountMap.set(Number(r.question_id), Number(r.times_seen));
@@ -305,13 +313,11 @@ export async function POST(req: Request) {
                   nowGen,
                 ]
               );
-              const insertedRow = await tx.queryOne<RawQuestionRow>(
-                "SELECT * FROM questions WHERE id = ?",
-                [newId]
-              );
-              if (insertedRow) {
-                candidateRows.push(insertedRow);
-              }
+              candidateRows.push({
+                id: newId,
+                subject: fq.subject,
+                is_rich: 1,
+              });
             }
           });
         }
@@ -325,26 +331,20 @@ export async function POST(req: Request) {
       );
     }
 
-    // Sort each subject pool by times_seen ASC, preferring questions with full step-by-step solutions first
-    function isKeyOnlyStub(sol: string | null | undefined): boolean {
-      if (!sol) return true;
-      const t = sol.trim();
-      return t.length < 35 || /^\s*Official\s+.*Answer\s+Key:/i.test(t);
-    }
+    type CandidateLite = { id: number; subject: Subject; is_rich: number };
 
-    function sortByLeastSeen(pool: RawQuestionRow[]): RawQuestionRow[] {
+    // Sort each subject pool by times_seen ASC, preferring questions with full step-by-step solutions first
+    function sortByLeastSeen(pool: CandidateLite[]): CandidateLite[] {
       const shuffled = shuffleArray(pool);
       return shuffled.sort((a, b) => {
         const seenDiff = (seenCountMap.get(a.id) ?? 0) - (seenCountMap.get(b.id) ?? 0);
         if (seenDiff !== 0) return seenDiff;
-        const aRich = isKeyOnlyStub(a.solution_steps) ? 1 : 0;
-        const bRich = isKeyOnlyStub(b.solution_steps) ? 1 : 0;
-        return aRich - bRich;
+        return Number(b.is_rich) - Number(a.is_rich);
       });
     }
 
     const targetCount = Math.min(cfg.numQuestions, candidateRows.length);
-    const selected: RawQuestionRow[] = [];
+    const selected: CandidateLite[] = [];
     const selectedIds = new Set<number>();
 
     for (const s of activeSubjects) {
@@ -411,12 +411,17 @@ export async function POST(req: Request) {
         ]
       );
 
-      for (let idx = 0; idx < orderedQuestions.length; idx++) {
-        const q = orderedQuestions[idx];
+      if (orderedQuestions.length > 0) {
+        const valueTuples: string[] = [];
+        const batchParams: Array<number | string> = [];
+        for (let idx = 0; idx < orderedQuestions.length; idx++) {
+          valueTuples.push("(?, ?, ?, ?, ?)");
+          batchParams.push(sid, orderedQuestions[idx].id, idx + 1, idx === 0 ? 1 : 0, now);
+        }
         await tx.execute(
           `INSERT INTO session_attempts (session_id, question_id, question_order, is_visited, updated_at)
-           VALUES (?, ?, ?, ?, ?)`,
-          [sid, q.id, idx + 1, idx === 0 ? 1 : 0, now]
+           VALUES ${valueTuples.join(", ")}`,
+          batchParams
         );
       }
       return sid;

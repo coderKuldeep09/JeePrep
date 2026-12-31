@@ -18,26 +18,26 @@ export async function GET(req: Request) {
   const typesParam = url.searchParams.get("types");
   const yearParam = url.searchParams.get("year");
 
-  const allRows = await db.queryAll<{
-    id: number;
-    subject: string;
-    chapter: string;
-    difficulty: string;
-    type: string;
-    year: number | null;
-    shift: string | null;
-  }>(
-    "SELECT id, subject, chapter, difficulty, type, year, shift FROM questions WHERE created_by IS NULL OR created_by = ?",
-    [user?.id ?? -1]
-  );
-
-  const seenRows = await db.queryAll<{ question_id: number }>(
-    `SELECT DISTINCT sa.question_id
-     FROM session_attempts sa
-     JOIN test_sessions ts ON ts.id = sa.session_id
-     WHERE ts.user_id = ?`,
-    [user?.id ?? -1]
-  );
+  const [allRows, seenRows] = await Promise.all([
+    db.queryAll<{
+      id: number;
+      subject: string;
+      chapter: string;
+      difficulty: string;
+      type: string;
+      year: number | null;
+    }>(
+      "SELECT id, subject, chapter, difficulty, type, year FROM questions WHERE created_by IS NULL OR created_by = ?",
+      [user?.id ?? -1]
+    ),
+    db.queryAll<{ question_id: number }>(
+      `SELECT DISTINCT sa.question_id
+       FROM session_attempts sa
+       JOIN test_sessions ts ON ts.id = sa.session_id
+       WHERE ts.user_id = ?`,
+      [user?.id ?? -1]
+    ),
+  ]);
   const seenSet = new Set(seenRows.map((r) => Number(r.question_id)));
 
   const chaptersBySubject: Record<string, string[]> = {

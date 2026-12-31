@@ -50,16 +50,16 @@ export async function GET(req: Request) {
     years: yearsRows.map((y) => ({ year: y.year, count: Number(y.count) })),
     totalCount: papers.length,
     repoPdfBranchUrl:
-      "https://github.com/coderKuldeep09/jee-mains-prep-pro/tree/pyq-pdfs/02-PYQ-Papers-2002-2025",
+      "https://github.com/coderKuldeep09/JeePrep/tree/pyq-pdfs/02-PYQ-Papers-2002-2025",
     gistUrl:
-      "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/jee-main-pyq-papers-2002-2025.md",
+      "https://github.com/coderKuldeep09/JeePrep/blob/main/data-archive/jee-main-pyq-papers-2002-2025.md",
     notes: {
       physics:
-        "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/free-jee-main-physics-notes.md",
+        "https://github.com/coderKuldeep09/JeePrep/blob/main/data-archive/free-jee-main-physics-notes.md",
       chemistry:
-        "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/free-jee-main-chemistry-notes.md",
+        "https://github.com/coderKuldeep09/JeePrep/blob/main/data-archive/free-jee-main-chemistry-notes.md",
       maths:
-        "https://github.com/coderKuldeep09/jee-mains-prep-pro/blob/main/data-archive/free-jee-main-maths-notes.md",
+        "https://github.com/coderKuldeep09/JeePrep/blob/main/data-archive/free-jee-main-maths-notes.md",
     },
   });
 }

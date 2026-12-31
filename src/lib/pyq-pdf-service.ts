@@ -108,7 +108,7 @@ export async function getPaperPdfBytes(
     // Fetch directly from user's own GitHub repositories (pyq-pdfs branch in main repo, then pyq-vault backup)
     const encodedRel = relParts.map((seg) => encodeURIComponent(seg)).join("/");
     const githubUrls = [
-      `https://raw.githubusercontent.com/coderKuldeep09/jee-mains-prep-pro/pyq-pdfs/${encodedRel}`,
+      `https://raw.githubusercontent.com/coderKuldeep09/JeePrep/pyq-pdfs/${encodedRel}`,
       `https://raw.githubusercontent.com/coderKuldeep09/jee-mains-pyq-vault/main/${encodedRel}`,
     ];
     for (const ghUrl of githubUrls) {

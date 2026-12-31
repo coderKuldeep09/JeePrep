@@ -106,32 +106,31 @@ export function LoginClient({
           {/* Left Pitch Card */}
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52]">
-              Synced Cloud Postgres Portal · Student &amp; Admin Auth
+              2002–2025 JEE Main &amp; AIEEE PYQ Suite
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#F6EFE6]">
               Sign in to{" "}
-              <span className="gradient-text-brand">sync your mocks</span> &amp; progress
+              <span className="gradient-text-brand">track your mocks</span> &amp; progress
             </h1>
 
             <p className="text-sm sm:text-base text-[#B8A592] leading-relaxed">
-              Every student account tracks unseen 2002–2025 PYQs, NTA CBT mock scores, chapter
-              accuracy, bookmarks, and full solution history permanently in the server database.
-              Administrators sign in here to unlock the full management panel.
+              Practice 2002–2025 solved PYQs, run timed NTA CBT mock tests, track chapter-wise
+              accuracy, and review step-by-step solutions across every attempt.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div className="espresso-card rounded-2xl p-4 space-y-1">
-                <div className="text-xs font-bold text-[#F4BE52]">Student Workspace</div>
+                <div className="text-xs font-bold text-[#F4BE52]">Practice &amp; Mock Studio</div>
                 <div className="text-xs text-[#AB9884] leading-relaxed">
-                  Custom PCM mocks, instant practice studio, split-screen PYQ archive &amp;
+                  Custom PCM mocks, unit &amp; chapter drills, split-screen PYQ archive &amp;
                   analytics.
                 </div>
               </div>
               <div className="espresso-card rounded-2xl p-4 space-y-1">
-                <div className="text-xs font-bold text-[#38C993]">Admin Console</div>
+                <div className="text-xs font-bold text-[#38C993]">Zero-Repeat PYQ Bank</div>
                 <div className="text-xs text-[#AB9884] leading-relaxed">
-                  Manage 13,444+ questions, shift PDFs, study notes, user accounts &amp; audit logs.
+                  13,444+ solved questions, 173 shift PDFs, and saved bookmarks in your profile.
                 </div>
               </div>
             </div>
@@ -151,8 +150,8 @@ export function LoginClient({
                     </h2>
                     <p className="text-xs text-[#AB9884] mt-0.5">
                       {tab === "login"
-                        ? "Sign in with your student or admin credentials"
-                        : "Register a new student account synced to Postgres"}
+                        ? "Enter your account credentials to continue"
+                        : "Create your free student account to get started"}
                     </p>
                   </div>
                 </div>
@@ -168,7 +167,7 @@ export function LoginClient({
                     setError(null);
                   }}
                   persistenceKey="auth-tabs"
-                  className="w-full justify-center"
+                  fullWidth
                 />
 
                 {error && (
@@ -248,27 +247,23 @@ export function LoginClient({
                   </MagneticButton>
                 </form>
 
-                <div className="relative flex items-center justify-center">
-                  <div className="border-t border-[#36271C] w-full" />
-                  <span className="px-3 bg-[#1A130D] text-[11px] font-semibold text-[#8E7C6A] uppercase tracking-wider">
-                    or
-                  </span>
-                  <div className="border-t border-[#36271C] w-full" />
-                </div>
+                {googleConfigured && (
+                  <>
+                    <div className="relative flex items-center justify-center">
+                      <div className="border-t border-[#36271C] w-full" />
+                      <span className="px-3 bg-[#1A130D] text-[11px] font-semibold text-[#8E7C6A] uppercase tracking-wider">
+                        or
+                      </span>
+                      <div className="border-t border-[#36271C] w-full" />
+                    </div>
 
-                {googleConfigured ? (
-                  <a
-                    href="/api/auth/google"
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#120D09] hover:bg-[#1E1610] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-sm font-bold text-[#F6EFE6] flex items-center justify-center transition-colors"
-                  >
-                    Continue with Google
-                  </a>
-                ) : (
-                  <div className="rounded-xl bg-[#120D09] border border-[#36271C] px-4 py-2.5 text-[11px] text-[#AB9884] text-center">
-                    Google Sign-In is optional — add{" "}
-                    <code className="text-[#F4BE52]">GOOGLE_CLIENT_ID</code> &amp;{" "}
-                    <code className="text-[#F4BE52]">GOOGLE_CLIENT_SECRET</code> in env to enable.
-                  </div>
+                    <a
+                      href="/api/auth/google"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#120D09] hover:bg-[#1E1610] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-sm font-bold text-[#F6EFE6] flex items-center justify-center transition-colors"
+                    >
+                      Continue with Google
+                    </a>
+                  </>
                 )}
 
                 <div className="text-center text-[11px] text-[#AB9884] pt-1">

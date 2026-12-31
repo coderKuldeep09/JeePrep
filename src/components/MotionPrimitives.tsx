@@ -161,6 +161,7 @@ interface TabPillGlideProps {
   persistenceKey?: string;
   magneticStrength?: number;
   compact?: boolean;
+  fullWidth?: boolean;
   className?: string;
   pillClassName?: string;
 }
@@ -172,6 +173,7 @@ export function TabPillGlide({
   persistenceKey,
   magneticStrength = 7,
   compact = false,
+  fullWidth = false,
   className = "",
   pillClassName = "",
 }: TabPillGlideProps) {
@@ -286,7 +288,9 @@ export function TabPillGlide({
     <div
       ref={containerRef}
       style={{ isolation: "isolate", contain: "layout style" }}
-      className={`relative inline-flex items-center p-1 rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
+      className={`relative ${
+        fullWidth ? "flex w-full gap-2 p-1.5" : "inline-flex items-center gap-1 p-1"
+      } rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
     >
       <span
         ref={pillRef}
@@ -294,14 +298,16 @@ export function TabPillGlide({
         style={{
           willChange: "left, right",
         }}
-        className={`opacity-0 absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
+        className={`opacity-0 absolute ${
+          fullWidth ? "top-1.5 bottom-1.5" : "top-1 bottom-1"
+        } rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
         const isActive = item.id === activeId;
-        const innerClass = `relative z-10 ${
+        const innerClass = `relative z-10 ${fullWidth ? "flex-1 " : ""}${
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
-            : "px-3.5 py-2 rounded-xl text-xs sm:text-sm"
+            : "px-4 py-2 rounded-xl text-xs sm:text-sm"
         } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-500 ${
           isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;

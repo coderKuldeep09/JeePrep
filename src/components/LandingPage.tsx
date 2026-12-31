@@ -27,7 +27,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
               {/* Hero Left Copy */}
               <div className="lg:col-span-7 space-y-7">
                 <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52] shadow-sm animate-reveal">
-                  2002–2025 JEE Main &amp; AIEEE PYQ Suite · Cloud Postgres Synced
+                  2002–2025 JEE Main &amp; AIEEE PYQ Suite · Solved Exam Archive
                 </div>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#F6EFE6] animate-reveal-delay-1">
@@ -84,13 +84,6 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
                       >
                         Create Student Account
                       </MagneticLink>
-                      <MagneticLink
-                        href="/login?next=%2Fadmin"
-                        strength={7}
-                        className="px-4 py-3.5 rounded-2xl text-[#AB9884] hover:text-[#F4BE52] font-semibold text-sm inline-flex items-center transition-colors"
-                      >
-                        Admin Login
-                      </MagneticLink>
                     </>
                   )}
                 </div>
@@ -98,7 +91,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#AB9884] pt-1">
                   <span>{qCount.toLocaleString()}+ Verified Questions</span>
                   <span>Zero-Repeat Mock Engine</span>
-                  <span>Dedicated Cloud Database</span>
+                  <span>Saved Progress &amp; Reports</span>
                 </div>
               </div>
 
@@ -279,8 +272,8 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
                 desc: "Select entire units like Electromagnetism, Calculus, or Organic Chemistry in one click or drill individual chapters with custom +4/-1 marking.",
               },
               {
-                title: "Account-Synced Progress & Server Analytics",
-                desc: "Sign in with email or Google so every mock test attempt, accuracy trend, bookmark, and solution history is permanently saved in PostgreSQL.",
+                title: "Account-Synced Progress & Analytics",
+                desc: "Sign in so every mock test attempt, accuracy trend, bookmark, and solution history stays saved to your personal profile.",
               },
             ].map((feat) => (
               <div
@@ -307,7 +300,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
             {[
               {
                 q: "How are my test records and mock analytics stored?",
-                a: "Every student signs in with a secure account (Email/Password or Google), and all mock attempts, chapter accuracy, and bookmarks sync directly to the server database.",
+                a: "Every student signs in with a secure account, and all mock attempts, chapter accuracy, and bookmarks stay saved safely in your personal profile.",
               },
               {
                 q: "Do Mock Tests repeat the same questions every time?",

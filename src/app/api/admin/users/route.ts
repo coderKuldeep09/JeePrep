@@ -49,20 +49,21 @@ export async function GET(req: Request) {
     last_login_at: string | null;
     sessions_count: number | string;
     completed_count: number | string;
+    deleted_sessions_count: number | string;
     avg_accuracy: number | string | null;
     bookmarks_count: number | string;
+    login_count: number | string;
   }>(
     `SELECT u.id, u.name, u.email, u.role, u.is_active, u.target_exam, u.created_at, u.last_login_at,
-            COUNT(DISTINCT ts.id) as sessions_count,
-            SUM(CASE WHEN ts.status = 'COMPLETED' THEN 1 ELSE 0 END) as completed_count,
-            AVG(CASE WHEN ts.status = 'COMPLETED' THEN ts.accuracy ELSE NULL END) as avg_accuracy,
-            COUNT(DISTINCT b.id) as bookmarks_count
+            (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id) as sessions_count,
+            (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id AND ts.status = 'COMPLETED') as completed_count,
+            (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id AND COALESCE(ts.user_deleted, 0) = 1) as deleted_sessions_count,
+            (SELECT AVG(ts.accuracy) FROM test_sessions ts WHERE ts.user_id = u.id AND ts.status = 'COMPLETED') as avg_accuracy,
+            (SELECT COUNT(*) FROM bookmarks b WHERE b.user_id = u.id) as bookmarks_count,
+            (SELECT COUNT(*) FROM user_logins ul WHERE ul.user_id = u.id) as login_count
      FROM users u
-     LEFT JOIN test_sessions ts ON ts.user_id = u.id
-     LEFT JOIN bookmarks b ON b.user_id = u.id
      ${where.length ? "WHERE " + where.join(" AND ") : ""}
-     GROUP BY u.id
-     ORDER BY u.id DESC`,
+     ORDER BY COALESCE(u.last_login_at, u.created_at) DESC, u.id DESC`,
     params
   );
 
@@ -70,8 +71,10 @@ export async function GET(req: Request) {
     ...mapUserRow(r),
     sessionsCount: Number(r.sessions_count ?? 0),
     completedCount: Number(r.completed_count ?? 0),
+    deletedSessionsCount: Number(r.deleted_sessions_count ?? 0),
     avgAccuracy: Math.round(Number(r.avg_accuracy ?? 0) * 10) / 10,
     bookmarksCount: Number(r.bookmarks_count ?? 0),
+    loginCount: Number(r.login_count ?? 0),
   }));
 
   return NextResponse.json({ users });

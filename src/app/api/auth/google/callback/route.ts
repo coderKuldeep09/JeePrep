@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getDb } from "@/db";
 import { ensureSeeded, hashPassword } from "@/db/seed";
+import { recordUserLogin } from "@/lib/login-audit";
 import {
   createSessionToken,
   getGoogleRedirectUri,
@@ -127,6 +128,8 @@ export async function GET(req: Request) {
       }
       await db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", [now, row.id]);
     }
+
+    await recordUserLogin(db, row.id, "google", req, now);
 
     const user = mapUserRow({ ...row, last_login_at: now });
     const sessionToken = await createSessionToken(user.id, user.email, user.role);

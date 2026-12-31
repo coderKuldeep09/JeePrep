@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const cutoffIso =
     days > 0 ? new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString() : null;
 
-  const sessionWhere: string[] = ["user_id = ?", "status = 'COMPLETED'"];
+  const sessionWhere: string[] = ["user_id = ?", "status = 'COMPLETED'", "COALESCE(user_deleted, 0) = 0"];
   const sessionParams: Array<string | number> = [user.id];
 
   if (mode !== "ALL") {
@@ -58,7 +58,7 @@ export async function GET(req: Request) {
     sessionParams
   );
 
-  const attemptWhere: string[] = ["ts.user_id = ?", "ts.status = 'COMPLETED'"];
+  const attemptWhere: string[] = ["ts.user_id = ?", "ts.status = 'COMPLETED'", "COALESCE(ts.user_deleted, 0) = 0"];
   const attemptParams: Array<string | number> = [user.id];
 
   if (mode !== "ALL") {

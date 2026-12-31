@@ -23,6 +23,7 @@ export async function GET() {
     sessionStats,
     attemptStats,
     recentSessions,
+    recentLogins,
     auditLogs,
   ] = await Promise.all([
     db.queryOne<{
@@ -50,10 +51,12 @@ export async function GET() {
     db.queryOne<{
       total: number | string;
       completed: number | string;
+      deleted_by_student: number | string;
       avg_accuracy: number | string | null;
     }>(
       `SELECT COUNT(*) as total,
               SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) as completed,
+              SUM(CASE WHEN COALESCE(user_deleted, 0) = 1 THEN 1 ELSE 0 END) as deleted_by_student,
               AVG(CASE WHEN status = 'COMPLETED' THEN accuracy ELSE NULL END) as avg_accuracy
        FROM test_sessions`
     ),
@@ -65,19 +68,45 @@ export async function GET() {
       total_questions: number;
       score: number;
       max_score: number;
+      correct_count: number;
+      wrong_count: number;
+      unattempted_count: number;
       accuracy: number;
+      time_taken_sec: number;
       status: string;
       started_at: string;
+      completed_at: string | null;
+      user_deleted: number | null;
+      user_deleted_at: string | null;
       user_id: number;
       user_name: string;
       user_email: string;
     }>(
-      `SELECT ts.id, ts.mode, ts.title, ts.total_questions, ts.score, ts.max_score, ts.accuracy,
-              ts.status, ts.started_at, ts.user_id, u.name as user_name, u.email as user_email
+      `SELECT ts.id, ts.mode, ts.title, ts.total_questions, ts.score, ts.max_score,
+              ts.correct_count, ts.wrong_count, ts.unattempted_count, ts.accuracy, ts.time_taken_sec,
+              ts.status, ts.started_at, ts.completed_at,
+              COALESCE(ts.user_deleted, 0) as user_deleted, ts.user_deleted_at,
+              ts.user_id, u.name as user_name, u.email as user_email
        FROM test_sessions ts
        JOIN users u ON u.id = ts.user_id
-       ORDER BY ts.id DESC
+       ORDER BY COALESCE(ts.completed_at, ts.started_at) DESC, ts.id DESC
        LIMIT 25`
+    ),
+    db.queryAll<{
+      id: number;
+      user_id: number;
+      user_name: string;
+      user_email: string;
+      target_exam: string;
+      method: string;
+      logged_in_at: string;
+    }>(
+      `SELECT ul.id, ul.user_id, u.name as user_name, u.email as user_email,
+              u.target_exam, ul.method, ul.logged_in_at
+       FROM user_logins ul
+       JOIN users u ON u.id = ul.user_id
+       ORDER BY ul.id DESC
+       LIMIT 15`
     ),
     db.queryAll<{
       id: number;
@@ -117,13 +146,18 @@ export async function GET() {
       totalNotes: Number(noteStats?.total ?? 0),
       totalSessions: Number(sessionStats?.total ?? 0),
       completedSessions: Number(sessionStats?.completed ?? 0),
+      deletedByStudentCount: Number(sessionStats?.deleted_by_student ?? 0),
       avgAccuracy: Math.round(Number(sessionStats?.avg_accuracy ?? 0) * 10) / 10,
       totalAttempts: Number(attemptStats?.total ?? 0),
       bySubject,
       byDifficulty,
       byType,
     },
-    recentSessions,
+    recentSessions: recentSessions.map((s) => ({
+      ...s,
+      user_deleted: Boolean(Number(s.user_deleted ?? 0)),
+    })),
+    recentLogins,
     auditLogs,
   });
 }

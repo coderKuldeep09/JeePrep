@@ -35,7 +35,7 @@ export default async function DashboardPage() {
   }>(
     `SELECT id, mode, title, total_questions, score, max_score, accuracy, status, time_taken_sec, started_at, chapters_json
      FROM test_sessions
-     WHERE user_id = ?
+     WHERE user_id = ? AND COALESCE(user_deleted, 0) = 0
      ORDER BY id DESC
      LIMIT 5`,
     [user.id]
@@ -53,7 +53,7 @@ export default async function DashboardPage() {
       COALESCE(SUM(wrong_count), 0) as total_wrong,
       COALESCE(SUM(time_taken_sec), 0) as total_time
      FROM test_sessions
-     WHERE user_id = ? AND status = 'COMPLETED'`,
+     WHERE user_id = ? AND status = 'COMPLETED' AND COALESCE(user_deleted, 0) = 0`,
     [user.id]
   );
 

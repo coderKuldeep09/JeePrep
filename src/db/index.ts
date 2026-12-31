@@ -23,7 +23,7 @@ declare global {
 
 const PG_SCHEMA = "jeeprep";
 const JEE_TABLES =
-  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs|app_settings";
+  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs|user_logins|app_settings";
 const PG_TABLE_QUALIFY_RE = new RegExp(
   `(\\b(?:FROM|JOIN|INTO|UPDATE|REFERENCES)\\s+)(?!${PG_SCHEMA}\\.)(${JEE_TABLES})\\b`,
   "gi"
@@ -252,8 +252,13 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       unattempted_count INTEGER NOT NULL DEFAULT 0,
       accuracy DOUBLE PRECISION NOT NULL DEFAULT 0,
       started_at TEXT NOT NULL,
-      completed_at TEXT
+      completed_at TEXT,
+      user_deleted INTEGER NOT NULL DEFAULT 0,
+      user_deleted_at TEXT
     );
+
+    ALTER TABLE ${PG_SCHEMA}.test_sessions ADD COLUMN IF NOT EXISTS user_deleted INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE ${PG_SCHEMA}.test_sessions ADD COLUMN IF NOT EXISTS user_deleted_at TEXT;
 
     CREATE INDEX IF NOT EXISTS idx_jeeprep_test_sessions_user ON ${PG_SCHEMA}.test_sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_jeeprep_test_sessions_mode ON ${PG_SCHEMA}.test_sessions(mode);
@@ -301,6 +306,18 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
 
     CREATE INDEX IF NOT EXISTS idx_jeeprep_audit_created ON ${PG_SCHEMA}.admin_audit_logs(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_jeeprep_audit_admin ON ${PG_SCHEMA}.admin_audit_logs(admin_id);
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.user_logins (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES ${PG_SCHEMA}.users(id) ON DELETE CASCADE,
+      method TEXT NOT NULL DEFAULT 'password',
+      ip_address TEXT,
+      user_agent TEXT,
+      logged_in_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_user_logins_user ON ${PG_SCHEMA}.user_logins(user_id);
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_user_logins_at ON ${PG_SCHEMA}.user_logins(logged_in_at DESC);
 
     CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.app_settings (
       key TEXT PRIMARY KEY,
@@ -412,6 +429,8 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
       accuracy REAL NOT NULL DEFAULT 0,
       started_at TEXT NOT NULL DEFAULT (datetime('now')),
       completed_at TEXT,
+      user_deleted INTEGER NOT NULL DEFAULT 0,
+      user_deleted_at TEXT,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
@@ -462,6 +481,19 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_logs(created_at);
 
+    CREATE TABLE IF NOT EXISTS user_logins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      method TEXT NOT NULL DEFAULT 'password',
+      ip_address TEXT,
+      user_agent TEXT,
+      logged_in_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_user_logins_user ON user_logins(user_id);
+    CREATE INDEX IF NOT EXISTS idx_user_logins_at ON user_logins(logged_in_at);
+
     CREATE TABLE IF NOT EXISTS app_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -472,6 +504,8 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
   ensureSqliteColumn(db, "users", "is_active", "INTEGER NOT NULL DEFAULT 1");
   ensureSqliteColumn(db, "users", "last_login_at", "TEXT");
   ensureSqliteColumn(db, "questions", "updated_at", "TEXT");
+  ensureSqliteColumn(db, "test_sessions", "user_deleted", "INTEGER NOT NULL DEFAULT 0");
+  ensureSqliteColumn(db, "test_sessions", "user_deleted_at", "TEXT");
 }
 
 export async function getDb(): Promise<DbClient> {

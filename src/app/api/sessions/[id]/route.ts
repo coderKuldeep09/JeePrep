@@ -22,7 +22,7 @@ export async function GET(
 
   const db = await getDb();
   const sessionRow = await db.queryOne<Record<string, unknown>>(
-    "SELECT * FROM test_sessions WHERE id = ? AND user_id = ?",
+    "SELECT * FROM test_sessions WHERE id = ? AND user_id = ? AND COALESCE(user_deleted, 0) = 0",
     [sessionId, user.id]
   );
 
@@ -137,10 +137,10 @@ export async function DELETE(
   const { id } = await context.params;
   const sessionId = Number(id);
   const db = await getDb();
-  const res = await db.execute("DELETE FROM test_sessions WHERE id = ? AND user_id = ?", [
-    sessionId,
-    user.id,
-  ]);
+  const res = await db.execute(
+    "UPDATE test_sessions SET user_deleted = 1, user_deleted_at = ? WHERE id = ? AND user_id = ? AND COALESCE(user_deleted, 0) = 0",
+    [new Date().toISOString(), sessionId, user.id]
+  );
   if (res.changes === 0) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }

@@ -55,7 +55,7 @@ export async function GET(req: Request) {
   const from = url.searchParams.get("from");
   const to = url.searchParams.get("to");
 
-  const where: string[] = ["user_id = ?"];
+  const where: string[] = ["user_id = ?", "COALESCE(user_deleted, 0) = 0"];
   const params: Array<string | number> = [user.id];
 
   if (mode && mode !== "ALL") {

@@ -9,6 +9,8 @@ import {
   SearchExpandInput,
   TabPillGlide,
 } from "./MotionPrimitives";
+import { AdminStudentModal } from "./AdminStudentModal";
+import { AdminSessionModal } from "./AdminSessionModal";
 import type {
   Difficulty,
   PyqPaper,
@@ -39,6 +41,7 @@ interface OverviewResponse {
     totalNotes: number;
     totalSessions: number;
     completedSessions: number;
+    deletedByStudentCount?: number;
     avgAccuracy: number;
     totalAttempts: number;
     bySubject: Record<string, number>;
@@ -52,12 +55,28 @@ interface OverviewResponse {
     total_questions: number;
     score: number;
     max_score: number;
+    correct_count?: number;
+    wrong_count?: number;
+    unattempted_count?: number;
     accuracy: number;
+    time_taken_sec?: number;
     status: string;
     started_at: string;
+    completed_at?: string | null;
+    user_deleted?: boolean;
+    user_deleted_at?: string | null;
     user_id: number;
     user_name: string;
     user_email: string;
+  }>;
+  recentLogins?: Array<{
+    id: number;
+    user_id: number;
+    user_name: string;
+    user_email: string;
+    target_exam: string;
+    method: string;
+    logged_in_at: string;
   }>;
   auditLogs: Array<{
     id: number;
@@ -82,8 +101,55 @@ interface AdminUserRow {
   last_login_at?: string | null;
   sessionsCount: number;
   completedCount: number;
+  deletedSessionsCount?: number;
   avgAccuracy: number;
   bookmarksCount: number;
+  loginCount?: number;
+}
+
+interface AdminReportRow {
+  id: number;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  user_target_exam: string;
+  mode: string;
+  title: string;
+  total_questions: number;
+  time_taken_sec: number;
+  status: string;
+  score: number;
+  max_score: number;
+  correct_count: number;
+  wrong_count: number;
+  unattempted_count: number;
+  accuracy: number;
+  started_at: string;
+  completed_at: string | null;
+  user_deleted: boolean;
+  user_deleted_at: string | null;
+}
+
+function formatAdminDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatAdminDuration(sec: number | undefined): string {
+  const s = Math.max(0, Math.round(sec ?? 0));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  if (m < 60) return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
 interface QuestionFormState {
@@ -126,10 +192,29 @@ const EMPTY_Q_FORM: QuestionFormState = {
 };
 
 export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientProps) {
-  const [tab, setTab] = useState<"overview" | "questions" | "papers" | "notes" | "users">(
-    "overview"
-  );
+  const [tab, setTab] = useState<
+    "overview" | "reports" | "users" | "questions" | "papers" | "notes"
+  >("overview");
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const [inspectSessionId, setInspectSessionId] = useState<number | null>(null);
+
+  // Live Reports Feed state
+  const [reports, setReports] = useState<AdminReportRow[]>([]);
+  const [reportsTotal, setReportsTotal] = useState(0);
+  const [reportsSummary, setReportsSummary] = useState({
+    totalReports: 0,
+    completedReports: 0,
+    deletedByStudentCount: 0,
+  });
+  const [rSearch, setRSearch] = useState("");
+  const [rMode, setRMode] = useState("ALL");
+  const [rStatus, setRStatus] = useState("ALL");
+  const [rDeleted, setRDeleted] = useState("ALL");
+  const [rPage, setRPage] = useState(1);
+  const [rLoading, setRLoading] = useState(false);
+  const [livePolling, setLivePolling] = useState(true);
+  const [lastLiveSync, setLastLiveSync] = useState<string | null>(null);
 
   // Overview state
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
@@ -305,6 +390,30 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
     }
   }, [uRole, uSearch]);
 
+  const loadReports = useCallback(async (silent = false) => {
+    if (!silent) setRLoading(true);
+    try {
+      const params = new URLSearchParams({
+        search: rSearch,
+        mode: rMode,
+        status: rStatus,
+        deleted: rDeleted,
+        page: String(rPage),
+        limit: "50",
+      });
+      const res = await fetch(`/api/admin/reports?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setReports(data.reports ?? []);
+        setReportsTotal(data.total ?? 0);
+        if (data.summary) setReportsSummary(data.summary);
+        setLastLiveSync(new Date().toISOString());
+      }
+    } finally {
+      if (!silent) setRLoading(false);
+    }
+  }, [rSearch, rMode, rStatus, rDeleted, rPage]);
+
   useEffect(() => {
     if (tab === "overview") void loadOverview();
   }, [tab, loadOverview]);
@@ -324,6 +433,20 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
   useEffect(() => {
     if (tab === "users") void loadUsers();
   }, [tab, loadUsers]);
+
+  useEffect(() => {
+    if (tab === "reports") {
+      void loadReports();
+    }
+  }, [tab, loadReports]);
+
+  useEffect(() => {
+    if (tab !== "reports" || !livePolling) return;
+    const id = window.setInterval(() => {
+      void loadReports(true);
+    }, 10000);
+    return () => window.clearInterval(id);
+  }, [tab, livePolling, loadReports]);
 
   function openEditQuestion(q: Question) {
     setQForm({
@@ -599,6 +722,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
     if (res.ok) {
       notify("ok", `Deleted session #${id}`);
       void loadOverview();
+      if (tab === "reports") void loadReports(true);
     } else {
       notify("err", "Failed deleting session");
     }
@@ -627,6 +751,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
             strength={6}
             onClick={() => {
               if (tab === "overview") void loadOverview();
+              if (tab === "reports") void loadReports();
               if (tab === "questions") void loadQuestions();
               if (tab === "papers") void loadPapers();
               if (tab === "notes") void loadNotes();
@@ -661,10 +786,11 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
       <TabPillGlide
         items={[
           { id: "overview", label: "Overview & Activity" },
+          { id: "reports", label: `Live Reports (${overview?.counts.totalSessions ?? reportsSummary.totalReports})` },
+          { id: "users", label: `Students & Users (${overview?.counts.totalUsers ?? "..."})` },
           { id: "questions", label: `Questions (${overview?.counts.totalQuestions ?? "13.4k+"})` },
           { id: "papers", label: `PYQ Papers (${overview?.counts.totalPapers ?? "..."})` },
           { id: "notes", label: `Study Notes (${overview?.counts.totalNotes ?? "..."})` },
-          { id: "users", label: `Users & Roles (${overview?.counts.totalUsers ?? "..."})` },
         ]}
         activeId={tab}
         onSelect={(id) => setTab(id as typeof tab)}
@@ -778,11 +904,67 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                 </div>
               </div>
 
+              {/* Recent Student Logins */}
+              <div className="espresso-card rounded-2xl p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[#F6EFE6]">
+                    Recent Student Logins
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("users")}
+                    className="text-xs font-bold text-[#F4BE52] hover:underline"
+                  >
+                    Manage All Students
+                  </button>
+                </div>
+                {!overview.recentLogins || overview.recentLogins.length === 0 ? (
+                  <p className="text-xs text-[#AB9884]">
+                    Login events will stream here automatically with date and time whenever a student signs in.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {overview.recentLogins.map((l) => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => setSelectedStudentId(l.user_id)}
+                        className="text-left rounded-xl bg-[#16100B] border border-[#2B1F16] hover:border-[#E5A93C]/50 px-3.5 py-2.5 transition-colors space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#F6EFE6] truncate">
+                            {l.user_name}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold uppercase text-[#F4BE52]">
+                            {l.method}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#8E7C6A] truncate">
+                          {l.user_email} · {l.target_exam}
+                        </div>
+                        <div className="text-[10px] text-[#AB9884]">
+                          {formatAdminDateTime(l.logged_in_at)}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Recent Test Sessions across all users */}
               <div className="espresso-card rounded-2xl p-5 space-y-3">
-                <h2 className="text-sm font-bold text-[#F6EFE6]">
-                  Recent Platform Test Sessions (All Students)
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[#F6EFE6]">
+                    Recent Platform Test Sessions (All Students)
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("reports")}
+                    className="text-xs font-bold text-[#F4BE52] hover:underline"
+                  >
+                    Open Live Reports Feed
+                  </button>
+                </div>
                 {overview.recentSessions.length === 0 ? (
                   <p className="text-xs text-[#AB9884]">No test sessions recorded yet.</p>
                 ) : (
@@ -790,7 +972,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                     <table className="w-full text-left text-xs">
                       <thead className="text-[#AB9884] border-b border-[#36271C]">
                         <tr>
-                          <th className="py-2 pr-3">ID</th>
+                          <th className="py-2 pr-3">Date &amp; Time</th>
                           <th className="py-2 pr-3">Student</th>
                           <th className="py-2 pr-3">Test Title</th>
                           <th className="py-2 pr-3">Mode</th>
@@ -803,10 +985,20 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                       <tbody className="divide-y divide-[#2B1F16]">
                         {overview.recentSessions.map((s) => (
                           <tr key={s.id}>
-                            <td className="py-2.5 pr-3 font-mono text-[#AB9884]">#{s.id}</td>
+                            <td className="py-2.5 pr-3 whitespace-nowrap text-[#AB9884]">
+                              {formatAdminDateTime(s.completed_at || s.started_at)}
+                            </td>
                             <td className="py-2.5 pr-3">
-                              <div className="font-semibold text-[#F6EFE6]">{s.user_name}</div>
-                              <div className="text-[11px] text-[#8E7C6A]">{s.user_email}</div>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedStudentId(s.user_id)}
+                                className="text-left group"
+                              >
+                                <div className="font-semibold text-[#F4BE52] group-hover:underline">
+                                  {s.user_name}
+                                </div>
+                                <div className="text-[11px] text-[#8E7C6A]">{s.user_email}</div>
+                              </button>
                             </td>
                             <td className="py-2.5 pr-3 text-[#F6EFE6] max-w-[220px] truncate">
                               {s.title}
@@ -820,22 +1012,29 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                               {s.score}/{s.max_score}
                             </td>
                             <td className="py-2.5 pr-3">{Math.round(s.accuracy)}%</td>
-                            <td className="py-2.5 pr-3">
-                              <span
-                                className={`text-[11px] font-bold ${
-                                  s.status === "COMPLETED" ? "text-[#38C993]" : "text-[#F4BE52]"
-                                }`}
-                              >
-                                {s.status}
-                              </span>
+                            <td className="py-2.5 pr-3 whitespace-nowrap">
+                              {s.user_deleted ? (
+                                <span className="px-2 py-0.5 rounded bg-[#3A1614] border border-[#EF6B63]/50 text-[10px] font-bold text-[#FFD0CD]">
+                                  Deleted by Student
+                                </span>
+                              ) : (
+                                <span
+                                  className={`text-[11px] font-bold ${
+                                    s.status === "COMPLETED" ? "text-[#38C993]" : "text-[#F4BE52]"
+                                  }`}
+                                >
+                                  {s.status}
+                                </span>
+                              )}
                             </td>
                             <td className="py-2.5 text-right space-x-2 whitespace-nowrap">
-                              <Link
-                                href={`/session/${s.id}`}
+                              <button
+                                type="button"
+                                onClick={() => setInspectSessionId(s.id)}
                                 className="text-[#F4BE52] hover:underline font-semibold"
                               >
-                                Inspect
-                              </Link>
+                                Inspect Report
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => deleteSession(s.id)}
@@ -892,7 +1091,249 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
         </div>
       )}
 
-      {/* TAB 2: QUESTIONS MANAGER */}
+      {/* TAB 2: LIVE REPORTS FEED ACROSS ALL STUDENTS */}
+      {tab === "reports" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="espresso-card rounded-2xl p-4">
+              <div className="text-[11px] text-[#AB9884]">Total Reports Saved</div>
+              <div className="text-xl font-extrabold text-[#F6EFE6] mt-0.5">
+                {reportsSummary.totalReports.toLocaleString()}
+              </div>
+            </div>
+            <div className="espresso-card rounded-2xl p-4">
+              <div className="text-[11px] text-[#AB9884]">Submitted / Completed</div>
+              <div className="text-xl font-extrabold text-[#38C993] mt-0.5">
+                {reportsSummary.completedReports.toLocaleString()}
+              </div>
+            </div>
+            <div className="espresso-card rounded-2xl p-4">
+              <div className="text-[11px] text-[#AB9884]">Deleted by Students</div>
+              <div className="text-xl font-extrabold text-[#F4BE52] mt-0.5">
+                {reportsSummary.deletedByStudentCount.toLocaleString()} preserved
+              </div>
+            </div>
+            <div className="espresso-card rounded-2xl p-4 flex flex-col justify-between">
+              <div className="text-[11px] text-[#AB9884]">Live Feed Sync</div>
+              <div className="flex items-center justify-between gap-2 mt-1">
+                <button
+                  type="button"
+                  onClick={() => setLivePolling((v) => !v)}
+                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold border ${
+                    livePolling
+                      ? "bg-[#132920] border-[#38C993]/50 text-[#9CF2CF]"
+                      : "bg-[#241B14] border-[#3E2D20] text-[#AB9884]"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      livePolling ? "bg-[#38C993] animate-pulse" : "bg-[#8E7C6A]"
+                    }`}
+                  />
+                  {livePolling ? "Auto 10s ON" : "Auto OFF"}
+                </button>
+                <span className="text-[10px] text-[#8E7C6A]">
+                  {lastLiveSync ? formatAdminDateTime(lastLiveSync) : ""}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
+            <div className="flex flex-wrap gap-2.5 items-center flex-1 min-w-[260px]">
+              <OriginSelect
+                value={rMode}
+                onChange={(v) => {
+                  setRMode(v);
+                  setRPage(1);
+                }}
+                options={[
+                  { value: "ALL", label: "All Modes" },
+                  { value: "MOCK", label: "MOCK / CBT" },
+                  { value: "PRACTICE", label: "PRACTICE" },
+                ]}
+              />
+              <OriginSelect
+                value={rStatus}
+                onChange={(v) => {
+                  setRStatus(v);
+                  setRPage(1);
+                }}
+                options={[
+                  { value: "ALL", label: "All Status" },
+                  { value: "COMPLETED", label: "Completed" },
+                  { value: "IN_PROGRESS", label: "In Progress" },
+                ]}
+              />
+              <OriginSelect
+                value={rDeleted}
+                onChange={(v) => {
+                  setRDeleted(v);
+                  setRPage(1);
+                }}
+                options={[
+                  { value: "ALL", label: "All Saved Reports" },
+                  { value: "ACTIVE", label: "Active Only" },
+                  { value: "DELETED", label: "Deleted by Student" },
+                ]}
+              />
+              <SearchExpandInput
+                value={rSearch}
+                onChange={(v) => {
+                  setRSearch(v);
+                  setRPage(1);
+                }}
+                placeholder="Student name, email, or test title..."
+                collapsedLabel="Search Reports"
+                expandedWidthClass="w-64 max-w-full"
+              />
+            </div>
+
+            <MagneticButton
+              type="button"
+              strength={6}
+              onClick={() => void loadReports()}
+              className="px-4 py-2 rounded-xl border border-[#3E2D20] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6]"
+            >
+              Refresh Feed
+            </MagneticButton>
+          </div>
+
+          <div className="espresso-card rounded-2xl p-4 overflow-x-auto">
+            {rLoading && reports.length === 0 ? (
+              <div className="text-xs text-[#AB9884] p-2">Loading live student reports...</div>
+            ) : reports.length === 0 ? (
+              <div className="text-xs text-[#AB9884] p-2">
+                No test reports match your current filters.
+              </div>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead className="text-[#AB9884] border-b border-[#36271C]">
+                  <tr>
+                    <th className="py-2 pr-3">Date &amp; Time</th>
+                    <th className="py-2 pr-3">Student</th>
+                    <th className="py-2 pr-3">Test Title &amp; Mode</th>
+                    <th className="py-2 pr-3">Score &amp; Acc</th>
+                    <th className="py-2 pr-3">Solved (C / W / S)</th>
+                    <th className="py-2 pr-3">Duration</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2B1F16]">
+                  {reports.map((r) => (
+                    <tr key={r.id}>
+                      <td className="py-3 pr-3 whitespace-nowrap text-[#AB9884]">
+                        <div className="font-semibold text-[#F6EFE6]">
+                          {formatAdminDateTime(r.completed_at || r.started_at)}
+                        </div>
+                        <div className="text-[10px] text-[#7B6958]">Session #{r.id}</div>
+                      </td>
+                      <td className="py-3 pr-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStudentId(r.user_id)}
+                          className="text-left group"
+                        >
+                          <div className="font-bold text-[#F4BE52] group-hover:underline">
+                            {r.user_name}
+                          </div>
+                          <div className="text-[11px] text-[#8E7C6A]">
+                            {r.user_email} · {r.user_target_exam}
+                          </div>
+                        </button>
+                      </td>
+                      <td className="py-3 pr-3 max-w-[230px]">
+                        <div className="font-semibold text-[#F6EFE6] truncate">{r.title}</div>
+                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold">
+                          {r.mode} · {r.total_questions} Qs
+                        </span>
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap">
+                        <div className="font-extrabold text-[#F4BE52]">
+                          {r.score}/{r.max_score}
+                        </div>
+                        <div className="text-[11px] text-[#AB9884]">{r.accuracy}% accuracy</div>
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap">
+                        <span className="text-[#38C993] font-bold">+{r.correct_count}</span>
+                        {" / "}
+                        <span className="text-[#EF6B63] font-bold">-{r.wrong_count}</span>
+                        {" / "}
+                        <span className="text-[#8E7C6A]">{r.unattempted_count}</span>
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap text-[#AB9884]">
+                        {formatAdminDuration(r.time_taken_sec)}
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap">
+                        {r.user_deleted ? (
+                          <div>
+                            <span className="px-2 py-0.5 rounded bg-[#3A1614] border border-[#EF6B63]/50 text-[10px] font-bold text-[#FFD0CD]">
+                              Deleted by Student
+                            </span>
+                            <div className="text-[10px] text-[#8E7C6A] mt-0.5">
+                              {formatAdminDateTime(r.user_deleted_at)}
+                            </div>
+                          </div>
+                        ) : (
+                          <span
+                            className={`text-[11px] font-bold ${
+                              r.status === "COMPLETED" ? "text-[#38C993]" : "text-[#F4BE52]"
+                            }`}
+                          >
+                            {r.status}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setInspectSessionId(r.id)}
+                          className="px-2.5 py-1 rounded bg-[#241B14] border border-[#E5A93C]/50 text-[#F4BE52] font-semibold"
+                        >
+                          Full Report
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteSession(r.id)}
+                          className="px-2.5 py-1 rounded bg-[#3A1614] border border-[#EF6B63]/40 text-[#FFD0CD] font-semibold"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-[#AB9884]">
+            <span>Showing {reports.length} of {reportsTotal} reports</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={rPage <= 1}
+                onClick={() => setRPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1 rounded-lg border border-[#3E2D20] bg-[#16100B] disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <span className="font-bold text-[#F6EFE6]">Page {rPage}</span>
+              <button
+                type="button"
+                disabled={rPage * 50 >= reportsTotal}
+                onClick={() => setRPage((p) => p + 1)}
+                className="px-3 py-1 rounded-lg border border-[#3E2D20] bg-[#16100B] disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: QUESTIONS MANAGER */}
       {tab === "questions" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
@@ -1303,7 +1744,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
               <table className="w-full text-left text-xs">
                 <thead className="text-[#AB9884] border-b border-[#36271C]">
                   <tr>
-                    <th className="py-2 pr-3">User</th>
+                    <th className="py-2 pr-3">User (Click for Profile)</th>
                     <th className="py-2 pr-3">Role</th>
                     <th className="py-2 pr-3">Status</th>
                     <th className="py-2 pr-3">Tests</th>
@@ -1318,15 +1759,21 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                     return (
                       <tr key={u.id}>
                         <td className="py-3 pr-3">
-                          <div className="font-bold text-[#F6EFE6]">
-                            {u.name}{" "}
-                            {isSelf && (
-                              <span className="text-[10px] text-[#F4BE52]">(You)</span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-[#8E7C6A]">
-                            {u.email} · {u.target_exam}
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedStudentId(u.id)}
+                            className="text-left group"
+                          >
+                            <div className="font-bold text-[#F4BE52] group-hover:underline">
+                              {u.name}{" "}
+                              {isSelf && (
+                                <span className="text-[10px] text-[#38C993]">(You)</span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[#8E7C6A]">
+                              {u.email} · {u.target_exam}
+                            </div>
+                          </button>
                         </td>
                         <td className="py-3 pr-3">
                           <span
@@ -1348,16 +1795,35 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                             {u.is_active ? "Active" : "Deactivated"}
                           </span>
                         </td>
-                        <td className="py-3 pr-3">
-                          {u.completedCount}/{u.sessionsCount}
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          <span>
+                            {u.completedCount}/{u.sessionsCount}
+                          </span>
+                          {(u.deletedSessionsCount ?? 0) > 0 && (
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#3A1614] text-[10px] font-bold text-[#FFD0CD]">
+                              {u.deletedSessionsCount} del
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 pr-3">{u.avgAccuracy}%</td>
-                        <td className="py-3 pr-3 text-[#8E7C6A]">
-                          {u.last_login_at
-                            ? new Date(u.last_login_at).toLocaleDateString()
-                            : "Never"}
+                        <td className="py-3 pr-3 whitespace-nowrap text-[#8E7C6A]">
+                          <div>
+                            {u.last_login_at ? formatAdminDateTime(u.last_login_at) : "Never"}
+                          </div>
+                          {(u.loginCount ?? 0) > 0 && (
+                            <div className="text-[10px] text-[#7B6958]">
+                              {u.loginCount} login{u.loginCount === 1 ? "" : "s"}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedStudentId(u.id)}
+                            className="px-2.5 py-1 rounded bg-[#E5A93C]/15 border border-[#E5A93C]/50 text-[#F4BE52] font-bold"
+                          >
+                            Details &amp; Reports
+                          </button>
                           {!isSelf && (
                             <>
                               <button
@@ -2006,6 +2472,18 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
           </form>
         </div>
       )}
+
+      <AdminStudentModal
+        studentId={selectedStudentId}
+        onClose={() => setSelectedStudentId(null)}
+        onInspectSession={(sessionId) => setInspectSessionId(sessionId)}
+      />
+
+      <AdminSessionModal
+        sessionId={inspectSessionId}
+        onClose={() => setInspectSessionId(null)}
+        onOpenStudent={(userId) => setSelectedStudentId(userId)}
+      />
     </div>
   );
 }

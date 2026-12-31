@@ -92,7 +92,7 @@ export async function GET() {
     accuracy: number;
     started_at: string;
     completed_at: string | null;
-  }>("SELECT * FROM test_sessions WHERE user_id = ? ORDER BY id ASC", [user.id]);
+  }>("SELECT * FROM test_sessions WHERE user_id = ? AND COALESCE(user_deleted, 0) = 0 ORDER BY id ASC", [user.id]);
 
   const attemptRows = await db.queryAll<
     RawQuestionRow & {
@@ -115,7 +115,7 @@ export async function GET() {
      FROM session_attempts sa
      JOIN test_sessions ts ON ts.id = sa.session_id
      JOIN questions q ON q.id = sa.question_id
-     WHERE ts.user_id = ?
+     WHERE ts.user_id = ? AND COALESCE(ts.user_deleted, 0) = 0
      ORDER BY sa.session_id ASC, sa.question_order ASC`,
     [user.id]
   );

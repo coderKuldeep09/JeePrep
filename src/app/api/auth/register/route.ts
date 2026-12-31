@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureSeeded, hashPassword } from "@/db/seed";
+import { recordUserLogin } from "@/lib/login-audit";
 import {
   createSessionToken,
   mapUserRow,
@@ -62,6 +63,8 @@ export async function POST(req: Request) {
       "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [userId]
     ))!;
+
+    await recordUserLogin(db, userId, "register", req, now);
 
     const user = mapUserRow(row);
     const token = await createSessionToken(user.id, user.email, user.role);

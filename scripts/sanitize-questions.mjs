@@ -165,15 +165,122 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
   s = s.replace(EMOJI_RE, "");
 
   // 7. Fix broken nested `$` inside braces & bare ^{...}/_{...}
+  s = s.replace(/\$\\\$/g, "$");
+  s = s.replace(/\${3,}/g, "$$");
   s = stripNestedDollarsInBraces(s);
+  s = s.replace(
+    /(?<=[^\s$])\$\$(?=\\(?:to|longrightarrow|rightarrow|Rightarrow|because|therefore|times|approx|equiv|sim|propto|pm|mp|cup|cap|in|notin|frac|mathrm|text|sqrt|left))/g,
+    "$ $"
+  );
   s = s.replace(/\$\$\s*\$/g, "$");
-  s = wrapBareScriptsOutsideMath(s);
   // Merge adjacent `$A$$B$` carefully ONLY when not `$$` display math:
-  // Fix `$_{3}$^{$-$}` patterns where empty/adjacent math splits happen
   s = s.replace(/\}\$\$\^\{/g, "}^{");
   s = s.replace(/\}\$\$_\{/g, "}_{");
 
+  // Merge stray `$` / `$$` trapped inside open `{ ... }` braces within a math block (with rollback guard)
+  s = (function mergeStrayDollarsInBraces(input) {
+    let out = "";
+    let i = 0;
+    while (i < input.length) {
+      if (input[i] === "$" && input[i + 1] === "$") {
+        const start = i;
+        i += 2;
+        let buf = "$$";
+        let depth = 0;
+        let envDepth = 0;
+        let closed = false;
+        while (i < input.length && i - start < 900) {
+          if (input[i] === "\\" && i + 1 < input.length) {
+            if (input.startsWith("\\begin{", i)) envDepth++;
+            else if (input.startsWith("\\end{", i)) envDepth = Math.max(0, envDepth - 1);
+            buf += input[i] + input[i + 1];
+            i += 2;
+            continue;
+          }
+          if (input[i] === "{") depth++;
+          else if (input[i] === "}") depth = Math.max(0, depth - 1);
+          if (input[i] === "$" && input[i + 1] === "$") {
+            if (depth === 0 && envDepth === 0) {
+              buf += "$$";
+              i += 2;
+              closed = true;
+              break;
+            }
+            i += 2;
+            continue;
+          }
+          if (input[i] === "$" && (depth > 0 || envDepth > 0)) {
+            i += 1;
+            continue;
+          }
+          buf += input[i++];
+        }
+        if (closed) {
+          out += buf;
+        } else {
+          out += "$$";
+          i = start + 2;
+        }
+        continue;
+      }
+      if (input[i] === "$") {
+        const start = i;
+        i += 1;
+        let buf = "$";
+        let depth = 0;
+        let envDepth = 0;
+        let closed = false;
+        while (i < input.length && i - start < 600) {
+          if (input[i] === "\\" && i + 1 < input.length) {
+            if (input.startsWith("\\begin{", i)) envDepth++;
+            else if (input.startsWith("\\end{", i)) envDepth = Math.max(0, envDepth - 1);
+            buf += input[i] + input[i + 1];
+            i += 2;
+            continue;
+          }
+          if (input[i] === "{") depth++;
+          else if (input[i] === "}") depth = Math.max(0, depth - 1);
+          if (input[i] === "$" && input[i + 1] === "$" && (depth > 0 || envDepth > 0)) {
+            i += 2;
+            continue;
+          }
+          if (input[i] === "$") {
+            if (depth === 0 && envDepth === 0) {
+              buf += "$";
+              i += 1;
+              closed = true;
+              break;
+            }
+            i += 1;
+            continue;
+          }
+          if (input[i] === "\n" && input[i + 1] === "\n") break;
+          if (input[i] === "\n" && depth === 0 && envDepth === 0) break;
+          buf += input[i++];
+        }
+        if (closed) {
+          out += buf;
+        } else {
+          out += "$";
+          i = start + 1;
+        }
+        continue;
+      }
+      out += input[i++];
+    }
+    return out;
+  })(s);
+
+  // Upgrade single-$ display environments to proper $$...$$ BEFORE wrapBareScriptsOutsideMath
+  s = s.replace(
+    /(?<!\$)\$\s*(\\begin\{(?:aligned|matrix|pmatrix|bmatrix|cases|array)\}[\s\S]*?\\end\{(?:aligned|matrix|pmatrix|bmatrix|cases|array)\})\s*\$(?!\$)/g,
+    (_m, body) => `$$\n${body}\n$$`
+  );
+  s = wrapBareScriptsOutsideMath(s);
+
   // 8. Fix plain TeX macros & broken spacing unsupported by KaTeX
+  s = s.replace(/_\s*\\limits(?![a-zA-Z])/g, "\\limits_");
+  s = s.replace(/\^\s*\\limits(?![a-zA-Z])/g, "\\limits^");
   s = s.replace(/\\begin\{align\*?\}([\s\S]*?)\\end\{align\*?\}/g, (_m, body) => {
     const cleanBody = body.replace(/\$/g, "").trim();
     return `$$\n\\begin{aligned}\n${cleanBody}\n\\end{aligned}\n$$`;
@@ -201,30 +308,75 @@ export function cleanMarkupAndLatex(raw, fallbackAnswerLabel = "") {
   s = s.replace(/\\(?:raise|lower)\s*-?[\d.]+[a-z]+/gi, "");
   s = s.replace(/\\root\s*(\d+|[a-z])\s*\\of\s*\{([^}]*)\}/gi, "\\sqrt[$1]{$2}");
   s = s.replace(/\^\{\s*\}/g, "").replace(/_\{\s*\}/g, "");
+  s = s.replace(
+    /\\(Rightarrow|rightarrow|longrightarrow|leftarrow|Leftarrow|Leftrightarrow|because|therefore|times|equiv|approx|propto|omega|lambda)([A-Za-z0-9])/g,
+    "\\$1 $2"
+  );
+  s = s.replace(/\\to([A-Z])/g, "\\to $1");
+  s = s.replace(/\\circ([CFK])\b/g, "\\circ $1");
+  s = s.replace(
+    /\\(theta|alpha|beta|gamma|pi)(is|are|and|or|in|of|to|for|we|at|by|as|on|if|then|so|cos|sin|tan|Then|For|So|R|T|x|t|a|f|wheren|represents)\b/g,
+    "\\$1 $2"
+  );
+  s = s.replace(/\\sims\b/g, "\\sim s");
   s = s.replace(/\\Delta([A-Za-z])/g, "\\Delta $1");
-  s = s.replace(/\\lambda([a-z])/g, "\\lambda $1");
-  s = s.replace(/\\times([a-z])/g, "\\times $1");
-  s = s.replace(/\\Rightarrow([A-Za-z0-9])/g, "\\Rightarrow $1");
-  s = s.replace(/\\therefore([A-Za-z0-9])/g, "\\therefore $1");
+  s = s.replace(
+    /\b(Then|And|If|For|Let|So|Since|Where)\$(\\(?:sum|lim|int|prod|max|min|frac|sqrt|vec|overrightarrow))\b/g,
+    "$1 $$$2"
+  );
   s = convertPlainTexMatrices(s);
 
-  // Replace 3+ underscores inside math `$...$` with \underline{\hspace{2em}} so KaTeX doesn't treat _ as subscript
-  s = s.replace(/(?<!\$)\$([^$]+)\$(?!\$)/g, (_m, inner) => {
-    const fixed = inner.replace(/_{3,}/g, "\\text{ \\_\\_\\_\\_ }");
-    return `$${fixed}$`;
-  });
+  // 9. Single-pass left-to-right tokenizer for math blocks ONLY (never touches plain text gaps!)
+  s = (function cleanTokenizedMath(input) {
+    let out = "";
+    let i = 0;
+    const cleanInner = (inner, displayMode) => {
+      let fixed = inner
+        .replace(/_{3,}/g, "\\text{ \\_\\_\\_\\_ }")
+        .replace(/(?<!\\)%/g, "\\%")
+        .replace(/(?<!\\)\\+$/, "")
+        .trim();
+      if (!displayMode) {
+        fixed = fixed
+          .replace(/\\tag\s*\{([^}]*)\}/g, "\\text{ ($1)}")
+          .replace(/\s*\n\s*/g, " ");
+      } else {
+        fixed = fixed.replace(/\$/g, "").trim();
+      }
+      if (!/\\begin\{/.test(fixed)) {
+        fixed = fixed.replace(/(?<!\\)&/g, "\\&");
+      }
+      return fixed;
+    };
 
-  // 9. Fix newlines inside single-dollar math blocks (`$...\n...$` -> `$$...$$` or single-line space)
-  s = s.replace(/(?<!\$)\$([^$\n]*\n[^$]*)\$(?!\$)/g, (_m, inner) => {
-    const collapsed = inner.replace(/\s*\n\s*/g, " ").trim();
-    return `$${collapsed}$`;
-  });
-
-  // 10. Fix nested single `$` inside `$$ ... $$` display blocks
-  s = s.replace(/\$\$([\s\S]*?)\$\$/g, (_m, inner) => {
-    const cleaned = inner.replace(/\$/g, "").trim();
-    return `$$${cleaned}$$`;
-  });
+    while (i < input.length) {
+      if (input[i] === "$" && input[i + 1] === "$") {
+        const end = input.indexOf("$$", i + 2);
+        if (end !== -1) {
+          out += `$$${cleanInner(input.slice(i + 2, end), true)}$$`;
+          i = end + 2;
+          continue;
+        }
+      }
+      if (input[i] === "$") {
+        const end = input.indexOf("$", i + 1);
+        if (end !== -1 && !input.slice(i + 1, end).includes("\n")) {
+          const cleaned = cleanInner(input.slice(i + 1, end), false);
+          out += cleaned ? `$${cleaned}$` : "";
+          i = end + 1;
+          continue;
+        }
+      }
+      const next = input.indexOf("$", i + 1);
+      if (next === -1) {
+        out += input.slice(i);
+        break;
+      }
+      out += input.slice(i, next);
+      i = next;
+    }
+    return out;
+  })(s);
 
   // 11. Collapse excessive blank lines & trailing pipe artifacts
   s = s
@@ -293,7 +445,20 @@ function validateKatexErrors(text) {
 
 function main() {
   const dbPath = path.join(process.cwd(), "data", "jee.db");
+  const vaultPath = path.join(
+    process.cwd(),
+    "JEE-Mains-Complete-Vault",
+    "03-Questions-Database-JSON",
+    "all-questions-13444.json"
+  );
   const db = new DatabaseSync(dbPath);
+  const sourceById = new Map();
+  if (fs.existsSync(vaultPath)) {
+    const vaultRows = JSON.parse(fs.readFileSync(vaultPath, "utf8"));
+    for (const vr of vaultRows) {
+      if (vr && vr.id != null) sourceById.set(Number(vr.id), vr);
+    }
+  }
   const rows = db.prepare("SELECT * FROM questions ORDER BY id ASC").all();
 
   const updateStmt = db.prepare(
@@ -307,19 +472,30 @@ function main() {
   db.exec("BEGIN TRANSACTION");
   try {
     for (const r of rows) {
-      const opts = r.options_json ? JSON.parse(r.options_json) : null;
+      const src = sourceById.get(Number(r.id)) || r;
+      const rawOpts = src.options_json
+        ? JSON.parse(src.options_json)
+        : Array.isArray(src.options)
+        ? src.options
+        : r.options_json
+        ? JSON.parse(r.options_json)
+        : null;
+      const rawQ = src.question_text ?? r.question_text;
+      const rawSol = src.solution_steps ?? r.solution_steps;
+      const rawHint = src.formula_hint ?? r.formula_hint;
+
       const ansLabel =
-        r.type === "MCQ" && opts && opts[Number(r.correct_answer)] !== undefined
+        r.type === "MCQ" && rawOpts && rawOpts[Number(r.correct_answer)] !== undefined
           ? `Official Answer: (${String.fromCharCode(65 + Number(r.correct_answer))}) ${cleanMarkupAndLatex(
-              opts[Number(r.correct_answer)]
+              rawOpts[Number(r.correct_answer)]
             )}`
           : `Official Answer: ${r.correct_answer}`;
 
-      const cleanQ = cleanMarkupAndLatex(r.question_text);
-      const cleanOpts = opts ? opts.map((o) => cleanMarkupAndLatex(o)) : null;
+      const cleanQ = cleanMarkupAndLatex(rawQ);
+      const cleanOpts = rawOpts ? rawOpts.map((o) => cleanMarkupAndLatex(o)) : null;
       const cleanOptsJson = cleanOpts ? JSON.stringify(cleanOpts) : null;
-      const cleanSol = cleanMarkupAndLatex(r.solution_steps, ansLabel);
-      const cleanHint = r.formula_hint ? cleanMarkupAndLatex(r.formula_hint) : null;
+      const cleanSol = cleanMarkupAndLatex(rawSol, ansLabel);
+      const cleanHint = rawHint ? cleanMarkupAndLatex(rawHint) : null;
 
       if (
         cleanQ !== r.question_text ||

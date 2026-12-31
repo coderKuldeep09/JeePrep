@@ -103,6 +103,20 @@ export function AdminStudentModal({
   const [innerTab, setInnerTab] = useState<"reports" | "logins" | "subjects">("reports");
 
   useEffect(() => {
+    if (!studentId) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [studentId, onClose]);
+
+  useEffect(() => {
     if (!studentId) {
       setData(null);
       return;
@@ -138,99 +152,53 @@ export function AdminStudentModal({
   if (!studentId) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="espresso-card rounded-3xl p-5 sm:p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto space-y-5 border border-[#3E2D20]">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#36271C] pb-4">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#F4BE52]">
-              Student Activity &amp; Preserved Reports
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-hidden"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="espresso-card rounded-3xl w-full max-w-5xl h-[88vh] max-h-[820px] flex flex-col overflow-hidden border border-[#3E2D20] shadow-2xl"
+      >
+        {/* Sticky Top Header */}
+        <div className="shrink-0 bg-[#17110C]/95 border-b border-[#36271C] px-5 sm:px-6 pt-5 pb-3.5 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#F4BE52]">
+                Student Activity &amp; Preserved Reports
+              </div>
+              <h2 className="text-xl font-extrabold text-[#F6EFE6] mt-0.5 truncate">
+                {data ? data.student.name : `Student #${studentId}`}
+              </h2>
+              {data && (
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#AB9884] mt-1">
+                  <span className="truncate">{data.student.email}</span>
+                  <span>·</span>
+                  <span>{data.student.target_exam}</span>
+                  <span>·</span>
+                  <span
+                    className={`font-bold ${
+                      data.student.is_active ? "text-[#38C993]" : "text-[#EF6B63]"
+                    }`}
+                  >
+                    {data.student.is_active ? "Active" : "Suspended"}
+                  </span>
+                  <span>·</span>
+                  <span>Last Login: {formatDateTime(data.student.last_login_at)}</span>
+                </div>
+              )}
             </div>
-            <h2 className="text-xl font-extrabold text-[#F6EFE6] mt-0.5">
-              {data ? data.student.name : `Student #${studentId}`}
-            </h2>
-            {data && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#AB9884] mt-1">
-                <span>{data.student.email}</span>
-                <span>·</span>
-                <span>{data.student.target_exam}</span>
-                <span>·</span>
-                <span
-                  className={`font-bold ${
-                    data.student.is_active ? "text-[#38C993]" : "text-[#EF6B63]"
-                  }`}
-                >
-                  {data.student.is_active ? "Active" : "Suspended"}
-                </span>
-                <span>·</span>
-                <span>Last Login: {formatDateTime(data.student.last_login_at)}</span>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-1.5 rounded-xl bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-xs font-bold text-[#F6EFE6] shrink-0"
+            >
+              Close
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-1.5 rounded-xl bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-xs font-bold text-[#F6EFE6]"
-          >
-            Close
-          </button>
-        </div>
 
-        {loading && (
-          <div className="py-10 text-center text-xs text-[#AB9884]">
-            Loading full student profile, login logs, and saved reports...
-          </div>
-        )}
-
-        {error && (
-          <div className="rounded-xl bg-[#3A1614] border border-[#EF6B63]/50 px-4 py-3 text-xs font-bold text-[#FFD0CD]">
-            {error}
-          </div>
-        )}
-
-        {data && !loading && (
-          <>
-            {/* KPI Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
-                <div className="text-[11px] text-[#AB9884]">Total Test Reports</div>
-                <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
-                  {data.summary.completedSessions} / {data.summary.totalSessions}
-                </div>
-                <div className="text-[11px] text-[#F4BE52]">
-                  {data.summary.deletedByStudentCount} deleted by student (saved)
-                </div>
-              </div>
-              <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
-                <div className="text-[11px] text-[#AB9884]">Overall Accuracy</div>
-                <div className="text-lg font-extrabold text-[#38C993] mt-0.5">
-                  {data.summary.overallAccuracy}%
-                </div>
-                <div className="text-[11px] text-[#8E7C6A]">
-                  {data.summary.totalCorrect} right · {data.summary.totalWrong} wrong
-                </div>
-              </div>
-              <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
-                <div className="text-[11px] text-[#AB9884]">Total Study Time</div>
-                <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
-                  {formatDuration(data.summary.totalTimeSec)}
-                </div>
-                <div className="text-[11px] text-[#8E7C6A]">
-                  {data.summary.bookmarksCount} bookmarked Qs
-                </div>
-              </div>
-              <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
-                <div className="text-[11px] text-[#AB9884]">Account Activity</div>
-                <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
-                  {data.summary.loginCount} Logins
-                </div>
-                <div className="text-[11px] text-[#8E7C6A]">
-                  Joined {formatDateTime(data.student.created_at)}
-                </div>
-              </div>
-            </div>
-
-            {/* Sub-tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-[#36271C] pb-3">
+          {data && (
+            <div className="flex flex-wrap gap-2">
               {[
                 { id: "reports", label: `Test Reports (${data.reports.length})` },
                 { id: "logins", label: `Login History (${data.loginHistory.length})` },
@@ -243,174 +211,211 @@ export function AdminStudentModal({
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border ${
                     innerTab === item.id
                       ? "bg-[#E5A93C] text-[#1A1008] border-[#E5A93C]"
-                      : "bg-[#140E0A] text-[#D9C7B4] border-[#36271C] hover:border-[#E5A93C]/50"
+                      : "bg-[#120D09] text-[#D9C7B4] border-[#36271C] hover:border-[#E5A93C]/50"
                   }`}
                 >
                   {item.label}
                 </button>
               ))}
             </div>
+          )}
+        </div>
 
-            {innerTab === "reports" && (
-              <div className="overflow-x-auto">
-                {data.reports.length === 0 ? (
-                  <p className="text-xs text-[#AB9884] py-4">
-                    This student has not started or submitted any tests yet.
-                  </p>
-                ) : (
-                  <table className="w-full text-left text-xs">
-                    <thead className="text-[#AB9884] border-b border-[#36271C]">
-                      <tr>
-                        <th className="py-2 pr-3">Date &amp; Time</th>
-                        <th className="py-2 pr-3">Test Title</th>
-                        <th className="py-2 pr-3">Mode</th>
-                        <th className="py-2 pr-3">Score</th>
-                        <th className="py-2 pr-3">Stats (C / W / S)</th>
-                        <th className="py-2 pr-3">Visibility</th>
-                        <th className="py-2 text-right">Details</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#2B1F16]">
-                      {data.reports.map((r) => (
-                        <tr key={r.id}>
-                          <td className="py-2.5 pr-3 whitespace-nowrap text-[#AB9884]">
-                            <div>{formatDateTime(r.completed_at || r.started_at)}</div>
-                            <div className="text-[10px] text-[#7B6958]">
-                              Duration: {formatDuration(r.time_taken_sec)}
-                            </div>
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            <div className="font-semibold text-[#F6EFE6]">{r.title}</div>
-                            <div className="text-[10px] text-[#8E7C6A]">
-                              #{r.id} · {r.subjects.join(", ") || "Mixed"}
-                            </div>
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            <span className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold">
+        {/* Single Smooth Scrollable Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-4 space-y-5">
+          {loading && (
+            <div className="py-12 text-center text-xs text-[#AB9884]">
+              Loading full student profile, login logs, and saved reports...
+            </div>
+          )}
+
+          {error && (
+            <div className="rounded-xl bg-[#3A1614] border border-[#EF6B63]/50 px-4 py-3 text-xs font-bold text-[#FFD0CD]">
+              {error}
+            </div>
+          )}
+
+          {data && !loading && (
+            <>
+              {/* KPI Row */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+                  <div className="text-[11px] text-[#AB9884]">Total Test Reports</div>
+                  <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
+                    {data.summary.completedSessions} / {data.summary.totalSessions}
+                  </div>
+                  <div className="text-[11px] text-[#F4BE52]">
+                    {data.summary.deletedByStudentCount} deleted by student (saved)
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+                  <div className="text-[11px] text-[#AB9884]">Overall Accuracy</div>
+                  <div className="text-lg font-extrabold text-[#38C993] mt-0.5">
+                    {data.summary.overallAccuracy}%
+                  </div>
+                  <div className="text-[11px] text-[#8E7C6A]">
+                    {data.summary.totalCorrect} right · {data.summary.totalWrong} wrong
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+                  <div className="text-[11px] text-[#AB9884]">Total Study Time</div>
+                  <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
+                    {formatDuration(data.summary.totalTimeSec)}
+                  </div>
+                  <div className="text-[11px] text-[#8E7C6A]">
+                    {data.summary.bookmarksCount} bookmarked Qs
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-3.5">
+                  <div className="text-[11px] text-[#AB9884]">Account Activity</div>
+                  <div className="text-lg font-extrabold text-[#F6EFE6] mt-0.5">
+                    {data.summary.loginCount} Logins
+                  </div>
+                  <div className="text-[11px] text-[#8E7C6A]">
+                    Joined {formatDateTime(data.student.created_at)}
+                  </div>
+                </div>
+              </div>
+
+              {innerTab === "reports" && (
+                <div className="space-y-2.5">
+                  {data.reports.length === 0 ? (
+                    <p className="text-xs text-[#AB9884] py-6 text-center">
+                      This student has not started or submitted any tests yet.
+                    </p>
+                  ) : (
+                    data.reports.map((r) => (
+                      <div
+                        key={r.id}
+                        className="rounded-2xl bg-[#140E0A] border border-[#36271C] hover:border-[#E5A93C]/45 p-4 transition-colors grid grid-cols-1 lg:grid-cols-12 gap-3 items-center"
+                      >
+                        <div className="lg:col-span-5 min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold text-[#F4BE52]">
                               {r.mode}
                             </span>
-                          </td>
-                          <td className="py-2.5 pr-3 whitespace-nowrap">
-                            <span className="font-extrabold text-[#F4BE52]">
-                              {r.score}/{r.max_score}
-                            </span>
-                            <div className="text-[10px] text-[#AB9884]">{r.accuracy}% acc</div>
-                          </td>
-                          <td className="py-2.5 pr-3 whitespace-nowrap">
-                            <span className="text-[#38C993] font-bold">+{r.correct_count}</span>
-                            {" / "}
-                            <span className="text-[#EF6B63] font-bold">-{r.wrong_count}</span>
-                            {" / "}
-                            <span className="text-[#8E7C6A]">{r.unattempted_count}</span>
-                          </td>
-                          <td className="py-2.5 pr-3 whitespace-nowrap">
+                            <span className="text-[11px] font-mono text-[#8E7C6A]">#{r.id}</span>
                             {r.user_deleted ? (
-                              <div>
-                                <span className="px-2 py-0.5 rounded bg-[#3A1614] border border-[#EF6B63]/50 text-[10px] font-bold text-[#FFD0CD]">
-                                  Deleted by Student
-                                </span>
-                                <div className="text-[10px] text-[#8E7C6A] mt-0.5">
-                                  {formatDateTime(r.user_deleted_at)}
-                                </div>
-                              </div>
+                              <span className="px-2 py-0.5 rounded bg-[#3A1614] border border-[#EF6B63]/50 text-[10px] font-bold text-[#FFD0CD]">
+                                Deleted by Student ({formatDateTime(r.user_deleted_at)})
+                              </span>
                             ) : (
                               <span
-                                className={`text-[11px] font-bold ${
+                                className={`text-[10px] font-extrabold uppercase ${
                                   r.status === "COMPLETED" ? "text-[#38C993]" : "text-[#F4BE52]"
                                 }`}
                               >
                                 {r.status}
                               </span>
                             )}
-                          </td>
-                          <td className="py-2.5 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => onInspectSession(r.id)}
-                              className="px-3 py-1 rounded-lg bg-[#241B14] border border-[#E5A93C]/50 text-[#F4BE52] hover:bg-[#2F231A] font-bold"
-                            >
-                              Full Report
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
+                          </div>
+                          <div className="font-bold text-sm text-[#F6EFE6] truncate">{r.title}</div>
+                          <div className="text-[11px] text-[#8E7C6A]">
+                            {r.subjects.join(", ") || "Mixed"} · {r.total_questions} Questions
+                          </div>
+                        </div>
 
-            {innerTab === "logins" && (
-              <div className="overflow-x-auto">
-                {data.loginHistory.length === 0 ? (
-                  <p className="text-xs text-[#AB9884] py-4">
-                    No login events recorded yet after audit activation. Last recorded login:{" "}
-                    {formatDateTime(data.student.last_login_at)}
-                  </p>
-                ) : (
-                  <table className="w-full text-left text-xs">
-                    <thead className="text-[#AB9884] border-b border-[#36271C]">
-                      <tr>
-                        <th className="py-2 pr-3">Date &amp; Time</th>
-                        <th className="py-2 pr-3">Method</th>
-                        <th className="py-2 pr-3">IP Address</th>
-                        <th className="py-2">Device / Browser</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#2B1F16]">
-                      {data.loginHistory.map((log) => (
-                        <tr key={log.id}>
-                          <td className="py-2.5 pr-3 whitespace-nowrap text-[#F6EFE6] font-semibold">
-                            {formatDateTime(log.logged_in_at)}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            <span className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold uppercase text-[#F4BE52]">
-                              {log.method}
+                        <div className="lg:col-span-3 text-xs text-[#AB9884] space-y-0.5">
+                          <div className="font-semibold text-[#F6EFE6]">
+                            {formatDateTime(r.completed_at || r.started_at)}
+                          </div>
+                          <div className="text-[11px] text-[#8E7C6A]">
+                            Duration: {formatDuration(r.time_taken_sec)}
+                          </div>
+                        </div>
+
+                        <div className="lg:col-span-2 text-xs space-y-0.5">
+                          <div className="font-extrabold text-[#F4BE52]">
+                            {r.score}/{r.max_score}{" "}
+                            <span className="text-[11px] font-semibold text-[#AB9884]">
+                              ({r.accuracy}%)
                             </span>
-                          </td>
-                          <td className="py-2.5 pr-3 font-mono text-[#AB9884]">
-                            {log.ip_address || "—"}
-                          </td>
-                          <td className="py-2.5 text-[#8E7C6A] max-w-md truncate">
-                            {log.user_agent || "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
+                          </div>
+                          <div className="text-[11px]">
+                            <span className="text-[#38C993] font-bold">+{r.correct_count}</span>
+                            {" / "}
+                            <span className="text-[#EF6B63] font-bold">-{r.wrong_count}</span>
+                            {" / "}
+                            <span className="text-[#8E7C6A]">{r.unattempted_count}</span>
+                          </div>
+                        </div>
 
-            {innerTab === "subjects" && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {data.subjectBreakdown.map((subj) => (
-                  <div
-                    key={subj.subject}
-                    className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-4 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-[#F6EFE6]">{subj.subject}</span>
-                      <span className="text-xs font-extrabold text-[#F4BE52]">{subj.accuracy}%</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-[#241B14] overflow-hidden">
+                        <div className="lg:col-span-2 flex justify-start lg:justify-end">
+                          <button
+                            type="button"
+                            onClick={() => onInspectSession(r.id)}
+                            className="px-3.5 py-1.5 rounded-xl bg-[#241B14] border border-[#E5A93C]/50 text-[#F4BE52] hover:bg-[#2F231A] text-xs font-bold"
+                          >
+                            Full Report
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {innerTab === "logins" && (
+                <div className="space-y-2">
+                  {data.loginHistory.length === 0 ? (
+                    <p className="text-xs text-[#AB9884] py-4">
+                      No login events recorded yet after audit activation. Last recorded login:{" "}
+                      {formatDateTime(data.student.last_login_at)}
+                    </p>
+                  ) : (
+                    data.loginHistory.map((log) => (
                       <div
-                        style={{ width: `${Math.min(100, Math.round(subj.accuracy))}%` }}
-                        className="h-full rounded-full bg-gradient-to-r from-[#F2BE54] to-[#38C993]"
-                      />
+                        key={log.id}
+                        className="rounded-xl bg-[#140E0A] border border-[#36271C] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="font-bold text-[#F6EFE6]">
+                            {formatDateTime(log.logged_in_at)}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold uppercase text-[#F4BE52]">
+                            {log.method}
+                          </span>
+                          <span className="font-mono text-[#AB9884]">{log.ip_address || "—"}</span>
+                        </div>
+                        <div className="text-[11px] text-[#8E7C6A] max-w-md truncate">
+                          {log.user_agent || "—"}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {innerTab === "subjects" && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {data.subjectBreakdown.map((subj) => (
+                    <div
+                      key={subj.subject}
+                      className="rounded-2xl bg-[#140E0A] border border-[#36271C] p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-[#F6EFE6]">{subj.subject}</span>
+                        <span className="text-xs font-extrabold text-[#F4BE52]">{subj.accuracy}%</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-[#241B14] overflow-hidden">
+                        <div
+                          style={{ width: `${Math.min(100, Math.round(subj.accuracy))}%` }}
+                          className="h-full rounded-full bg-gradient-to-r from-[#F2BE54] to-[#38C993]"
+                        />
+                      </div>
+                      <div className="text-[11px] text-[#AB9884]">
+                        Attempted: {subj.attempted} / {subj.total} · +{subj.correct} / -{subj.wrong}
+                      </div>
+                      <div className="text-[10px] text-[#8E7C6A]">
+                        Time spent: {formatDuration(subj.timeSec)}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-[#AB9884]">
-                      Attempted: {subj.attempted} / {subj.total} · +{subj.correct} / -{subj.wrong}
-                    </div>
-                    <div className="text-[10px] text-[#8E7C6A]">
-                      Time spent: {formatDuration(subj.timeSec)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

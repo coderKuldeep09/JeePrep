@@ -1199,112 +1199,105 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
             </MagneticButton>
           </div>
 
-          <div className="espresso-card rounded-2xl p-4 overflow-x-auto">
+          <div className="space-y-2.5">
             {rLoading && reports.length === 0 ? (
-              <div className="text-xs text-[#AB9884] p-2">Loading live student reports...</div>
+              <div className="espresso-card rounded-2xl p-6 text-xs text-[#AB9884]">
+                Loading live student reports...
+              </div>
             ) : reports.length === 0 ? (
-              <div className="text-xs text-[#AB9884] p-2">
+              <div className="espresso-card rounded-2xl p-6 text-xs text-[#AB9884]">
                 No test reports match your current filters.
               </div>
             ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="text-[#AB9884] border-b border-[#36271C]">
-                  <tr>
-                    <th className="py-2 pr-3">Date &amp; Time</th>
-                    <th className="py-2 pr-3">Student</th>
-                    <th className="py-2 pr-3">Test Title &amp; Mode</th>
-                    <th className="py-2 pr-3">Score &amp; Acc</th>
-                    <th className="py-2 pr-3">Solved (C / W / S)</th>
-                    <th className="py-2 pr-3">Duration</th>
-                    <th className="py-2 pr-3">Status</th>
-                    <th className="py-2 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#2B1F16]">
-                  {reports.map((r) => (
-                    <tr key={r.id}>
-                      <td className="py-3 pr-3 whitespace-nowrap text-[#AB9884]">
-                        <div className="font-semibold text-[#F6EFE6]">
-                          {formatAdminDateTime(r.completed_at || r.started_at)}
-                        </div>
-                        <div className="text-[10px] text-[#7B6958]">Session #{r.id}</div>
-                      </td>
-                      <td className="py-3 pr-3">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedStudentId(r.user_id)}
-                          className="text-left group"
-                        >
-                          <div className="font-bold text-[#F4BE52] group-hover:underline">
-                            {r.user_name}
-                          </div>
-                          <div className="text-[11px] text-[#8E7C6A]">
-                            {r.user_email} · {r.user_target_exam}
-                          </div>
-                        </button>
-                      </td>
-                      <td className="py-3 pr-3 max-w-[230px]">
-                        <div className="font-semibold text-[#F6EFE6] truncate">{r.title}</div>
-                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] text-[10px] font-bold">
-                          {r.mode} · {r.total_questions} Qs
+              reports.map((r) => (
+                <div
+                  key={r.id}
+                  className="espresso-card rounded-2xl p-4 sm:px-5 border border-[#36271C] hover:border-[#E5A93C]/50 transition-colors grid grid-cols-1 lg:grid-cols-12 gap-3 items-center"
+                >
+                  <div className="lg:col-span-4 min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedStudentId(r.user_id)}
+                        className="font-bold text-sm text-[#F4BE52] hover:underline truncate"
+                      >
+                        {r.user_name}
+                      </button>
+                      <span className="text-[11px] text-[#8E7C6A] truncate">{r.user_email}</span>
+                    </div>
+                    <div className="font-semibold text-xs text-[#F6EFE6] truncate">{r.title}</div>
+                    <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-[#241B14] border border-[#3E2D20] font-bold text-[#D9C7B4]">
+                        {r.mode} · {r.total_questions} Qs
+                      </span>
+                      <span className="text-[#7B6958] font-mono">Session #{r.id}</span>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-2 text-xs text-[#AB9884] space-y-0.5">
+                    <div className="font-semibold text-[#F6EFE6]">
+                      {formatAdminDateTime(r.completed_at || r.started_at)}
+                    </div>
+                    <div className="text-[11px] text-[#8E7C6A]">
+                      Duration: {formatAdminDuration(r.time_taken_sec)}
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-2 text-xs space-y-0.5">
+                    <div className="font-extrabold text-[#F4BE52]">
+                      {r.score}/{r.max_score}{" "}
+                      <span className="text-[11px] font-semibold text-[#AB9884]">
+                        ({r.accuracy}%)
+                      </span>
+                    </div>
+                    <div className="text-[11px]">
+                      <span className="text-[#38C993] font-bold">+{r.correct_count}</span>
+                      {" / "}
+                      <span className="text-[#EF6B63] font-bold">-{r.wrong_count}</span>
+                      {" / "}
+                      <span className="text-[#8E7C6A]">{r.unattempted_count}</span>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-2 text-xs">
+                    {r.user_deleted ? (
+                      <div>
+                        <span className="inline-block px-2 py-0.5 rounded bg-[#3A1614] border border-[#EF6B63]/50 text-[10px] font-bold text-[#FFD0CD]">
+                          Deleted by Student
                         </span>
-                      </td>
-                      <td className="py-3 pr-3 whitespace-nowrap">
-                        <div className="font-extrabold text-[#F4BE52]">
-                          {r.score}/{r.max_score}
+                        <div className="text-[10px] text-[#8E7C6A] mt-0.5">
+                          {formatAdminDateTime(r.user_deleted_at)}
                         </div>
-                        <div className="text-[11px] text-[#AB9884]">{r.accuracy}% accuracy</div>
-                      </td>
-                      <td className="py-3 pr-3 whitespace-nowrap">
-                        <span className="text-[#38C993] font-bold">+{r.correct_count}</span>
-                        {" / "}
-                        <span className="text-[#EF6B63] font-bold">-{r.wrong_count}</span>
-                        {" / "}
-                        <span className="text-[#8E7C6A]">{r.unattempted_count}</span>
-                      </td>
-                      <td className="py-3 pr-3 whitespace-nowrap text-[#AB9884]">
-                        {formatAdminDuration(r.time_taken_sec)}
-                      </td>
-                      <td className="py-3 pr-3 whitespace-nowrap">
-                        {r.user_deleted ? (
-                          <div>
-                            <span className="px-2 py-0.5 rounded bg-[#3A1614] border border-[#EF6B63]/50 text-[10px] font-bold text-[#FFD0CD]">
-                              Deleted by Student
-                            </span>
-                            <div className="text-[10px] text-[#8E7C6A] mt-0.5">
-                              {formatAdminDateTime(r.user_deleted_at)}
-                            </div>
-                          </div>
-                        ) : (
-                          <span
-                            className={`text-[11px] font-bold ${
-                              r.status === "COMPLETED" ? "text-[#38C993]" : "text-[#F4BE52]"
-                            }`}
-                          >
-                            {r.status}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 text-right space-x-2 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setInspectSessionId(r.id)}
-                          className="px-2.5 py-1 rounded bg-[#241B14] border border-[#E5A93C]/50 text-[#F4BE52] font-semibold"
-                        >
-                          Full Report
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteSession(r.id)}
-                          className="px-2.5 py-1 rounded bg-[#3A1614] border border-[#EF6B63]/40 text-[#FFD0CD] font-semibold"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    ) : (
+                      <span
+                        className={`text-[11px] font-bold ${
+                          r.status === "COMPLETED" ? "text-[#38C993]" : "text-[#F4BE52]"
+                        }`}
+                      >
+                        {r.status}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="lg:col-span-2 flex flex-wrap justify-start lg:justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setInspectSessionId(r.id)}
+                      className="px-3 py-1.5 rounded-xl bg-[#241B14] border border-[#E5A93C]/50 text-[#F4BE52] hover:bg-[#2F231A] text-xs font-bold"
+                    >
+                      Full Report
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteSession(r.id)}
+                      className="px-3 py-1.5 rounded-xl bg-[#3A1614] border border-[#EF6B63]/40 text-[#FFD0CD] text-xs font-bold"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))
             )}
           </div>
 

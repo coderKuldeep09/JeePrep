@@ -3,8 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useExamLock } from "./ExamLockContext";
 import {
   HoldConfirmButton,
+  OriginSelect,
   TabPillGlide,
 } from "./MotionPrimitives";
 import type { PyqPaper, Subject } from "@/types";
@@ -90,6 +92,7 @@ export function PaperOmsWorkspace({
   initialSessionId?: number | null;
 }) {
   const router = useRouter();
+  const { setExamLock } = useExamLock();
   const storageKey = `jee_pdf_omr_v1_${paper.id}`;
   const defaultPreset = getDefaultPattern(paper.year);
 
@@ -432,6 +435,7 @@ export function PaperOmsWorkspace({
         if (targetStatus === "IN_PROGRESS") {
           setDraftSessionId(data.sessionId);
           void syncBackupToBrowser();
+          setExamLock(false);
           router.push("/reports");
         } else {
           setSavedSessionId(data.sessionId);
@@ -442,6 +446,7 @@ export function PaperOmsWorkspace({
             // Ignore
           }
           void syncBackupToBrowser();
+          setExamLock(false);
           router.push(`/session/${data.sessionId}`);
         }
       }
@@ -482,6 +487,11 @@ export function PaperOmsWorkspace({
   const isLowTime = timeLimitMins > 0 && remainingSec <= 300;
   const questionsPdfUrl = `/api/pyq-papers/${paper.id}/pdf?part=questions#toolbar=1&view=FitH`;
   const answerKeyPdfUrl = `/api/pyq-papers/${paper.id}/pdf?part=answer-key`;
+
+  useEffect(() => {
+    setExamLock(!savedSessionId, "CBT OMR Exam");
+    return () => setExamLock(false);
+  }, [savedSessionId, setExamLock]);
 
   const questionsToGrade = useMemo(() => {
     const all = Array.from({ length: totalQuestions }, (_, idx) => idx + 1);
@@ -553,7 +563,7 @@ export function PaperOmsWorkspace({
         </div>
       </div>
 
-      {/* Layout & Archive Controls Strip (matches Mock Test sub-bar) */}
+      {/* Layout Switcher Sub-Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabPillGlide
           activeId={layoutMode}
@@ -565,13 +575,15 @@ export function PaperOmsWorkspace({
           ]}
         />
 
-        <Link
-          href="/archive"
-          className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
-          title="Back to 173 PYQ Papers"
-        >
-          Back to Archive
-        </Link>
+        {savedSessionId && (
+          <Link
+            href="/archive"
+            className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+            title="Back to 173 PYQ Papers"
+          >
+            Back to Archive
+          </Link>
+        )}
       </div>
 
       {saveError && (
@@ -630,15 +642,16 @@ export function PaperOmsWorkspace({
                 {/* Pattern & Customizer */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#36271C]">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <select
+                    <OriginSelect
                       value={pattern}
-                      onChange={(e) => setPattern(e.target.value as PatternPreset)}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#36271C] font-semibold bg-[#140E0A] text-[#F6EFE6]"
-                    >
-                      <option value="2025_75">75 Qs (2025 Pattern)</option>
-                      <option value="LEGACY_90">90 Qs (Standard PCM)</option>
-                      <option value="CUSTOM">Custom Q Count</option>
-                    </select>
+                      onChange={(val) => setPattern(val as PatternPreset)}
+                      className="w-44"
+                      options={[
+                        { value: "2025_75", label: "75 Qs (2025 Pattern)" },
+                        { value: "LEGACY_90", label: "90 Qs (Standard PCM)" },
+                        { value: "CUSTOM", label: "Custom Q Count" },
+                      ]}
+                    />
                     {pattern === "CUSTOM" && (
                       <input
                         type="text"
@@ -663,16 +676,17 @@ export function PaperOmsWorkspace({
                         title="Total Questions"
                       />
                     )}
-                    <select
-                      value={timeLimitMins}
-                      onChange={(e) => setTimeLimitMins(Number(e.target.value))}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#36271C] font-semibold bg-[#140E0A] text-[#F6EFE6]"
-                    >
-                      <option value={180}>180 min</option>
-                      <option value={120}>120 min</option>
-                      <option value={60}>60 min</option>
-                      <option value={0}>Untimed</option>
-                    </select>
+                    <OriginSelect
+                      value={String(timeLimitMins)}
+                      onChange={(val) => setTimeLimitMins(Number(val))}
+                      className="w-28"
+                      options={[
+                        { value: "180", label: "180 min" },
+                        { value: "120", label: "120 min" },
+                        { value: "60", label: "60 min" },
+                        { value: "0", label: "Untimed" },
+                      ]}
+                    />
                   </div>
 
                   <div className="flex items-center gap-2.5">

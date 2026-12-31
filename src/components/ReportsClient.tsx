@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   HoldConfirmButton,
   MagneticLink,
+  OriginSelect,
   SearchExpandInput,
   SkeletonHandoff,
 } from "./MotionPrimitives";
@@ -324,83 +325,85 @@ export function ReportsClient() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div>
+        <div className="flex flex-wrap lg:flex-nowrap items-end gap-3">
+          <div className="flex-1 min-w-[115px] transition-all duration-300">
             <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Mode</label>
-            <select
+            <OriginSelect
               value={mode}
-              onChange={(e) => setMode(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="ALL">All (Practice + Mock)</option>
-              <option value="PRACTICE">Practice Only</option>
-              <option value="MOCK">Mock Tests Only</option>
-            </select>
+              onChange={setMode}
+              options={[
+                { value: "ALL", label: "All (Practice + Mock)" },
+                { value: "PRACTICE", label: "Practice Only" },
+                { value: "MOCK", label: "Mock Tests Only" },
+              ]}
+            />
           </div>
 
-          <div>
+          <div className="flex-1 min-w-[110px] transition-all duration-300">
             <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Subject</label>
-            <select
+            <OriginSelect
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Subjects</option>
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Mathematics">Mathematics</option>
-            </select>
+              onChange={setSubject}
+              options={[
+                { value: "All", label: "All Subjects" },
+                { value: "Physics", label: "Physics" },
+                { value: "Chemistry", label: "Chemistry" },
+                { value: "Mathematics", label: "Mathematics" },
+              ]}
+            />
           </div>
 
-          <div>
+          <div className="flex-1 min-w-[110px] transition-all duration-300">
             <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">
               Difficulty
             </label>
-            <select
+            <OriginSelect
               value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Difficulties</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
+              onChange={setDifficulty}
+              options={[
+                { value: "All", label: "All Difficulties" },
+                { value: "Easy", label: "Easy" },
+                { value: "Medium", label: "Medium" },
+                { value: "Hard", label: "Hard" },
+              ]}
+            />
           </div>
 
-          <div>
+          <div className="flex-1 min-w-[110px] transition-all duration-300">
             <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Status</label>
-            <select
+            <OriginSelect
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="IN_PROGRESS">In Progress</option>
-            </select>
+              onChange={setStatus}
+              options={[
+                { value: "ALL", label: "All Statuses" },
+                { value: "COMPLETED", label: "Completed" },
+                { value: "IN_PROGRESS", label: "In Progress" },
+              ]}
+            />
           </div>
 
-          <div>
+          <div className="flex-1 min-w-[105px] transition-all duration-300">
             <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Window</label>
-            <select
+            <OriginSelect
               value={days}
-              onChange={(e) => setDays(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="0">All Time</option>
-              <option value="7">Last 7 Days</option>
-              <option value="30">Last 30 Days</option>
-            </select>
+              onChange={setDays}
+              menuAlign="right"
+              options={[
+                { value: "0", label: "All Time" },
+                { value: "7", label: "Last 7 Days" },
+                { value: "30", label: "Last 30 Days" },
+              ]}
+            />
           </div>
 
-          <div>
+          <div className="shrink-0 max-w-full">
             <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Search</label>
             <SearchExpandInput
               value={search}
               onChange={setSearch}
               placeholder="Search title..."
               collapsedLabel="Search"
+              expandedWidthClass="w-56 max-w-full"
             />
           </div>
         </div>
@@ -689,34 +692,34 @@ export function ReportsClient() {
                     </div>
                   </td>
                   <td className="py-3 px-3 text-xs text-[#B8A592]">{s.subjects.join(", ")}</td>
-                  <td className="py-3 px-3 font-bold text-[#F6EFE6]">
+                  <td className="py-3 px-3 font-bold text-[#F6EFE6] whitespace-nowrap">
                     {s.status === "COMPLETED" ? `${s.score}/${s.max_score}` : "—"}
                   </td>
-                  <td className="py-3 px-3 text-xs font-semibold text-[#F4BE52]">
+                  <td className="py-3 px-3 text-xs font-semibold text-[#F4BE52] whitespace-nowrap">
                     {s.status === "COMPLETED" ? `${s.accuracy}%` : "—"}
                   </td>
-                  <td className="py-3 px-3 text-xs text-[#B8A592]">
+                  <td className="py-3 px-3 text-xs text-[#B8A592] whitespace-nowrap">
                     {Math.round(s.time_taken_sec / 60)}m {s.time_taken_sec % 60}s
                   </td>
-                  <td className="py-3 px-3">
+                  <td className="py-3 px-3 whitespace-nowrap">
                     {s.status === "COMPLETED" ? (
-                      <span className="px-2 py-0.5 rounded bg-[#38C993]/15 text-xs font-semibold text-[#38C993]">
+                      <span className="px-2 py-0.5 rounded bg-[#38C993]/15 text-xs font-semibold text-[#38C993] whitespace-nowrap">
                         Completed
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold whitespace-nowrap">
                         In Progress
                       </span>
                     )}
                   </td>
                   <td
-                    className="py-3 pl-3 text-right"
+                    className="py-3 pl-3 text-right whitespace-nowrap"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="inline-flex items-center gap-2">
+                    <div className="inline-flex items-center gap-2 whitespace-nowrap">
                       <Link
                         href={rowHref}
-                        className="px-3 py-1.5 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold"
+                        className="px-3 py-1.5 rounded-lg bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold whitespace-nowrap inline-flex items-center"
                       >
                         {s.status === "COMPLETED" ? "Full History" : "Resume"}
                       </Link>
@@ -728,7 +731,7 @@ export function ReportsClient() {
                         holdDurationMs={750}
                         variant="danger"
                         onConfirm={() => handleDelete(s.id)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs"
+                        className="px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0"
                       />
                     </div>
                   </td>

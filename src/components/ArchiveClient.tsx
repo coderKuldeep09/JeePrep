@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   LiquidBookmarkButton,
+  OriginSelect,
   SearchExpandInput,
   TabPillGlide,
 } from "./MotionPrimitives";
@@ -320,7 +321,7 @@ export function ArchiveClient() {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 rounded-xl bg-[#38C993] hover:brightness-110 text-[#140D07] text-xs font-extrabold shadow-sm"
+            className="gradient-btn-brand px-4 py-2 rounded-xl text-xs font-extrabold shadow-sm"
           >
             Add Custom Question
           </button>
@@ -330,38 +331,41 @@ export function ArchiveClient() {
       {/* TAB 1: 173 PYQ PDFs */}
       {tab === "papers" && (
         <div className="space-y-4">
-          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center">
-            <select
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap md:flex-nowrap gap-3 items-center">
+            <OriginSelect
               value={yearFilter}
-              onChange={(e) => setYearFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Years (2002–2025)</option>
-              {years.map((y) => (
-                <option key={y.year} value={String(y.year)}>
-                  {y.year} ({y.count} papers)
-                </option>
-              ))}
-            </select>
+              onChange={setYearFilter}
+              className="flex-1 min-w-[130px] transition-all duration-300"
+              options={[
+                { value: "All", label: "All Years (2002–2025)" },
+                ...years.map((y) => ({
+                  value: String(y.year),
+                  label: `${y.year} (${y.count} papers)`,
+                })),
+              ]}
+            />
 
-            <select
+            <OriginSelect
               value={examFilter}
-              onChange={(e) => setExamFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Exams</option>
-              <option value="JEE Main">JEE Main (2013–2025)</option>
-              <option value="AIEEE">AIEEE (2002–2012)</option>
-            </select>
+              onChange={setExamFilter}
+              className="flex-1 min-w-[115px] transition-all duration-300"
+              options={[
+                { value: "All", label: "All Exams" },
+                { value: "JEE Main", label: "JEE Main (2013–2025)" },
+                { value: "AIEEE", label: "AIEEE (2002–2012)" },
+              ]}
+            />
 
             <SearchExpandInput
               value={paperSearch}
               onChange={setPaperSearch}
               placeholder="Search shift, date, January, April..."
               collapsedLabel="Search Paper"
+              expandedWidthClass="w-56 max-w-full"
+              className="shrink-0"
             />
 
-            <span className="text-xs font-semibold text-[#AB9884] ml-auto">
+            <span className="text-xs font-semibold text-[#AB9884] ml-auto whitespace-nowrap">
               Showing {papers.length} papers
             </span>
           </div>
@@ -446,34 +450,38 @@ export function ArchiveClient() {
       {/* TAB 2: INTERACTIVE QUESTION BANK */}
       {tab === "bank" && (
         <div className="space-y-4">
-          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center">
-            <select
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap md:flex-nowrap gap-3 items-center">
+            <OriginSelect
               value={qSubject}
-              onChange={(e) => setQSubject(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Subjects</option>
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Mathematics">Mathematics</option>
-            </select>
+              onChange={setQSubject}
+              className="flex-1 min-w-[115px] transition-all duration-300"
+              options={[
+                { value: "All", label: "All Subjects" },
+                { value: "Physics", label: "Physics" },
+                { value: "Chemistry", label: "Chemistry" },
+                { value: "Mathematics", label: "Mathematics" },
+              ]}
+            />
 
-            <select
+            <OriginSelect
               value={qDifficulty}
-              onChange={(e) => setQDifficulty(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Difficulties</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
+              onChange={setQDifficulty}
+              className="flex-1 min-w-[115px] transition-all duration-300"
+              options={[
+                { value: "All", label: "All Difficulties" },
+                { value: "Easy", label: "Easy" },
+                { value: "Medium", label: "Medium" },
+                { value: "Hard", label: "Hard" },
+              ]}
+            />
 
             <SearchExpandInput
               value={qSearch}
               onChange={setQSearch}
               placeholder="Search chapter, topic, or question text..."
               collapsedLabel="Search Questions"
+              expandedWidthClass="w-56 max-w-full"
+              className="shrink-0"
             />
           </div>
 
@@ -558,23 +566,26 @@ export function ArchiveClient() {
       {/* TAB: STUDY NOTES PDFs (39) */}
       {tab === "notes" && (
         <div className="space-y-4">
-          <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center">
-            <select
+          <div className="espresso-card rounded-2xl p-4 flex flex-wrap sm:flex-nowrap gap-3 items-center">
+            <OriginSelect
               value={noteSubject}
-              onChange={(e) => setNoteSubject(e.target.value as "All" | Subject)}
-              className="px-3 py-2 rounded-xl border border-[#36271C] text-xs font-semibold bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Subjects ({STUDY_NOTES_DATA.length})</option>
-              <option value="Physics">Physics (7)</option>
-              <option value="Chemistry">Chemistry (6)</option>
-              <option value="Mathematics">Mathematics (26)</option>
-            </select>
+              onChange={(val) => setNoteSubject(val as "All" | Subject)}
+              className="flex-1 min-w-[130px] transition-all duration-300"
+              options={[
+                { value: "All", label: `All Subjects (${STUDY_NOTES_DATA.length})` },
+                { value: "Physics", label: "Physics (7)" },
+                { value: "Chemistry", label: "Chemistry (6)" },
+                { value: "Mathematics", label: "Mathematics (26)" },
+              ]}
+            />
 
             <SearchExpandInput
               value={noteSearch}
               onChange={setNoteSearch}
               placeholder="Search chapter, unit, Organic, Calculus..."
               collapsedLabel="Search Notes"
+              expandedWidthClass="w-56 max-w-full"
+              className="shrink-0"
             />
           </div>
 
@@ -810,42 +821,42 @@ export function ArchiveClient() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block font-semibold mb-1 text-[#AB9884]">Subject</label>
-                  <select
+                  <OriginSelect
                     value={newQ.subject}
-                    onChange={(e) => setNewQ({ ...newQ, subject: e.target.value as Subject })}
-                    className="w-full px-2.5 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
-                  >
-                    <option value="Physics">Physics</option>
-                    <option value="Chemistry">Chemistry</option>
-                    <option value="Mathematics">Mathematics</option>
-                  </select>
+                    onChange={(val) => setNewQ({ ...newQ, subject: val as Subject })}
+                    options={[
+                      { value: "Physics", label: "Physics" },
+                      { value: "Chemistry", label: "Chemistry" },
+                      { value: "Mathematics", label: "Mathematics" },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block font-semibold mb-1 text-[#AB9884]">Difficulty</label>
-                  <select
+                  <OriginSelect
                     value={newQ.difficulty}
-                    onChange={(e) =>
-                      setNewQ({ ...newQ, difficulty: e.target.value as Difficulty })
+                    onChange={(val) =>
+                      setNewQ({ ...newQ, difficulty: val as Difficulty })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
-                  >
-                    <option value="Easy">Easy</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Hard">Hard</option>
-                  </select>
+                    options={[
+                      { value: "Easy", label: "Easy" },
+                      { value: "Medium", label: "Medium" },
+                      { value: "Hard", label: "Hard" },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block font-semibold mb-1 text-[#AB9884]">Type</label>
-                  <select
+                  <OriginSelect
                     value={newQ.type}
-                    onChange={(e) =>
-                      setNewQ({ ...newQ, type: e.target.value as QuestionType })
+                    onChange={(val) =>
+                      setNewQ({ ...newQ, type: val as QuestionType })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
-                  >
-                    <option value="MCQ">MCQ</option>
-                    <option value="NUMERICAL">NUMERICAL</option>
-                  </select>
+                    options={[
+                      { value: "MCQ", label: "MCQ" },
+                      { value: "NUMERICAL", label: "NUMERICAL" },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block font-semibold mb-1 text-[#AB9884]">Year</label>
@@ -925,16 +936,16 @@ export function ArchiveClient() {
                   />
                   <div className="sm:col-span-2">
                     <label className="block font-semibold mb-1 text-[#AB9884]">Correct Option</label>
-                    <select
+                    <OriginSelect
                       value={newQ.correct_answer}
-                      onChange={(e) => setNewQ({ ...newQ, correct_answer: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-[#36271C] bg-[#140E0A] text-[#F6EFE6]"
-                    >
-                      <option value="0">Option A</option>
-                      <option value="1">Option B</option>
-                      <option value="2">Option C</option>
-                      <option value="3">Option D</option>
-                    </select>
+                      onChange={(val) => setNewQ({ ...newQ, correct_answer: val })}
+                      options={[
+                        { value: "0", label: "Option A" },
+                        { value: "1", label: "Option B" },
+                        { value: "2", label: "Option C" },
+                        { value: "3", label: "Option D" },
+                      ]}
+                    />
                   </div>
                 </div>
               ) : (

@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@/types";
-import { MagneticButton, MagneticLink, TabPillGlide } from "./MotionPrimitives";
+import { useExamLock } from "./ExamLockContext";
+import { HoldConfirmButton, MagneticButton, MagneticLink, TabPillGlide } from "./MotionPrimitives";
 
 interface AppShellProps {
   user: User;
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { locked: examLocked, lockReason, setExamLock } = useExamLock();
 
   const activeNavId =
     NAV_ITEMS.find((item) => pathname.startsWith(item.href))?.id ?? "overview";
@@ -30,55 +32,104 @@ export function AppShell({ user, children }: AppShellProps) {
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <header className="sticky top-0 z-30 pt-3">
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#120D09]/88 backdrop-blur-3xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[#120D09]/88 backdrop-blur-3xl border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 transition-all duration-300">
             <div className="flex items-center gap-3">
-              <MagneticButton
-                type="button"
-                strength={7}
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden px-3.5 py-1.5 rounded-xl border border-[#36271C] bg-[#1E1610] text-xs font-semibold text-[#F6EFE6] hover:border-[#E5A93C]/60 active:scale-95"
-                aria-label="Open navigation sidebar"
-              >
-                Menu
-              </MagneticButton>
-              <MagneticLink
-                href="/"
-                strength={7}
-                className="font-bold text-[#F6EFE6] tracking-tight text-sm sm:text-base px-2 py-1 rounded-xl hover:bg-[#1E1610]/70"
-              >
-                <span>
+              {!examLocked && (
+                <MagneticButton
+                  type="button"
+                  strength={7}
+                  onClick={() => setSidebarOpen(true)}
+                  className="lg:hidden px-3.5 py-1.5 rounded-xl border border-[#36271C] bg-[#1E1610] text-xs font-semibold text-[#F6EFE6] hover:border-[#E5A93C]/60 active:scale-95"
+                  aria-label="Open navigation sidebar"
+                >
+                  Menu
+                </MagneticButton>
+              )}
+              {examLocked ? (
+                <span className="font-bold text-[#F6EFE6] tracking-tight text-sm sm:text-base px-2 py-1 select-none">
                   JEE<span className="gradient-text-brand">Prep</span>
                 </span>
-              </MagneticLink>
+              ) : (
+                <MagneticLink
+                  href="/"
+                  strength={7}
+                  className="font-bold text-[#F6EFE6] tracking-tight text-sm sm:text-base px-2 py-1 rounded-xl hover:bg-[#1E1610]/70"
+                >
+                  <span>
+                    JEE<span className="gradient-text-brand">Prep</span>
+                  </span>
+                </MagneticLink>
+              )}
             </div>
 
-            <nav className="hidden lg:flex items-center">
-              <TabPillGlide
-                items={NAV_ITEMS}
-                activeId={activeNavId}
-                persistenceKey="main-navbar"
-                magneticStrength={8}
-              />
-            </nav>
+            {examLocked ? (
+              <div
+                key="navbar-locked"
+                className="animate-origin-pop inline-flex items-center gap-2.5 p-1 pr-1.5 rounded-2xl bg-[#16100B] border border-[#36271C]"
+              >
+                <div className="hidden sm:flex items-end gap-1 h-4 pl-2.5" aria-hidden>
+                  {[60, 100, 75].map((h, idx) => (
+                    <span
+                      key={idx}
+                      style={{ height: `${h}%`, animationDelay: `${idx * 180}ms` }}
+                      className="w-1 rounded-full bg-[#E5A93C] animate-bar-breathe"
+                    />
+                  ))}
+                </div>
+                <HoldConfirmButton
+                  idleLabel={`${lockReason || "Exam Active"} · Hold to Unlock`}
+                  holdingLabel="Unlocking Navbar..."
+                  releasedLabel="Still Locked · Safe"
+                  confirmedLabel="Unlocked!"
+                  holdDurationMs={750}
+                  variant="amber"
+                  onConfirm={() => setExamLock(false)}
+                  className="px-4 py-1.5 rounded-xl text-xs"
+                />
+              </div>
+            ) : (
+              <nav key="navbar-unlocked" className="hidden lg:flex items-center animate-origin-pop">
+                <TabPillGlide
+                  items={NAV_ITEMS}
+                  activeId={activeNavId}
+                  persistenceKey="main-navbar"
+                  magneticStrength={8}
+                />
+              </nav>
+            )}
 
             <div className="flex items-center gap-2">
-              <MagneticLink
-                href="/reports"
-                strength={6}
-                className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
-                title="Open Student Reports"
-              >
-                <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
-                <span className="text-[#AB9884]">· {user.target_exam}</span>
-              </MagneticLink>
-              <MagneticLink
-                href="/"
-                strength={7}
-                className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6] transition-colors"
-                title="Home / Landing Page"
-              >
-                Home
-              </MagneticLink>
+              {examLocked ? (
+                <div
+                  aria-hidden
+                  className="hidden sm:flex items-center gap-2 invisible pointer-events-none select-none"
+                >
+                  <span className="px-3.5 py-1.5 rounded-full text-xs">
+                    {user.name} · {user.target_exam}
+                  </span>
+                  <span className="px-3.5 py-1.5 rounded-full text-xs">Home</span>
+                </div>
+              ) : (
+                <>
+                  <MagneticLink
+                    href="/reports"
+                    strength={6}
+                    className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
+                    title="Open Student Reports"
+                  >
+                    <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
+                    <span className="text-[#AB9884]">· {user.target_exam}</span>
+                  </MagneticLink>
+                  <MagneticLink
+                    href="/"
+                    strength={7}
+                    className="px-3.5 py-1.5 rounded-full border border-[#36271C] bg-[#1E1610] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#F6EFE6] transition-colors"
+                    title="Home / Landing Page"
+                  >
+                    Home
+                  </MagneticLink>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -87,7 +138,7 @@ export function AppShell({ user, children }: AppShellProps) {
       {/* Smooth Animated Slide-In Sidebar (for mobile / quick switcher) */}
       <div
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
-          sidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          !examLocked && sidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
       >
         <div

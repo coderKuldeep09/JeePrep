@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   HoldConfirmButton,
+  OriginSelect,
   SearchExpandInput,
   TabPillGlide,
   ToggleSquash,
@@ -613,8 +614,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
           {/* Step 3: Scrollable Specific Chapters / Topics */}
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#AB9884]">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#AB9884] min-w-0 flex-1">
                 3. Specific Chapters / Topics (Scrollable){" "}
                 <span className="text-[#F4BE52] normal-case ml-1">
                   {chapters.length === 0
@@ -628,6 +629,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 onChange={setChapterSearch}
                 placeholder="Filter chapter or unit..."
                 collapsedLabel="Search Topics"
+                expandedWidthClass="w-56 max-w-full"
+                className="shrink-0"
               />
             </div>
 
@@ -778,19 +781,19 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   </button>
                 );
               })}
-              <select
+              <OriginSelect
                 value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value)}
-                className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] text-xs font-semibold text-[#F6EFE6]"
+                onChange={setYearFilter}
                 title="Pick a specific exam year"
-              >
-                <option value="All">Specific Year...</option>
-                {(meta?.byYear ?? []).map((y) => (
-                  <option key={y.year} value={String(y.year)}>
-                    Year {y.year} ({y.count} Qs)
-                  </option>
-                ))}
-              </select>
+                className="w-44"
+                options={[
+                  { value: "All", label: "Specific Year..." },
+                  ...(meta?.byYear ?? []).map((y) => ({
+                    value: String(y.year),
+                    label: `Year ${y.year} (${y.count} Qs)`,
+                  })),
+                ]}
+              />
             </div>
           </div>
 
@@ -1054,25 +1057,27 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <select
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+              <OriginSelect
                 value={pyqYearFilter}
-                onChange={(e) => setPyqYearFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] text-xs font-semibold"
-              >
-                <option value="All">All Years (2002–2025)</option>
-                {pyqYears.map((y) => (
-                  <option key={y.year} value={String(y.year)}>
-                    {y.year} ({y.count} shifts)
-                  </option>
-                ))}
-              </select>
+                onChange={setPyqYearFilter}
+                className="flex-1 min-w-[140px] sm:w-48 transition-all duration-300"
+                options={[
+                  { value: "All", label: "All Years (2002–2025)" },
+                  ...pyqYears.map((y) => ({
+                    value: String(y.year),
+                    label: `${y.year} (${y.count} shifts)`,
+                  })),
+                ]}
+              />
 
               <SearchExpandInput
                 value={pyqSearch}
                 onChange={setPyqSearch}
                 placeholder="Search Jan, April, Shift 1..."
                 collapsedLabel="Search Shift"
+                expandedWidthClass="w-56 max-w-full"
+                className="shrink-0"
               />
             </div>
           </div>

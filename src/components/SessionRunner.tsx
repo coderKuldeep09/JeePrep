@@ -3,10 +3,12 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useExamLock } from "./ExamLockContext";
 import { MathText } from "./MathText";
 import {
   HoldConfirmButton,
   LiquidBookmarkButton,
+  OriginSelect,
   SkeletonHandoff,
   TabPillGlide,
 } from "./MotionPrimitives";
@@ -81,6 +83,7 @@ function formatClock(totalSeconds: number): string {
 
 export function SessionRunner({ sessionId }: SessionRunnerProps) {
   const router = useRouter();
+  const { setExamLock } = useExamLock();
   const [session, setSession] = useState<TestSession | null>(null);
   const [attempts, setAttempts] = useState<SessionAttempt[]>([]);
   const [omrDetails, setOmrDetails] = useState<OmrDetails | null>(null);
@@ -234,6 +237,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
 
   async function handleHoldSession() {
     await syncBackupToBrowser();
+    setExamLock(false);
     router.push("/reports");
   }
 
@@ -247,6 +251,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         body: JSON.stringify({ elapsedSessionSec: elapsedRef.current }),
       });
       setShowSubmitModal(false);
+      setExamLock(false);
       await loadSession();
       await syncBackupToBrowser();
     } catch {
@@ -254,7 +259,16 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     } finally {
       setSubmitting(false);
     }
-  }, [sessionId, submitting, loadSession]);
+  }, [sessionId, submitting, loadSession, setExamLock]);
+
+  // Lock navigation while an exam (Mock / Practice) is IN_PROGRESS
+  useEffect(() => {
+    const active = Boolean(session && session.status === "IN_PROGRESS");
+    const reason =
+      session?.mode === "MOCK" ? "Mock Test Locked" : "Practice Session Locked";
+    setExamLock(active, reason);
+    return () => setExamLock(false);
+  }, [session?.status, session?.mode, setExamLock]);
 
   // Live timer while IN_PROGRESS
   useEffect(() => {
@@ -557,26 +571,28 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <OriginSelect
               value={reviewSubjectFilter}
-              onChange={(e) => setReviewSubjectFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-[#36271C] text-xs font-medium bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Subjects</option>
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Mathematics">Mathematics</option>
-            </select>
-            <select
+              onChange={setReviewSubjectFilter}
+              className="w-36"
+              options={[
+                { value: "All", label: "All Subjects" },
+                { value: "Physics", label: "Physics" },
+                { value: "Chemistry", label: "Chemistry" },
+                { value: "Mathematics", label: "Mathematics" },
+              ]}
+            />
+            <OriginSelect
               value={reviewDifficultyFilter}
-              onChange={(e) => setReviewDifficultyFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-[#36271C] text-xs font-medium bg-[#140E0A] text-[#F6EFE6]"
-            >
-              <option value="All">All Difficulties</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
+              onChange={setReviewDifficultyFilter}
+              className="w-36"
+              options={[
+                { value: "All", label: "All Difficulties" },
+                { value: "Easy", label: "Easy" },
+                { value: "Medium", label: "Medium" },
+                { value: "Hard", label: "Hard" },
+              ]}
+            />
             {attempts.length > 0 && (
               <button
                 type="button"

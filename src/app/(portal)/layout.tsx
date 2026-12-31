@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
+import { ExamLockProvider } from "@/components/ExamLockContext";
 
 export const dynamic = "force-dynamic";
 
@@ -9,5 +10,9 @@ export default async function PortalLayout({
   children: React.ReactNode;
 }) {
   const user = await getCurrentUser();
-  return <AppShell user={user}>{children}</AppShell>;
+  return (
+    <ExamLockProvider>
+      <AppShell user={user}>{children}</AppShell>
+    </ExamLockProvider>
+  );
 }

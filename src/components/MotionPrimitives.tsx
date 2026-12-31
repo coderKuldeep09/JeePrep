@@ -557,6 +557,8 @@ interface SearchExpandInputProps {
   onChange: (val: string) => void;
   placeholder?: string;
   collapsedLabel?: string;
+  expandedWidthClass?: string;
+  onExpandChange?: (expanded: boolean) => void;
   className?: string;
 }
 
@@ -565,25 +567,38 @@ export function SearchExpandInput({
   onChange,
   placeholder = "Search...",
   collapsedLabel = "Search",
+  expandedWidthClass = "w-full sm:w-64",
+  onExpandChange,
   className = "",
 }: SearchExpandInputProps) {
   const [expanded, setExpanded] = useState(Boolean(value));
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (value) setExpanded(true);
-  }, [value]);
+    if (value) {
+      setExpanded(true);
+      onExpandChange?.(true);
+    }
+  }, [value, onExpandChange]);
 
   const openSearch = () => {
     setExpanded(true);
+    onExpandChange?.(true);
     window.setTimeout(() => inputRef.current?.focus(), 40);
+  };
+
+  const closeIfEmpty = () => {
+    if (!value.trim()) {
+      setExpanded(false);
+      onExpandChange?.(false);
+    }
   };
 
   return (
     <div
-      className={`relative flex items-center overflow-hidden rounded-xl border transition-all duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] ${
+      className={`relative flex items-center max-w-full min-w-0 overflow-hidden rounded-xl border transition-all duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] ${
         expanded
-          ? "w-full sm:w-72 border-[#E5A93C]/65 bg-[#19120D] shadow-[0_0_20px_-6px_rgba(229,169,60,0.4)]"
+          ? `${expandedWidthClass} border-[#E5A93C]/65 bg-[#19120D] shadow-[0_0_20px_-6px_rgba(229,169,60,0.4)]`
           : "w-28 border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/45 cursor-pointer"
       } ${className}`}
       onClick={() => {
@@ -591,21 +606,19 @@ export function SearchExpandInput({
       }}
     >
       {!expanded ? (
-        <span className="w-full py-2 px-3 text-center text-xs font-bold text-[#E5A93C] select-none">
+        <span className="w-full py-2 px-3 text-center text-xs font-bold text-[#E5A93C] whitespace-nowrap truncate select-none">
           {collapsedLabel}
         </span>
       ) : (
-        <div className="flex items-center w-full">
+        <div className="flex items-center w-full min-w-0">
           <input
             ref={inputRef}
             type="text"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            onBlur={() => {
-              if (!value.trim()) setExpanded(false);
-            }}
+            onBlur={closeIfEmpty}
             placeholder={placeholder}
-            className="w-full bg-transparent px-3.5 py-2 text-xs text-[#F6EFE6] placeholder:text-[#8E7C69] focus:outline-none"
+            className="w-full min-w-0 bg-transparent px-3.5 py-2 text-xs text-[#F6EFE6] placeholder:text-[#8E7C69] focus:outline-none"
           />
           {value && (
             <button
@@ -615,11 +628,132 @@ export function SearchExpandInput({
                 onChange("");
                 inputRef.current?.focus();
               }}
-              className="px-2.5 text-[11px] font-bold text-[#AB9884] hover:text-[#F6EFE6]"
+              className="px-2.5 shrink-0 text-[11px] font-bold text-[#AB9884] hover:text-[#F6EFE6]"
             >
               Clear
             </button>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. Origin-Aware Menu Dropdown ("grows from your click")                    */
+/* -------------------------------------------------------------------------- */
+export interface OriginSelectOption {
+  value: string;
+  label: string;
+}
+
+interface OriginSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: OriginSelectOption[];
+  placeholder?: string;
+  title?: string;
+  className?: string;
+  menuAlign?: "left" | "right";
+}
+
+export function OriginSelect({
+  value,
+  onChange,
+  options,
+  placeholder = "Select...",
+  title,
+  className = "",
+  menuAlign = "left",
+}: OriginSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [originPct, setOriginPct] = useState(50);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  const selected = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / (rect.width || 1)) * 100));
+    if (!Number.isNaN(pct)) setOriginPct(Math.round(pct));
+    setOpen((v) => !v);
+  };
+
+  return (
+    <div ref={wrapRef} className={`relative min-w-0 ${className}`}>
+      <button
+        type="button"
+        title={title}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={handleToggle}
+        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+          open
+            ? "border-[#E5A93C] bg-[#1C140E] text-[#F6EFE6] shadow-[0_0_18px_-6px_rgba(229,169,60,0.45)]"
+            : "border-[#36271C] bg-[#140E0A] text-[#F6EFE6] hover:border-[#E5A93C]/55"
+        }`}
+      >
+        <span className="truncate text-left">{selected?.label ?? placeholder}</span>
+        <span
+          aria-hidden
+          style={{
+            transform: open ? "rotate(-135deg) translateY(-1px)" : "rotate(45deg) translateY(-1px)",
+          }}
+          className="shrink-0 inline-block w-2 h-2 border-r-[1.5px] border-b-[1.5px] border-[#E5A93C] transition-transform duration-200"
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          style={{ transformOrigin: `${originPct}% top` }}
+          className={`animate-origin-pop absolute top-full mt-1.5 z-50 min-w-full w-max max-w-[260px] max-h-60 overflow-y-auto rounded-2xl border border-[#3E2D20] bg-[#17110C] p-1.5 shadow-[0_20px_48px_-12px_rgba(0,0,0,0.9)] ${
+            menuAlign === "right" ? "right-0" : "left-0"
+          }`}
+        >
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs text-left transition-colors ${
+                  active
+                    ? "bg-[#E5A93C]/20 text-[#F4BE52] font-bold"
+                    : "text-[#D7C7B5] font-medium hover:bg-[#241B14] hover:text-[#F6EFE6]"
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {active && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F2BE54] shrink-0" />
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
@@ -734,6 +868,8 @@ export function HoldConfirmButton({
   const [state, setState] = useState<"idle" | "holding" | "released" | "confirmed">("idle");
   const rafRef = useRef<number | null>(null);
   const startRef = useRef<number>(0);
+  const holdingRef = useRef(false);
+  const pointerIdRef = useRef<number | null>(null);
 
   const stopTimer = () => {
     if (rafRef.current !== null) {
@@ -744,16 +880,25 @@ export function HoldConfirmButton({
 
   useEffect(() => () => stopTimer(), []);
 
-  const beginHold = () => {
+  const beginHold = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (disabled) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pointerIdRef.current = e.pointerId;
+    } catch {}
     stopTimer();
+    holdingRef.current = true;
     setState("holding");
     startRef.current = performance.now();
 
     const tick = (now: number) => {
+      if (!holdingRef.current) return;
       const pct = Math.min(100, ((now - startRef.current) / holdDurationMs) * 100);
       setProgress(pct);
       if (pct >= 100) {
+        holdingRef.current = false;
+        pointerIdRef.current = null;
         stopTimer();
         setState("confirmed");
         void onConfirm();
@@ -768,8 +913,17 @@ export function HoldConfirmButton({
     rafRef.current = requestAnimationFrame(tick);
   };
 
-  const cancelHold = () => {
-    if (state !== "holding") return;
+  const cancelHold = (e?: React.PointerEvent<HTMLButtonElement>) => {
+    if (!holdingRef.current) return;
+    if (
+      e?.type === "pointerleave" &&
+      pointerIdRef.current !== null &&
+      e.currentTarget.hasPointerCapture?.(pointerIdRef.current)
+    ) {
+      return;
+    }
+    holdingRef.current = false;
+    pointerIdRef.current = null;
     stopTimer();
     setProgress(0);
     setState("released");
@@ -781,15 +935,30 @@ export function HoldConfirmButton({
       ? "bg-gradient-to-r from-[#A63528] to-[#D94E3E]"
       : "bg-gradient-to-r from-[#C87624] via-[#E5A93C] to-[#F2BE54]";
 
+  const currentLabel =
+    state === "holding"
+      ? holdingLabel
+      : state === "released"
+      ? releasedLabel
+      : state === "confirmed"
+      ? confirmedLabel
+      : idleLabel;
+
   return (
     <button
       type="button"
       disabled={disabled}
       onPointerDown={beginHold}
-      onPointerUp={cancelHold}
-      onPointerLeave={cancelHold}
-      onPointerCancel={cancelHold}
-      className={`relative overflow-hidden select-none touch-none border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
+      onPointerUp={(e) => cancelHold(e)}
+      onPointerLeave={(e) => cancelHold(e)}
+      onPointerCancel={(e) => cancelHold(e)}
+      onContextMenu={(e) => e.preventDefault()}
+      style={{
+        WebkitTouchCallout: "none",
+        WebkitUserSelect: "none",
+        touchAction: "none",
+      }}
+      className={`relative inline-flex items-center justify-center overflow-hidden select-none touch-none border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
         variant === "danger"
           ? "border-[#D94E3E]/40 bg-[#231412] text-[#F7C5BE] hover:border-[#D94E3E]/80"
           : "border-[#E5A93C]/50 bg-[#211811] text-[#F6EFE6] hover:border-[#E5A93C]/85 hover:shadow-[0_10px_24px_-10px_rgba(229,169,60,0.45)]"
@@ -803,18 +972,26 @@ export function HoldConfirmButton({
         }}
         className={`absolute inset-y-0 left-0 ${fillBg}`}
       />
-      <span
-        className={`relative z-10 font-medium tracking-wide ${
-          variant === "amber" && progress > 55 ? "text-[#261709] font-semibold" : ""
-        }`}
-      >
-        {state === "holding"
-          ? holdingLabel
-          : state === "released"
-          ? releasedLabel
-          : state === "confirmed"
-          ? confirmedLabel
-          : idleLabel}
+      <span className="relative z-10 inline-grid place-items-center whitespace-nowrap font-semibold tracking-wide">
+        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
+          {idleLabel}
+        </span>
+        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
+          {holdingLabel}
+        </span>
+        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
+          {releasedLabel}
+        </span>
+        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
+          {confirmedLabel}
+        </span>
+        <span
+          className={`col-start-1 row-start-1 transition-colors duration-150 ${
+            variant === "amber" && progress > 55 ? "text-[#261709]" : ""
+          }`}
+        >
+          {currentLabel}
+        </span>
       </span>
     </button>
   );

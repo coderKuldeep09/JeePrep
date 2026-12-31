@@ -213,8 +213,8 @@ export function getGoogleRedirectUri(req: Request): string {
 }
 
 export async function getCurrentUser(): Promise<User | null> {
-  await ensureSeeded();
   try {
+    await ensureSeeded();
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!token) return null;

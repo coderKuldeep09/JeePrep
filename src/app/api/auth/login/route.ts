@@ -66,6 +66,14 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("Login error:", err);
-    return NextResponse.json({ error: "Login failed" }, { status: 500 });
+    const pgCode =
+      err && typeof err === "object" && "code" in err ? String((err as { code?: unknown }).code) : "";
+    const detail =
+      pgCode === "28P01"
+        ? "Database authentication failed — check DATABASE_URL password in server env."
+        : pgCode
+        ? `Database error (${pgCode}) — check server DATABASE_URL configuration.`
+        : "Login failed on server — check /api/health.";
+    return NextResponse.json({ error: detail }, { status: 500 });
   }
 }

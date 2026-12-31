@@ -9,7 +9,13 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ tab?: string; error?: string; next?: string }>;
 }) {
-  const user = await getCurrentUser();
+  let user = null;
+  try {
+    user = await getCurrentUser();
+  } catch (err) {
+    console.error("LoginPage auth error:", err);
+  }
+
   const query = await searchParams;
   const safeNext =
     query.next && query.next.startsWith("/") && !query.next.startsWith("//")

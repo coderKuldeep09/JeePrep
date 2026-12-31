@@ -152,6 +152,27 @@ function makeSqliteClient(db: SqliteDatabaseSync): DbClient {
 }
 
 async function initPostgresSchema(pool: Pool): Promise<void> {
+  // Fast read-only probe so warm/new serverless Lambdas skip heavyweight DDL & locks once initialized
+  try {
+    const check = await pool.query(`
+      SELECT
+        to_regclass('${PG_SCHEMA}.users') IS NOT NULL AS has_users,
+        to_regclass('${PG_SCHEMA}.user_logins') IS NOT NULL AS has_logins,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = '${PG_SCHEMA}'
+            AND table_name = 'test_sessions'
+            AND column_name = 'user_deleted'
+        ) AS has_soft_del
+    `);
+    const row = check.rows[0] as { has_users?: boolean; has_logins?: boolean; has_soft_del?: boolean } | undefined;
+    if (row?.has_users && row?.has_logins && row?.has_soft_del) {
+      return;
+    }
+  } catch {
+    // Proceed to full schema creation if schema does not exist yet
+  }
+
   await pool.query(`
     CREATE SCHEMA IF NOT EXISTS ${PG_SCHEMA};
     REVOKE ALL ON SCHEMA ${PG_SCHEMA} FROM PUBLIC;
@@ -517,11 +538,16 @@ export async function getDb(): Promise<DbClient> {
         ssl: pgUrl.includes("localhost") || pgUrl.includes("127.0.0.1")
           ? false
           : { rejectUnauthorized: false },
-        max: 10,
+        max: process.env.VERCEL ? 3 : 10,
+        connectionTimeoutMillis: 8000,
+        idleTimeoutMillis: 20000,
       });
     }
     if (!global.__jeeSchemaInitPromise) {
-      global.__jeeSchemaInitPromise = initPostgresSchema(global.__jeePgPool);
+      global.__jeeSchemaInitPromise = initPostgresSchema(global.__jeePgPool).catch((err) => {
+        global.__jeeSchemaInitPromise = undefined;
+        throw err;
+      });
     }
     await global.__jeeSchemaInitPromise;
     return makePgClient(global.__jeePgPool, global.__jeePgPool);

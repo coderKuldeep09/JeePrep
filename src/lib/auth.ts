@@ -35,8 +35,9 @@ function getSecretFile(): string {
 
 /** Resolve signing secret consistently across server instances via env or database app_settings. */
 export async function resolveAuthSecret(): Promise<string> {
-  if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16) {
-    return process.env.AUTH_SECRET;
+  const envSecret = process.env.AUTH_SECRET?.trim();
+  if (envSecret && envSecret.length >= 16) {
+    return envSecret;
   }
   if (global.__jeeAuthSecret && global.__jeeAuthSecret.length >= 16) {
     return global.__jeeAuthSecret;
@@ -214,7 +215,6 @@ export function getGoogleRedirectUri(req: Request): string {
 
 export async function getCurrentUser(): Promise<User | null> {
   try {
-    await ensureSeeded();
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!token) return null;
@@ -223,16 +223,25 @@ export async function getCurrentUser(): Promise<User | null> {
     if (!payload) return null;
 
     const db = await getDb();
-    const row = await db.queryOne<RawUserRow>(
+    let row = await db.queryOne<RawUserRow>(
       "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [payload.uid]
     );
+
+    if (!row) {
+      await ensureSeeded();
+      row = await db.queryOne<RawUserRow>(
+        "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+        [payload.uid]
+      );
+    }
 
     if (!row) return null;
     const mapped = mapUserRow(row);
     if (!mapped.is_active) return null;
     return mapped;
-  } catch {
+  } catch (err) {
+    console.error("getCurrentUser error:", err);
     return null;
   }
 }

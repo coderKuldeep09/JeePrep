@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  MagneticButton,
   MagneticLink,
   OriginSelect,
   TabPillGlide,
@@ -73,7 +72,7 @@ export function LoginClient({
         credentials: "same-origin",
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "Authentication failed");
         setLoading(false);
@@ -256,18 +255,17 @@ export function LoginClient({
                     />
                   </div>
 
-                  <MagneticButton
+                  <button
                     type="submit"
                     disabled={loading}
-                    strength={6}
-                    className="w-full gradient-btn-brand py-2.5 rounded-xl font-extrabold text-sm disabled:opacity-60 mt-1"
+                    className="w-full gradient-btn-brand py-2.5 rounded-xl font-extrabold text-sm disabled:opacity-60 mt-1 cursor-pointer active:scale-[0.99]"
                   >
                     {loading
                       ? "Please wait..."
                       : tab === "login"
                       ? "Sign In to Portal"
                       : "Create Student Account"}
-                  </MagneticButton>
+                  </button>
                 </form>
 
                 {googleConfigured && (

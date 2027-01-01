@@ -124,7 +124,7 @@ export function LoginClient({
             </h1>
 
             <p className="text-sm sm:text-base text-[#B8A592] leading-relaxed">
-              Practice 2002–2025 solved PYQs, run timed NTA CBT mock tests, track chapter-wise
+              Practice 2002–2026 solved PYQs, run timed NTA CBT mock tests, track chapter-wise
               accuracy, and review step-by-step solutions across every attempt.
             </p>
 

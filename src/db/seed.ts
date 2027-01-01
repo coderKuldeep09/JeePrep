@@ -80,6 +80,32 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
         console.error("Failed loading pyq-corpus.json.gz:", err);
       }
     }
+  } else if (currentTotal < 14500) {
+    const count2026Row = await db.queryOne<{ c: number | string }>(
+      "SELECT COUNT(*) as c FROM questions WHERE year = 2026"
+    );
+    if (Number(count2026Row?.c ?? 0) === 0) {
+      const corpusPath = path.join(process.cwd(), "src", "db", "pyq-corpus.json.gz");
+      if (fs.existsSync(corpusPath)) {
+        try {
+          const gz = fs.readFileSync(corpusPath);
+          const corpus = JSON.parse(zlib.gunzipSync(gz).toString("utf8")) as QuestionUpsertInput[];
+          const items2026 = Array.isArray(corpus)
+            ? corpus.filter((q) => q.year === 2026)
+            : [];
+          if (items2026.length > 0) {
+            await upsertQuestionsBatch(db, items2026, {
+              replaceExisting: false,
+              createdBy: null,
+              defaultSource: "JEE Main 2026 PYQ",
+              dedupeTableFirst: false,
+            });
+          }
+        } catch (err) {
+          console.error("Failed seeding 2026 PYQs from pyq-corpus.json.gz:", err);
+        }
+      }
+    }
   }
 
   const pCountRow = await db.queryOne<{ c: number | string }>(

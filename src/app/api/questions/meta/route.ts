@@ -81,7 +81,7 @@ export async function GET(req: Request) {
       if (yearParam === "2025") {
         if (r.year !== 2025) return false;
       } else if (yearParam === "PRE_2025") {
-        if (r.year === 2025) return false;
+        if (r.year !== null && r.year >= 2025) return false;
       } else if (Number.isInteger(Number(yearParam)) && r.year !== Number(yearParam)) {
         return false;
       }
@@ -90,6 +90,7 @@ export async function GET(req: Request) {
   });
 
   const unseenMatchingCount = matchingRows.filter((r) => !seenSet.has(r.id)).length;
+  const year2026Count = allRows.filter((r) => r.year === 2026).length;
   const year2025Count = allRows.filter((r) => r.year === 2025).length;
 
   const yearCountMap = new Map<number, number>();
@@ -104,6 +105,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     totalQuestions: allRows.length,
+    year2026Count,
     year2025Count,
     byYear,
     matchingCount: matchingRows.length,

@@ -16,6 +16,7 @@ import { getUnitsForSubjects, type SyllabusUnit } from "@/lib/syllabus";
 
 interface MetaResponse {
   totalQuestions: number;
+  year2026Count?: number;
   year2025Count?: number;
   byYear?: Array<{ year: number; count: number }>;
   matchingCount: number;
@@ -176,7 +177,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
     neg: number;
     chapters?: string[];
     bookmarked?: boolean;
-    yearPool?: "All" | "2025" | "PRE_2025";
+    yearPool?: "All" | "2026" | "2025" | "PRE_2025";
   }) {
     setTitle(preset.label);
     setSubjects(preset.subjects);
@@ -297,7 +298,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
         </div>
         <div
           className={`grid grid-cols-1 sm:grid-cols-2 ${
-            isMock ? "lg:grid-cols-5" : "lg:grid-cols-4"
+            isMock ? "lg:grid-cols-5" : "lg:grid-cols-5"
           } gap-4`}
         >
           {isMock ? (
@@ -324,20 +325,20 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 type="button"
                 onClick={() =>
                   applyPreset({
-                    label: "2025 Real Shift PYQ Mock (75Q)",
+                    label: "2026 Real Shift PYQ Mock (75Q)",
                     subjects: ["Physics", "Chemistry", "Mathematics"],
                     difficulties: ["Easy", "Medium", "Hard"],
                     types: ["MCQ", "NUMERICAL"],
                     num: 75,
                     time: 180,
                     neg: 1,
-                    yearPool: "2025",
+                    yearPool: "2026",
                   })
                 }
                 className="text-left p-4 rounded-2xl border border-[#38C993]/40 bg-[#142019] hover:border-[#38C993] transition-all duration-200 hover:-translate-y-0.5"
               >
-                <div className="font-bold text-sm text-[#F6EFE6]">2025 Real PYQs (75Q)</div>
-                <div className="text-xs text-[#38C993] mt-1">Jan 2025 Shifts · 180 min · +4/-1</div>
+                <div className="font-bold text-sm text-[#F6EFE6]">2026 Real PYQs (75Q)</div>
+                <div className="text-xs text-[#38C993] mt-1">Jan &amp; Apr 2026 · 180 min · +4/-1</div>
               </button>
               <button
                 type="button"
@@ -411,6 +412,25 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </>
           ) : (
             <>
+              <button
+                type="button"
+                onClick={() =>
+                  applyPreset({
+                    label: "2026 PYQ Practice (30Q)",
+                    subjects: ["Physics", "Chemistry", "Mathematics"],
+                    difficulties: ["Easy", "Medium", "Hard"],
+                    types: ["MCQ", "NUMERICAL"],
+                    num: 30,
+                    time: 0,
+                    neg: 0,
+                    yearPool: "2026",
+                  })
+                }
+                className="text-left p-4 rounded-2xl border border-[#38C993]/40 bg-[#142019] hover:border-[#38C993] transition-all duration-200 hover:-translate-y-0.5"
+              >
+                <div className="font-bold text-sm text-[#F6EFE6]">2026 Real PYQs (30Q)</div>
+                <div className="text-xs text-[#38C993] mt-1">Jan &amp; Apr 2026 · Untimed</div>
+              </button>
               <button
                 type="button"
                 onClick={() =>
@@ -779,11 +799,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           {/* Year Pool Filter */}
           <div className="pt-2 border-t border-[#36271C]">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#AB9884] mb-2.5">
-              6. Question Bank Year Pool (2002–2025)
+              6. Question Bank Year Pool (2002–2026)
             </label>
             <div className="flex flex-wrap items-center gap-2.5">
               {[
-                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 13444})` },
+                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 14810})` },
+                { id: "2026", label: `2026 PYQs (${meta?.year2026Count ?? 1366})` },
                 { id: "2025", label: `2025 PYQs (${meta?.year2025Count ?? 554})` },
                 { id: "PRE_2025", label: "2002–2024 PYQs" },
               ].map((opt) => {

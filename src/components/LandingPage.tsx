@@ -139,7 +139,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold">PCM Chapter Filter</span>
                       <span className="px-2 py-0.5 rounded-full bg-[#E5A93C]/15 text-[#F4BE52] font-bold text-[10px]">
-                        2002–2025
+                        2002–2026
                       </span>
                     </div>
                     <p className="text-xs text-[#B8A592] leading-relaxed">
@@ -219,7 +219,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
               {
                 step: "01",
                 title: "Customize Every Parameter",
-                desc: "Choose Physics, Chemistry, Maths, whole units like Organic Chemistry, specific chapters, year (2002–2025), difficulty, and exact question count.",
+                desc: "Choose Physics, Chemistry, Maths, whole units like Organic Chemistry, specific chapters, year (2002–2026), difficulty, and exact question count.",
               },
               {
                 step: "02",
@@ -260,8 +260,8 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {[
               {
-                title: `${qCount.toLocaleString()}+ Interactive PYQs (2002–2025)`,
-                desc: "Filter by any single exam year or full 24-year corpus with clean math rendering, MCQ & numerical types, and complete step-by-step explanations.",
+                title: `${qCount.toLocaleString()}+ Interactive PYQs (2002–2026)`,
+                desc: "Filter by any single exam year or full 25-year corpus with clean math rendering, MCQ & numerical types, and complete step-by-step explanations.",
               },
               {
                 title: `Split-Screen CBT OMR for ${pCount} Shift PDFs`,

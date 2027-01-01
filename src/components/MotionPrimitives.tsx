@@ -180,9 +180,16 @@ export function TabPillGlide({
   const containerRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const prevBoxRef = useRef<{ left: number; right: number } | null>(
     persistenceKey ? persistentPillBoxes.get(persistenceKey) ?? null : null
   );
+
+  useEffect(() => {
+    setPendingId(null);
+  }, [activeId]);
+
+  const effectiveActiveId = pendingId ?? activeId;
 
   // Stable primitive key so inline `.map(...)` arrays in parents never cancel an active glide
   const itemsKey = items.map((i) => `${i.id}:${i.label}`).join("|");
@@ -190,7 +197,7 @@ export function TabPillGlide({
   useLayoutEffect(() => {
     const container = containerRef.current;
     const pill = pillRef.current;
-    const activeEl = itemRefs.current[activeId];
+    const activeEl = itemRefs.current[effectiveActiveId];
     if (!container || !pill) return;
 
     if (!activeEl) {
@@ -243,16 +250,15 @@ export function TabPillGlide({
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
-    // Exact reel behavior ("front edge first, back edge later") tuned slow & silky:
-    // Leading edge glides out cleanly (440ms), trailing edge catches up gently (160ms delay, 580ms)
+    // Front-edge-first liquid glide tuned snappy and zero-lag
     pill.style.transition = movingRight
-      ? "right 440ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, left 580ms cubic-bezier(0.16, 1, 0.3, 1) 160ms, opacity 220ms ease"
-      : "left 440ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, right 580ms cubic-bezier(0.16, 1, 0.3, 1) 160ms, opacity 220ms ease";
+      ? "right 280ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, left 380ms cubic-bezier(0.16, 1, 0.3, 1) 70ms, opacity 180ms ease"
+      : "left 280ms cubic-bezier(0.16, 1, 0.3, 1) 0ms, right 380ms cubic-bezier(0.16, 1, 0.3, 1) 70ms, opacity 180ms ease";
 
     pill.style.left = `${targetLeft}px`;
     pill.style.right = `${targetRight}px`;
     pill.style.opacity = "1";
-  }, [activeId, itemsKey, persistenceKey]);
+  }, [effectiveActiveId, itemsKey, persistenceKey]);
 
   const handleItemMove = (id: string, e: React.MouseEvent<HTMLElement>) => {
     const el = itemRefs.current[id];
@@ -303,12 +309,12 @@ export function TabPillGlide({
         } rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
-        const isActive = item.id === activeId;
+        const isActive = item.id === effectiveActiveId;
         const innerClass = `relative z-10 ${fullWidth ? "flex-1 " : ""}${
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
             : "px-4 py-2 rounded-xl text-xs sm:text-sm"
-        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-500 ${
+        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-300 ${
           isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
 
@@ -321,6 +327,7 @@ export function TabPillGlide({
               ref={(el) => {
                 itemRefs.current[item.id] = el;
               }}
+              onClick={() => setPendingId(item.id)}
               onMouseMove={(e) => handleItemMove(item.id, e)}
               onMouseLeave={() => handleItemLeave(item.id)}
               className={innerClass}

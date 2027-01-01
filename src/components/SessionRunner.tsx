@@ -117,6 +117,30 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   const [omrPdfInline, setOmrPdfInline] = useState(false);
 
   const loadSession = useCallback(async () => {
+    try {
+      const preloadKey = `jee_preload_session_${sessionId}`;
+      const rawPreload =
+        typeof window !== "undefined" ? window.sessionStorage.getItem(preloadKey) : null;
+      if (rawPreload) {
+        window.sessionStorage.removeItem(preloadKey);
+        const preloaded = JSON.parse(rawPreload);
+        if (preloaded?.session && Array.isArray(preloaded.attempts)) {
+          setSession(preloaded.session);
+          setAttempts(preloaded.attempts);
+          setOmrDetails(preloaded.omrDetails ?? null);
+          setBookmarkedIds(new Set(preloaded.bookmarkedIds ?? []));
+          setElapsedSec(preloaded.session.time_taken_sec ?? 0);
+          elapsedRef.current = preloaded.session.time_taken_sec ?? 0;
+          questionStartRef.current = Date.now();
+          setError(null);
+          setLoading(false);
+          return;
+        }
+      }
+    } catch {
+      // ignore corrupted preload and fall back to GET
+    }
+
     setLoading(true);
     try {
       const res = await fetch(`/api/sessions/${sessionId}`);

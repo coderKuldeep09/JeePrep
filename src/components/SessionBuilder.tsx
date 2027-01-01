@@ -84,6 +84,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    router.prefetch("/session/0");
+  }, [router]);
+
+  useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams();
@@ -217,6 +221,16 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
         setError(data.error || "Unable to create session");
         setStarting(false);
         return;
+      }
+      if (data.preload) {
+        try {
+          sessionStorage.setItem(
+            `jee_preload_session_${data.sessionId}`,
+            JSON.stringify(data.preload)
+          );
+        } catch {
+          // ignore storage quota failures
+        }
       }
       router.push(`/session/${data.sessionId}`);
     } catch {

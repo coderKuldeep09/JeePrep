@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
@@ -213,7 +214,7 @@ export function getGoogleRedirectUri(req: Request): string {
   return `${url.origin}/api/auth/google/callback`;
 }
 
-export async function getCurrentUser(): Promise<User | null> {
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -244,7 +245,7 @@ export async function getCurrentUser(): Promise<User | null> {
     console.error("getCurrentUser error:", err);
     return null;
   }
-}
+});
 
 export async function requireAdminUser(): Promise<User | null> {
   const user = await getCurrentUser();

@@ -15,47 +15,47 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const db = await getDb();
-  const qCountRow = await db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions");
-  const pCountRow = await db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM pyq_papers");
+  const [qCountRow, pCountRow, recentSessions, statsRow] = await Promise.all([
+    db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions"),
+    db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM pyq_papers"),
+    db.queryAll<{
+      id: number;
+      mode: string;
+      title: string;
+      total_questions: number;
+      score: number;
+      max_score: number;
+      accuracy: number;
+      status: string;
+      time_taken_sec: number;
+      started_at: string;
+      chapters_json: string;
+    }>(
+      `SELECT id, mode, title, total_questions, score, max_score, accuracy, status, time_taken_sec, started_at, chapters_json
+       FROM test_sessions
+       WHERE user_id = ? AND COALESCE(user_deleted, 0) = 0
+       ORDER BY id DESC
+       LIMIT 5`,
+      [user.id]
+    ),
+    db.queryOne<{
+      completed_count: number | string;
+      total_correct: number | string;
+      total_wrong: number | string;
+      total_time: number | string;
+    }>(
+      `SELECT
+        COUNT(*) as completed_count,
+        COALESCE(SUM(correct_count), 0) as total_correct,
+        COALESCE(SUM(wrong_count), 0) as total_wrong,
+        COALESCE(SUM(time_taken_sec), 0) as total_time
+       FROM test_sessions
+       WHERE user_id = ? AND status = 'COMPLETED' AND COALESCE(user_deleted, 0) = 0`,
+      [user.id]
+    ),
+  ]);
   const qCount = Number(qCountRow?.c ?? 0);
   const pCount = Number(pCountRow?.c ?? 0);
-
-  const recentSessions = await db.queryAll<{
-    id: number;
-    mode: string;
-    title: string;
-    total_questions: number;
-    score: number;
-    max_score: number;
-    accuracy: number;
-    status: string;
-    time_taken_sec: number;
-    started_at: string;
-    chapters_json: string;
-  }>(
-    `SELECT id, mode, title, total_questions, score, max_score, accuracy, status, time_taken_sec, started_at, chapters_json
-     FROM test_sessions
-     WHERE user_id = ? AND COALESCE(user_deleted, 0) = 0
-     ORDER BY id DESC
-     LIMIT 5`,
-    [user.id]
-  );
-
-  const statsRow = await db.queryOne<{
-    completed_count: number | string;
-    total_correct: number | string;
-    total_wrong: number | string;
-    total_time: number | string;
-  }>(
-    `SELECT
-      COUNT(*) as completed_count,
-      COALESCE(SUM(correct_count), 0) as total_correct,
-      COALESCE(SUM(wrong_count), 0) as total_wrong,
-      COALESCE(SUM(time_taken_sec), 0) as total_time
-     FROM test_sessions
-     WHERE user_id = ? AND status = 'COMPLETED' AND COALESCE(user_deleted, 0) = 0`,
-    [user.id]
-  );
 
   const completedCount = Number(statsRow?.completed_count ?? 0);
   const totalCorrect = Number(statsRow?.total_correct ?? 0);

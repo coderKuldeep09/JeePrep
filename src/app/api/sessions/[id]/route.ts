@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
 import { mapQuestionRow, type RawQuestionRow } from "@/lib/evaluator";
 
@@ -8,7 +7,6 @@ export async function GET(
   _req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  await ensureSeeded();
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });

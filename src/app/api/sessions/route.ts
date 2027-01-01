@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
-import type { RawQuestionRow } from "@/lib/evaluator";
+import { mapQuestionRow, type RawQuestionRow } from "@/lib/evaluator";
 import { generateDynamicQuestions } from "@/lib/question-generator";
 import { normalizeQuestionText } from "@/lib/question-dedupe";
 import type { Subject } from "@/types";
@@ -129,7 +129,6 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  await ensureSeeded();
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -197,31 +196,70 @@ export async function POST(req: Request) {
       params.push(user.id);
     }
 
-    const [candidateRows, seenRows] = await Promise.all([
-      db.queryAll<{ id: number; subject: Subject; is_rich: number }>(
-        `SELECT q.id, q.subject,
-                CASE
-                  WHEN q.solution_steps IS NOT NULL
-                   AND LENGTH(TRIM(q.solution_steps)) >= 35
-                   AND q.solution_steps NOT LIKE 'Official %Answer Key:%'
-                  THEN 1 ELSE 0
-                END as is_rich
-         FROM questions q
-         WHERE ${where.join(" AND ")}`,
-        params
-      ),
-      db.queryAll<{ question_id: number; times_seen: number | string }>(
-        `SELECT sa.question_id, COUNT(*) as times_seen
-         FROM session_attempts sa
-         JOIN test_sessions ts ON ts.id = sa.session_id
-         WHERE ts.user_id = ?
-         GROUP BY sa.question_id`,
-        [user.id]
-      ),
-    ]);
+    // Fetch only up to limitPerSubj least-seen randomized candidates per subject via windowing
+    // instead of scanning/transferring all 13,444 rows across the network.
+    const limitPerSubj = Math.min(Math.max(cfg.numQuestions, 45), 120);
+    type CandidateLite = {
+      id: number;
+      subject: Subject;
+      is_rich: number;
+      times_seen: number | string;
+    };
+
+    const runCandidateQuery = () =>
+      db.queryAll<CandidateLite>(
+        `WITH user_seen AS (
+           SELECT sa.question_id, COUNT(*) AS times_seen
+           FROM session_attempts sa
+           JOIN test_sessions ts ON ts.id = sa.session_id
+           WHERE ts.user_id = ?
+           GROUP BY sa.question_id
+         ),
+         ranked AS (
+           SELECT
+             q.id,
+             q.subject,
+             COALESCE(us.times_seen, 0) AS times_seen,
+             CASE
+               WHEN q.solution_steps IS NOT NULL
+                AND LENGTH(TRIM(q.solution_steps)) >= 35
+                AND q.solution_steps NOT LIKE 'Official %Answer Key:%'
+               THEN 1 ELSE 0
+             END AS is_rich,
+             ROW_NUMBER() OVER (
+               PARTITION BY q.subject
+               ORDER BY
+                 COALESCE(us.times_seen, 0) ASC,
+                 CASE
+                   WHEN q.solution_steps IS NOT NULL
+                    AND LENGTH(TRIM(q.solution_steps)) >= 35
+                    AND q.solution_steps NOT LIKE 'Official %Answer Key:%'
+                   THEN 1 ELSE 0
+                 END DESC,
+                 RANDOM()
+             ) AS rn
+           FROM questions q
+           LEFT JOIN user_seen us ON us.question_id = q.id
+           WHERE ${where.join(" AND ")}
+         )
+         SELECT id, subject, is_rich, times_seen
+         FROM ranked
+         WHERE rn <= ?`,
+        [user.id, ...params, limitPerSubj]
+      );
+
+    let candidateRows = await runCandidateQuery();
+    if (candidateRows.length === 0) {
+      const anyQuestion = await db.queryOne<{ id: number }>("SELECT id FROM questions LIMIT 1");
+      if (!anyQuestion) {
+        await ensureSeeded();
+        candidateRows = await runCandidateQuery();
+      }
+    }
+
     const seenCountMap = new Map<number, number>();
-    for (const r of seenRows) {
-      seenCountMap.set(Number(r.question_id), Number(r.times_seen));
+    for (const r of candidateRows) {
+      seenCountMap.set(Number(r.id), Number(r.times_seen));
     }
 
     // Determine effective subjects that actually match selected chapters (if chapters filter is active)
@@ -273,7 +311,8 @@ export async function POST(req: Request) {
       const totalDeficit = Object.values(neededGenBySubject).reduce((a, b) => a + (b ?? 0), 0);
       if (totalDeficit > 0) {
         const existingTextRows = await db.queryAll<{ question_text: string }>(
-          "SELECT question_text FROM questions"
+          `SELECT question_text FROM questions WHERE subject IN (${placeholdersSubj}) LIMIT 1500`,
+          [...cfg.subjects]
         );
         const existingTexts = new Set(
           existingTextRows.map((r) => normalizeQuestionText(r.question_text))
@@ -317,6 +356,7 @@ export async function POST(req: Request) {
                 id: newId,
                 subject: fq.subject,
                 is_rich: 1,
+                times_seen: 0,
               });
             }
           });
@@ -330,8 +370,6 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-
-    type CandidateLite = { id: number; subject: Subject; is_rich: number };
 
     // Sort each subject pool by times_seen ASC, preferring questions with full step-by-step solutions first
     function sortByLeastSeen(pool: CandidateLite[]): CandidateLite[] {
@@ -386,7 +424,10 @@ export async function POST(req: Request) {
     const maxScore = orderedQuestions.length * cfg.positiveMarks;
     const now = new Date().toISOString();
 
-    const sessionId = await db.transaction(async (tx) => {
+    const selectedIdsList = orderedQuestions.map((q) => Number(q.id));
+    const selectedIdPlaceholders = selectedIdsList.map(() => "?").join(",");
+
+    const { sessionId, questionRows, bookmarkedRows } = await db.transaction(async (tx) => {
       const sid = await tx.insertAndGetId(
         `INSERT INTO test_sessions (
           user_id, mode, title, subjects_json, difficulties_json, chapters_json,
@@ -424,10 +465,84 @@ export async function POST(req: Request) {
           batchParams
         );
       }
-      return sid;
+
+      const [qRows, bmRows] = await Promise.all([
+        selectedIdsList.length > 0
+          ? tx.queryAll<RawQuestionRow>(
+              `SELECT * FROM questions WHERE id IN (${selectedIdPlaceholders})`,
+              selectedIdsList
+            )
+          : Promise.resolve([] as RawQuestionRow[]),
+        tx.queryAll<{ question_id: number }>(
+          "SELECT question_id FROM bookmarks WHERE user_id = ?",
+          [user.id]
+        ),
+      ]);
+
+      return { sessionId: sid, questionRows: qRows, bookmarkedRows: bmRows };
     });
 
-    return NextResponse.json({ sessionId }, { status: 201 });
+    const qRowById = new Map<number, RawQuestionRow>();
+    for (const r of questionRows) qRowById.set(Number(r.id), r);
+    const hideAnswers = cfg.mode === "MOCK";
+
+    const preloadSession = {
+      id: sessionId,
+      user_id: user.id,
+      mode: cfg.mode,
+      title: defaultTitle,
+      subjects: actualSubjects,
+      difficulties: cfg.difficulties,
+      chapters: cfg.chapters,
+      question_types: cfg.questionTypes,
+      total_questions: orderedQuestions.length,
+      time_limit_sec: timeLimitSec,
+      time_taken_sec: 0,
+      positive_marks: cfg.positiveMarks,
+      negative_marks: cfg.negativeMarks,
+      status: "IN_PROGRESS",
+      score: 0,
+      max_score: maxScore,
+      correct_count: 0,
+      wrong_count: 0,
+      unattempted_count: orderedQuestions.length,
+      accuracy: 0,
+      started_at: now,
+      completed_at: null,
+    };
+
+    const preloadAttempts = orderedQuestions
+      .map((oq, idx) => {
+        const qRow = qRowById.get(Number(oq.id));
+        if (!qRow) return null;
+        return {
+          id: idx + 1,
+          session_id: sessionId,
+          question_id: Number(oq.id),
+          question_order: idx + 1,
+          user_answer: null,
+          is_correct: null,
+          is_marked_review: false,
+          is_visited: idx === 0,
+          marks_awarded: 0,
+          time_spent_sec: 0,
+          question: mapQuestionRow(qRow, hideAnswers),
+        };
+      })
+      .filter((a): a is NonNullable<typeof a> => a !== null);
+
+    return NextResponse.json(
+      {
+        sessionId,
+        preload: {
+          session: preloadSession,
+          attempts: preloadAttempts,
+          bookmarkedIds: bookmarkedRows.map((b) => Number(b.question_id)),
+          omrDetails: null,
+        },
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("Create session error:", err);
     return NextResponse.json({ error: "Failed to create session" }, { status: 500 });

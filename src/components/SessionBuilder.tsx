@@ -243,8 +243,8 @@ export function SessionBuilder({
         }
       }
       const elapsed = performance.now() - t0;
-      if (elapsed < 100) {
-        await new Promise((r) => window.setTimeout(r, 100 - elapsed));
+      if (elapsed < 1000) {
+        await new Promise((r) => window.setTimeout(r, 1000 - elapsed));
       }
       router.push(`/session/${data.sessionId}`);
     } catch {

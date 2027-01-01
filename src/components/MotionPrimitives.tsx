@@ -1157,10 +1157,10 @@ export function PortalSkeletonLayout({
 }
 
 /**
- * Triggers a 100ms (0.1s) skeleton handoff on tab switch so TabPillGlide slides cleanly
+ * Triggers a 1000ms (1s) skeleton handoff on tab switch so TabPillGlide slides cleanly
  * while avoiding main-thread contention from synchronous heavy panel mounts.
  */
-export function useTabHandoff<T>(initialTab: T, durationMs = 100) {
+export function useTabHandoff<T>(initialTab: T, durationMs = 1000) {
   const [tab, setTab] = useState<T>(initialTab);
   const [handingOff, setHandingOff] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -1296,10 +1296,9 @@ export function VelocityTiltCard({
 /* -------------------------------------------------------------------------- */
 export function RouteTransitionBar() {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(false);
-  const [widthPct, setWidthPct] = useState(0);
-  const trickleRef = useRef<number | null>(null);
+  const [phase, setPhase] = useState<"idle" | "progress" | "complete">("idle");
   const hideRef = useRef<number | null>(null);
+  const startPathRef = useRef(pathname);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -1312,43 +1311,46 @@ export function RouteTransitionBar() {
       if (targetPath === pathname) return;
 
       if (hideRef.current) window.clearTimeout(hideRef.current);
-      if (trickleRef.current) window.clearInterval(trickleRef.current);
-      setVisible(true);
-      setWidthPct(22);
-
-      trickleRef.current = window.setInterval(() => {
-        setWidthPct((prev) => (prev < 84 ? prev + Math.max(2, (86 - prev) * 0.2) : prev));
-      }, 80);
+      startPathRef.current = pathname;
+      setPhase("progress");
+      hideRef.current = window.setTimeout(() => {
+        setPhase("idle");
+      }, 6000);
     };
 
     document.addEventListener("click", onDocClick);
     return () => {
       document.removeEventListener("click", onDocClick);
-      if (trickleRef.current) window.clearInterval(trickleRef.current);
       if (hideRef.current) window.clearTimeout(hideRef.current);
     };
   }, [pathname]);
 
   useEffect(() => {
-    if (!visible) return;
-    if (trickleRef.current) window.clearInterval(trickleRef.current);
-    setWidthPct(100);
+    if (phase === "idle" || pathname === startPathRef.current) return;
+    if (hideRef.current) window.clearTimeout(hideRef.current);
+    setPhase("complete");
     hideRef.current = window.setTimeout(() => {
-      setVisible(false);
-      setWidthPct(0);
-    }, 260);
-  }, [pathname]);
+      setPhase("idle");
+    }, 240);
+  }, [pathname, phase]);
 
-  if (!visible) return null;
+  if (phase === "idle") return null;
 
   return (
     <div
       aria-hidden
-      className="fixed top-0 left-0 right-0 z-[100] h-[3px] pointer-events-none bg-transparent"
+      className="fixed top-0 left-0 right-0 z-[100] h-[3px] pointer-events-none bg-transparent overflow-hidden"
     >
       <div
-        style={{ width: `${widthPct}%` }}
-        className="h-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_14px_rgba(244,190,82,0.85)] transition-[width] duration-200 ease-out"
+        style={{
+          transformOrigin: "left center",
+          transform: phase === "complete" ? "scaleX(1)" : "scaleX(0.84)",
+          transition:
+            phase === "complete"
+              ? "transform 200ms ease-out"
+              : "transform 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+        className="h-full w-full bg-gradient-to-r from-[#CF6D28] via-[#E5A93C] to-[#F7CA63] shadow-[0_0_12px_rgba(244,190,82,0.75)]"
       />
     </div>
   );

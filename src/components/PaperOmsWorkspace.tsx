@@ -109,7 +109,7 @@ export function PaperOmsWorkspace({
   const [currentQ, setCurrentQ] = useState(1);
   const [subjectFilter, omrSubjHandingOff, switchOmrSubject] = useTabHandoff<"ALL" | Subject>(
     "ALL",
-    100
+    1000
   );
   const [layoutMode, setLayoutMode] = useState<"SPLIT" | "PDF" | "OMR">("SPLIT");
   const [iframeVersion, setIframeVersion] = useState(0);

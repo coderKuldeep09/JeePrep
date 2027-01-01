@@ -99,14 +99,14 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   const questionStartRef = useRef<number>(Date.now());
 
   // UI states
-  const [subjectFilter, subjectHandingOff, switchSubjectTab] = useTabHandoff<string>("All", 100);
+  const [subjectFilter, subjectHandingOff, switchSubjectTab] = useTabHandoff<string>("All", 1000);
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
 
   // Completed review filters & View Sol toggles
   const [reviewStatusFilter, reviewHandingOff, switchReviewStatusTab] =
-    useTabHandoff<string>("All", 100);
+    useTabHandoff<string>("All", 1000);
   const [reviewSubjectFilter, setReviewSubjectFilter] = useState<string>("All");
   const [reviewDifficultyFilter, setReviewDifficultyFilter] = useState<string>("All");
   const [openAttemptSolIds, setOpenAttemptSolIds] = useState<Set<number>>(new Set());

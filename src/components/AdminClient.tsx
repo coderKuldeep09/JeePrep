@@ -203,7 +203,7 @@ export function AdminClient({
 }: AdminClientProps) {
   const [tab, tabHandingOff, switchTab] = useTabHandoff<
     "overview" | "reports" | "users" | "questions" | "papers" | "notes"
-  >("overview", 100);
+  >("overview", 1000);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [inspectSessionId, setInspectSessionId] = useState<number | null>(null);

@@ -73,7 +73,7 @@ export function AppShell({ user, children }: AppShellProps) {
     if (!navPending || pathname === clickedFromPathRef.current) return;
     if (safetyNavTimerRef.current) window.clearTimeout(safetyNavTimerRef.current);
     const elapsed = performance.now() - navStartedAtRef.current;
-    const remaining = Math.max(0, 100 - elapsed);
+    const remaining = Math.max(0, 1000 - elapsed);
     clearNavTimerRef.current = window.setTimeout(() => {
       clearNavTimerRef.current = null;
       setNavPending(false);
@@ -160,12 +160,12 @@ export function AppShell({ user, children }: AppShellProps) {
                 />
               </div>
             ) : (
-              <nav key="navbar-unlocked" className="hidden lg:flex items-center animate-origin-pop">
+              <nav key="navbar-unlocked" className="hidden lg:flex items-center">
                 <TabPillGlide
                   items={navItems}
                   activeId={activeNavId}
                   persistenceKey="main-navbar"
-                  magneticStrength={8}
+                  magneticStrength={7}
                 />
               </nav>
             )}

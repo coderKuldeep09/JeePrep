@@ -27,7 +27,7 @@ export function ArchiveClient({
 }) {
   const [tab, tabHandingOff, switchTab] = useTabHandoff<
     "papers" | "notes" | "bank" | "bookmarks"
-  >("papers", 100);
+  >("papers", 1000);
   const [totalBankCount, setTotalBankCount] = useState(initialStats.totalQuestions);
 
   // Notes state

@@ -567,12 +567,14 @@ export function LoginClient({
                   }
                   className="w-full py-2.5 px-4 rounded-xl bg-[#120D09] hover:bg-[#1E1610] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-sm font-bold text-[#F6EFE6] flex items-center justify-center gap-2.5 transition-all"
                 >
-                  <span
+                  <img
+                    src="/google-logo.svg"
+                    alt=""
                     aria-hidden="true"
-                    className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#120D09] text-xs font-black tracking-tighter"
-                  >
-                    G
-                  </span>
+                    width={18}
+                    height={18}
+                    className="h-[18px] w-[18px] shrink-0"
+                  />
                   <span>Continue with Google</span>
                   {!googleConfigured && (
                     <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#2B1F16] text-[#AB9884]">

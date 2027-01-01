@@ -18,7 +18,11 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
         {/* Framed Espresso & Amber Hero Section (Navbar hidden per preference) */}
         <section className="animate-reveal">
-          <div className="gradient-frame-brand p-[2px] rounded-[36px] shadow-2xl">
+          <VelocityTiltCard
+            perspective={1350}
+            intensity={0.78}
+            className="gradient-frame-brand p-[2px] rounded-[36px] shadow-2xl"
+          >
           <div className="soft-blush-card rounded-[34px] overflow-hidden">
             <div className="px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Hero Left Copy */}
@@ -214,7 +218,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
               </div>
             </div>
           </div>
-          </div>
+          </VelocityTiltCard>
         </section>
 
         {/* How It Works */}

@@ -348,6 +348,16 @@ select option {
   color: inherit;
 }
 
+@media (pointer: fine) {
+  .morph-cursor-active,
+  .morph-cursor-active * {
+    cursor: none !important;
+  }
+  .morph-cursor-active iframe {
+    cursor: auto !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

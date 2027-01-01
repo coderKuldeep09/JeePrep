@@ -93,14 +93,20 @@ export function AdminSessionModal({
 
   useEffect(() => {
     if (!sessionId) return;
-    const prevOverflow = document.body.style.overflow;
+    const count = Number(document.body.dataset.modalLockCount || "0") + 1;
+    document.body.dataset.modalLockCount = String(count);
     document.body.style.overflow = "hidden";
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      const next = Math.max(0, Number(document.body.dataset.modalLockCount || "1") - 1);
+      document.body.dataset.modalLockCount = String(next);
+      if (next === 0) {
+        document.body.style.overflow = "";
+      }
       window.removeEventListener("keydown", onKey);
     };
   }, [sessionId, onClose]);
@@ -159,9 +165,9 @@ export function AdminSessionModal({
   });
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] bg-[#0D0907] flex flex-col w-screen h-[100dvh] overflow-hidden">
+    <div className="fixed inset-0 z-[90] bg-[#0D0907] overflow-y-auto overscroll-y-contain">
       {/* Sticky Full-Width Top Header with Top-Right Close */}
-      <div className="shrink-0 bg-[#17110C] border-b border-[#36271C] px-4 sm:px-8 py-4">
+      <div className="sticky top-0 z-10 bg-[#17110C]/95 backdrop-blur-md border-b border-[#36271C] px-4 sm:px-8 py-4">
         <div className="max-w-6xl mx-auto flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#F4BE52]">
@@ -205,160 +211,158 @@ export function AdminSessionModal({
         </div>
       </div>
 
-      {/* Smooth Full-Height Scrollable Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-8 py-6">
-        <div className="max-w-6xl mx-auto space-y-5">
-          {loading && (
-            <div className="py-16 text-center text-sm text-[#AB9884]">
-              Loading question-by-question answers and OMR breakdown...
-            </div>
-          )}
+      {/* Natural Full-Page Content Body */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 pb-16 space-y-5">
+        {loading && (
+          <div className="py-16 text-center text-sm text-[#AB9884]">
+            Loading question-by-question answers and OMR breakdown...
+          </div>
+        )}
 
-          {error && (
-            <div className="rounded-xl bg-[#3A1614] border border-[#EF6B63]/50 px-4 py-3 text-xs font-bold text-[#FFD0CD]">
-              {error}
-            </div>
-          )}
+        {error && (
+          <div className="rounded-xl bg-[#3A1614] border border-[#EF6B63]/50 px-4 py-3 text-xs font-bold text-[#FFD0CD]">
+            {error}
+          </div>
+        )}
 
-          {data && !loading && (
-            <>
-              {data.session.user_deleted && (
-                <div className="rounded-2xl bg-[#3A1614]/80 border border-[#EF6B63]/50 px-4 py-3 text-xs font-bold text-[#FFD0CD]">
-                  This report was deleted by the student on{" "}
-                  {formatDateTime(data.session.user_deleted_at)} — preserved permanently for admin review.
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
-                {[
-                  { label: "Score", val: `${data.session.score} / ${data.session.max_score}`, color: "text-[#F4BE52]" },
-                  { label: "Accuracy", val: `${Math.round(data.session.accuracy)}%`, color: "text-[#38C993]" },
-                  { label: "Correct", val: String(data.session.correct_count), color: "text-[#38C993]" },
-                  { label: "Wrong", val: String(data.session.wrong_count), color: "text-[#EF6B63]" },
-                  { label: "Skipped", val: String(data.session.unattempted_count), color: "text-[#AB9884]" },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4"
-                  >
-                    <div className="text-[11px] text-[#AB9884]">{stat.label}</div>
-                    <div className={`text-xl font-extrabold mt-0.5 ${stat.color}`}>{stat.val}</div>
-                  </div>
-                ))}
+        {data && !loading && (
+          <>
+            {data.session.user_deleted && (
+              <div className="rounded-2xl bg-[#3A1614]/80 border border-[#EF6B63]/50 px-4 py-3 text-xs font-bold text-[#FFD0CD]">
+                This report was deleted by the student on{" "}
+                {formatDateTime(data.session.user_deleted_at)} — preserved permanently for admin review.
               </div>
+            )}
 
-              {data.omrDetails?.omrSheet && data.omrDetails.omrSheet.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-[#F6EFE6]">
-                    CBT Paper OMR Sheet ({data.omrDetails.omrSheet.length} Questions)
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
-                    {data.omrDetails.omrSheet.map((row) => (
-                      <div
-                        key={row.qNum}
-                        className="rounded-xl bg-[#16100B] border border-[#36271C] p-2.5 text-xs space-y-1"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono font-bold text-[#F4BE52]">Q{row.qNum}</span>
-                          <span className="text-[10px] text-[#8E7C6A]">{row.subject.slice(0, 4)}</span>
-                        </div>
-                        <div className="text-[11px]">
-                          You: <strong className="text-[#F6EFE6]">{row.userAnswer || "—"}</strong> · Key:{" "}
-                          <strong className="text-[#38C993]">{row.officialKey || "—"}</strong>
-                        </div>
-                        <div className="text-[10px] uppercase font-bold text-[#AB9884]">
-                          {row.status} ({row.marks > 0 ? `+${row.marks}` : row.marks})
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+              {[
+                { label: "Score", val: `${data.session.score} / ${data.session.max_score}`, color: "text-[#F4BE52]" },
+                { label: "Accuracy", val: `${Math.round(data.session.accuracy)}%`, color: "text-[#38C993]" },
+                { label: "Correct", val: String(data.session.correct_count), color: "text-[#38C993]" },
+                { label: "Wrong", val: String(data.session.wrong_count), color: "text-[#EF6B63]" },
+                { label: "Skipped", val: String(data.session.unattempted_count), color: "text-[#AB9884]" },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4"
+                >
+                  <div className="text-[11px] text-[#AB9884]">{stat.label}</div>
+                  <div className={`text-xl font-extrabold mt-0.5 ${stat.color}`}>{stat.val}</div>
                 </div>
-              )}
+              ))}
+            </div>
 
-              {data.attempts.length > 0 && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#F6EFE6]">
-                      Question-by-Question Breakdown ({filteredAttempts.length} of {data.attempts.length})
-                    </h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(
-                        [
-                          { id: "ALL", label: `All (${data.attempts.length})` },
-                          { id: "CORRECT", label: `Correct (${data.session.correct_count})` },
-                          { id: "WRONG", label: `Wrong (${data.session.wrong_count})` },
-                          { id: "SKIPPED", label: `Skipped (${data.session.unattempted_count})` },
-                        ] as const
-                      ).map((pill) => (
-                        <button
-                          key={pill.id}
-                          type="button"
-                          onClick={() => setFilter(pill.id)}
-                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
-                            filter === pill.id
-                              ? "bg-[#E5A93C] text-[#1A1008] border-[#E5A93C]"
-                              : "bg-[#16100B] text-[#D9C7B4] border-[#36271C] hover:border-[#E5A93C]/50"
-                          }`}
-                        >
-                          {pill.label}
-                        </button>
-                      ))}
+            {data.omrDetails?.omrSheet && data.omrDetails.omrSheet.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-[#F6EFE6]">
+                  CBT Paper OMR Sheet ({data.omrDetails.omrSheet.length} Questions)
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                  {data.omrDetails.omrSheet.map((row) => (
+                    <div
+                      key={row.qNum}
+                      className="rounded-xl bg-[#16100B] border border-[#36271C] p-2.5 text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-bold text-[#F4BE52]">Q{row.qNum}</span>
+                        <span className="text-[10px] text-[#8E7C6A]">{row.subject.slice(0, 4)}</span>
+                      </div>
+                      <div className="text-[11px]">
+                        You: <strong className="text-[#F6EFE6]">{row.userAnswer || "—"}</strong> · Key:{" "}
+                        <strong className="text-[#38C993]">{row.officialKey || "—"}</strong>
+                      </div>
+                      <div className="text-[10px] uppercase font-bold text-[#AB9884]">
+                        {row.status} ({row.marks > 0 ? `+${row.marks}` : row.marks})
+                      </div>
                     </div>
-                  </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
-                  <div className="space-y-3">
-                    {filteredAttempts.map((a) => (
-                      <div
-                        key={a.id}
-                        className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4 sm:p-5 space-y-2.5"
+            {data.attempts.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#F6EFE6]">
+                    Question-by-Question Breakdown ({filteredAttempts.length} of {data.attempts.length})
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: "ALL", label: `All (${data.attempts.length})` },
+                        { id: "CORRECT", label: `Correct (${data.session.correct_count})` },
+                        { id: "WRONG", label: `Wrong (${data.session.wrong_count})` },
+                        { id: "SKIPPED", label: `Skipped (${data.session.unattempted_count})` },
+                      ] as const
+                    ).map((pill) => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setFilter(pill.id)}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                          filter === pill.id
+                            ? "bg-[#E5A93C] text-[#1A1008] border-[#E5A93C]"
+                            : "bg-[#16100B] text-[#D9C7B4] border-[#36271C] hover:border-[#E5A93C]/50"
+                        }`}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-extrabold text-[#F4BE52]">
-                              Q{a.question_order}
-                            </span>
-                            <span className="px-2 py-0.5 rounded bg-[#241B14] text-[#D9C7B4] font-semibold">
-                              {a.question.subject} · {a.question.chapter}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-3 font-bold">
-                            <span className="text-[#AB9884]">{a.time_spent_sec}s</span>
-                            {a.is_correct === true && (
-                              <span className="text-[#38C993]">+{a.marks_awarded} Correct</span>
-                            )}
-                            {a.is_correct === false && (
-                              <span className="text-[#EF6B63]">{a.marks_awarded} Wrong</span>
-                            )}
-                            {a.is_correct === null && (
-                              <span className="text-[#8E7C6A]">Skipped (0)</span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="text-xs sm:text-sm text-[#F6EFE6] leading-relaxed">
-                          <MathText text={a.question.question_text} />
-                        </div>
-                        <div className="flex flex-wrap gap-4 text-[11px] pt-2 border-t border-[#261B13]">
-                          <span>
-                            Student Answer:{" "}
-                            <strong className="text-[#F6EFE6]">
-                              {formatOptionLabel(a.question, a.user_answer)}
-                            </strong>
-                          </span>
-                          <span>
-                            Official Answer:{" "}
-                            <strong className="text-[#38C993]">
-                              {formatOptionLabel(a.question, a.question.correct_answer)}
-                            </strong>
-                          </span>
-                        </div>
-                      </div>
+                        {pill.label}
+                      </button>
                     ))}
                   </div>
                 </div>
-              )}
-            </>
-          )}
-        </div>
+
+                <div className="space-y-3">
+                  {filteredAttempts.map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4 sm:p-5 space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-extrabold text-[#F4BE52]">
+                            Q{a.question_order}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#241B14] text-[#D9C7B4] font-semibold">
+                            {a.question.subject} · {a.question.chapter}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 font-bold">
+                          <span className="text-[#AB9884]">{a.time_spent_sec}s</span>
+                          {a.is_correct === true && (
+                            <span className="text-[#38C993]">+{a.marks_awarded} Correct</span>
+                          )}
+                          {a.is_correct === false && (
+                            <span className="text-[#EF6B63]">{a.marks_awarded} Wrong</span>
+                          )}
+                          {a.is_correct === null && (
+                            <span className="text-[#8E7C6A]">Skipped (0)</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-xs sm:text-sm text-[#F6EFE6] leading-relaxed">
+                        <MathText text={a.question.question_text} />
+                      </div>
+                      <div className="flex flex-wrap gap-4 text-[11px] pt-2 border-t border-[#261B13]">
+                        <span>
+                          Student Answer:{" "}
+                          <strong className="text-[#F6EFE6]">
+                            {formatOptionLabel(a.question, a.user_answer)}
+                          </strong>
+                        </span>
+                        <span>
+                          Official Answer:{" "}
+                          <strong className="text-[#38C993]">
+                            {formatOptionLabel(a.question, a.question.correct_answer)}
+                          </strong>
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>,
     document.body

@@ -305,29 +305,49 @@ export function TabPillGlide({
     const tx0 = startLeft - targetLeft;
     const sx0 = Math.max(0.25, prev.width / targetWidth);
 
-    // Front edge leads ahead while back edge trails cleanly, then settles seamlessly
-    const midLeft = movingRight
-      ? startLeft + (targetLeft - startLeft) * 0.34
-      : startLeft + (targetLeft - startLeft) * 0.88;
-    const midRight = movingRight
-      ? startRight + (targetRight - startRight) * 0.88
-      : startRight + (targetRight - startRight) * 0.34;
-    const txMid = midLeft - targetLeft;
-    const sxMid = Math.max(0.25, (midRight - midLeft) / targetWidth);
+    // Front edge leads ahead while back edge trails cleanly so liquid stretch is clearly visible
+    const stretchLeft = movingRight
+      ? startLeft + (targetLeft - startLeft) * 0.18
+      : startLeft + (targetLeft - startLeft) * 0.92;
+    const stretchRight = movingRight
+      ? startRight + (targetRight - startRight) * 0.92
+      : startRight + (targetRight - startRight) * 0.18;
+    const txStretch = stretchLeft - targetLeft;
+    const sxStretch = Math.max(0.25, (stretchRight - stretchLeft) / targetWidth);
+
+    const catchLeft = movingRight
+      ? startLeft + (targetLeft - startLeft) * 0.68
+      : targetLeft;
+    const catchRight = movingRight
+      ? targetRight
+      : startRight + (targetRight - startRight) * 0.68;
+    const txCatch = catchLeft - targetLeft;
+    const sxCatch = Math.max(0.25, (catchRight - catchLeft) / targetWidth);
 
     if (typeof pill.animate === "function") {
       const anim = pill.animate(
         [
-          { transform: `translate3d(${tx0}px, 0, 0) scaleX(${sx0})` },
           {
-            offset: 0.38,
-            transform: `translate3d(${txMid}px, 0, 0) scaleX(${sxMid})`,
+            transform: `translate3d(${tx0}px, 0, 0) scaleX(${sx0}) scaleY(1)`,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           },
-          { transform: "translate3d(0px, 0, 0) scaleX(1)" },
+          {
+            offset: 0.32,
+            transform: `translate3d(${txStretch}px, 0, 0) scaleX(${sxStretch}) scaleY(0.95)`,
+            easing: "cubic-bezier(0.25, 0.85, 0.35, 1)",
+          },
+          {
+            offset: 0.64,
+            transform: `translate3d(${txCatch}px, 0, 0) scaleX(${sxCatch}) scaleY(0.985)`,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          },
+          {
+            transform: "translate3d(0px, 0, 0) scaleX(1) scaleY(1)",
+          },
         ],
         {
-          duration: 560,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          duration: 780,
+          easing: "linear",
           fill: "both",
         }
       );
@@ -335,11 +355,11 @@ export function TabPillGlide({
       anim.onfinish = () => {
         if (pillAnimRef.current === anim) {
           pillAnimRef.current = null;
-          pill.style.transform = "translate3d(0px, 0, 0) scaleX(1)";
+          pill.style.transform = "translate3d(0px, 0, 0) scaleX(1) scaleY(1)";
         }
       };
     } else {
-      pill.style.transform = "translate3d(0px, 0, 0) scaleX(1)";
+      pill.style.transform = "translate3d(0px, 0, 0) scaleX(1) scaleY(1)";
     }
   }, [effectiveActiveId, itemsKey, persistenceKey]);
 
@@ -406,7 +426,7 @@ export function TabPillGlide({
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
             : "px-4 py-2 rounded-xl text-xs sm:text-sm"
-        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-500 ${
+        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-700 ${
           isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
 

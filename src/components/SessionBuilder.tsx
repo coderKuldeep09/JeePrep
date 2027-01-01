@@ -14,6 +14,7 @@ import {
 } from "./MotionPrimitives";
 import type { Difficulty, PyqPaper, QuestionType, SessionMode, Subject } from "@/types";
 import { getUnitsForSubjects, type SyllabusUnit } from "@/lib/syllabus";
+import { BASELINE_PLATFORM_STATS, type PlatformStats } from "@/lib/platform-stats-shared";
 
 interface MetaResponse {
   totalQuestions: number;
@@ -30,13 +31,17 @@ interface MetaResponse {
 
 interface SessionBuilderProps {
   mode: SessionMode;
+  initialStats?: PlatformStats;
 }
 
 const ALL_SUBJECTS: Subject[] = ["Physics", "Chemistry", "Mathematics"];
 const ALL_DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard"];
 const ALL_TYPES: QuestionType[] = ["MCQ", "NUMERICAL"];
 
-export function SessionBuilder({ mode }: SessionBuilderProps) {
+export function SessionBuilder({
+  mode,
+  initialStats = BASELINE_PLATFORM_STATS,
+}: SessionBuilderProps) {
   const router = useRouter();
   const isMock = mode === "MOCK";
 
@@ -80,6 +85,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [pyqYears, setPyqYears] = useState<Array<{ year: number; count: number }>>([]);
   const [pyqYearFilter, setPyqYearFilter] = useState("All");
   const [pyqSearch, setPyqSearch] = useState("");
+  const [visibleShiftCount, setVisibleShiftCount] = useState(24);
 
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [starting, setStarting] = useState(false);
@@ -121,6 +127,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
       .then((r) => r.json())
       .then((data) => {
         setPyqPapers(data.papers ?? []);
+        setVisibleShiftCount(24);
         if (Array.isArray(data.years) && data.years.length > 0) {
           setPyqYears(data.years);
         }
@@ -293,7 +300,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 href="/archive"
                 className="px-4 py-3 rounded-2xl bg-[#211811] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-bold shadow-sm transition-all"
               >
-                All {pyqYears.reduce((sum, y) => sum + y.count, 0) || 192} Shift PDFs (2002–2026) CBT &rarr;
+                All {pyqYears.reduce((sum, y) => sum + y.count, 0) || initialStats.totalPapers} Shift PDFs (2002–2026) CBT &rarr;
               </Link>
               <div className="bg-[#18120D] border border-[#E5A93C]/35 rounded-2xl px-6 py-3 text-center shadow-sm">
                 <div className="text-2xl font-extrabold gradient-text-brand">{matchingCount}</div>
@@ -804,8 +811,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </div>
               {!questionTypes.includes("NUMERICAL") && (
                 <p className="text-[11px] text-[#AB9884] mt-1.5">
-                  Numerical is OFF by default (+{meta?.byType.NUMERICAL ?? 3114} more Qs when ON ·
-                  Full DB: {meta?.totalQuestions ?? 13444} Qs)
+                  Numerical is OFF by default (+{meta?.byType.NUMERICAL ?? 0} more Qs when ON ·
+                  Full DB: {(meta?.totalQuestions ?? initialStats.totalQuestions).toLocaleString()} Qs)
                 </p>
               )}
             </div>
@@ -818,7 +825,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </label>
             <div className="flex flex-wrap items-center gap-2.5">
               {[
-                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 14810})` },
+                {
+                  id: "All",
+                  label: `All DB PYQs (${(meta?.totalQuestions ?? initialStats.totalQuestions).toLocaleString()})`,
+                },
                 { id: "2026", label: `2026 PYQs (${meta?.year2026Count ?? 1366})` },
                 { id: "2025", label: `2025 PYQs (${meta?.year2025Count ?? 554})` },
                 { id: "PRE_2025", label: "2002–2024 PYQs" },
@@ -1104,7 +1114,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="inline-block px-3 py-1 rounded-full bg-[#38C993]/15 border border-[#38C993]/35 text-[#38C993] text-[11px] font-bold mb-2">
-                ALL {pyqYears.reduce((sum, y) => sum + y.count, 0) || 192} OFFICIAL SHIFTS (2002–2026) · ZERO AI LIMIT
+                ALL {pyqYears.reduce((sum, y) => sum + y.count, 0) || initialStats.totalPapers} OFFICIAL SHIFTS (2002–2026) · ZERO AI LIMIT
               </div>
               <h2 className="text-lg sm:text-xl font-extrabold text-[#F6EFE6]">
                 Official Shift-Wise CBT Mock Tests (All Years & All Shifts)
@@ -1141,7 +1151,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           </div>
 
           <div className="max-h-[420px] overflow-y-auto pr-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {pyqPapers.map((p) => (
+            {(pyqSearch.trim() ? pyqPapers : pyqPapers.slice(0, visibleShiftCount)).map((p) => (
               <div
                 key={p.id}
                 className="rounded-2xl border border-[#36271C] bg-[#17110C] p-4 flex flex-col justify-between gap-3 hover:border-[#E5A93C]/70 transition-all duration-200 hover:-translate-y-0.5"
@@ -1171,6 +1181,25 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </div>
             ))}
           </div>
+
+          {!pyqSearch.trim() && pyqPapers.length > visibleShiftCount && (
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setVisibleShiftCount((c) => c + 36)}
+                className="px-4 py-2 rounded-xl bg-[#211811] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6]"
+              >
+                Load More Shifts ({visibleShiftCount} / {pyqPapers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleShiftCount(pyqPapers.length)}
+                className="px-4 py-2 rounded-xl bg-[#16100B] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+              >
+                Show All ({pyqPapers.length})
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

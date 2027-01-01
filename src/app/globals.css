@@ -21,7 +21,6 @@
 
 html {
   color-scheme: dark;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -101,22 +100,20 @@ select option {
 .espresso-card {
   background: linear-gradient(165deg, rgba(31, 23, 17, 0.96) 0%, rgba(21, 15, 11, 0.98) 100%);
   border: 1px solid rgba(229, 169, 60, 0.16);
-  box-shadow: 0 14px 40px -14px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
 }
 
 .espresso-card-interactive {
   transition:
-    transform 320ms var(--spring-snappy),
-    border-color 240ms ease,
-    box-shadow 320ms ease;
+    transform 240ms var(--spring-snappy),
+    border-color 200ms ease,
+    box-shadow 240ms ease;
 }
 
 .espresso-card-interactive:hover {
-  transform: translateY(-3px);
+  transform: translate3d(0, -2px, 0);
   border-color: rgba(229, 169, 60, 0.38);
-  box-shadow:
-    0 20px 44px -14px rgba(0, 0, 0, 0.78),
-    0 0 24px -10px rgba(229, 169, 60, 0.22);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.7);
 }
 
 /* ==================== REEL 10 ANIMATIONS KEYFRAMES ==================== */
@@ -313,16 +310,6 @@ select option {
 .katex {
   font-size: 1.04em;
   color: inherit;
-}
-
-@media (pointer: fine) {
-  .morph-cursor-active,
-  .morph-cursor-active * {
-    cursor: none !important;
-  }
-  .morph-cursor-active iframe {
-    cursor: auto !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

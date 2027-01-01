@@ -5,6 +5,7 @@ import { ensureSeeded } from "@/db/seed";
 import { requireAdminUser } from "@/lib/auth";
 import { mapQuestionRow, type RawQuestionRow } from "@/lib/evaluator";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import { invalidatePlatformStatsCache } from "@/lib/platform-stats";
 
 const QuestionPayloadSchema = z.object({
   subject: z.enum(["Physics", "Chemistry", "Mathematics"]),
@@ -160,6 +161,8 @@ export async function POST(req: Request) {
       newId,
       `${q.subject} · ${q.chapter} (${q.type})`
     );
+
+    invalidatePlatformStatsCache();
 
     return NextResponse.json({ question: mapQuestionRow(created, true) }, { status: 201 });
   } catch (err) {

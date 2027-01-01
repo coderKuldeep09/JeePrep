@@ -12,6 +12,7 @@ import {
   useTabHandoff,
 } from "./MotionPrimitives";
 import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
+import { BASELINE_PLATFORM_STATS, type PlatformStats } from "@/lib/platform-stats-shared";
 import type { Difficulty, PyqPaper, Question, QuestionType, StudyNote, Subject } from "@/types";
 
 const MathText = dynamic(() => import("./MathText").then((m) => m.MathText), {
@@ -19,10 +20,15 @@ const MathText = dynamic(() => import("./MathText").then((m) => m.MathText), {
   loading: () => <span className="text-xs text-[#AB9884]">Formatting equation...</span>,
 });
 
-export function ArchiveClient() {
+export function ArchiveClient({
+  initialStats = BASELINE_PLATFORM_STATS,
+}: {
+  initialStats?: PlatformStats;
+}) {
   const [tab, tabHandingOff, switchTab] = useTabHandoff<
     "papers" | "notes" | "bank" | "bookmarks"
   >("papers", 100);
+  const [totalBankCount, setTotalBankCount] = useState(initialStats.totalQuestions);
 
   // Notes state
   const [notes, setNotes] = useState<StudyNote[]>(STUDY_NOTES_DATA);
@@ -125,6 +131,9 @@ export function ArchiveClient() {
       const data = await res.json();
       startTransition(() => {
         setQuestions(data.questions ?? []);
+        if (typeof data.totalQuestions === "number" && data.totalQuestions > 0) {
+          setTotalBankCount(data.totalQuestions);
+        }
       });
     }
   }, [qSubject, qDifficulty, qSearch]);
@@ -149,20 +158,21 @@ export function ArchiveClient() {
   }, [loadPapers, loadNotes]);
 
   useEffect(() => {
-    const delay = tab === "bank" ? 0 : 900;
+    if (tab !== "bank") return;
     const t = window.setTimeout(() => {
       void loadQuestions();
-    }, delay);
+    }, 60);
     return () => window.clearTimeout(t);
   }, [loadQuestions, tab]);
 
   useEffect(() => {
-    const delay = tab === "bookmarks" ? 0 : 950;
+    if (tab !== "bookmarks" && bookmarks.length > 0) return;
+    const delay = tab === "bookmarks" ? 60 : 800;
     const t = window.setTimeout(() => {
       void loadBookmarks();
     }, delay);
     return () => window.clearTimeout(t);
-  }, [loadBookmarks, tab]);
+  }, [loadBookmarks, tab, bookmarks.length]);
 
   async function toggleBookmark(questionId: number) {
     const res = await fetch("/api/bookmarks", {
@@ -268,13 +278,15 @@ export function ArchiveClient() {
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F6EFE6]">
                 <span className="gradient-text-brand">
-                  {years.reduce((sum, y) => sum + y.count, 0) || 192} PYQ Papers
+                  {years.reduce((sum, y) => sum + y.count, 0) || initialStats.totalPapers} PYQ Papers
                 </span>
-                , 39 Notes &amp; 13,444+ Questions
+                , {notes.length || initialStats.totalNotes} Notes &amp;{" "}
+                {totalBankCount.toLocaleString()}+ Questions
               </h1>
               <p className="text-[#B8A592] text-sm mt-1">
-                All {years.reduce((sum, y) => sum + y.count, 0) || 192} JEE Main &amp; AIEEE PDF papers (2002–2026), 39 Physics/Chemistry/Maths chapter notes,
-                and 13,444+ solved PYQs stored cleanly inside your repository.
+                All {years.reduce((sum, y) => sum + y.count, 0) || initialStats.totalPapers} JEE Main &amp; AIEEE PDF papers (2002–2026),{" "}
+                {notes.length || initialStats.totalNotes} Physics/Chemistry/Maths chapter notes,
+                and {totalBankCount.toLocaleString()}+ solved PYQs synced cleanly in your database.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -321,10 +333,10 @@ export function ArchiveClient() {
           items={[
             {
               id: "papers",
-              label: `Official PYQ PDFs (${years.reduce((sum, y) => sum + y.count, 0) || 192})`,
+              label: `Official PYQ PDFs (${years.reduce((sum, y) => sum + y.count, 0) || initialStats.totalPapers})`,
             },
-            { id: "notes", label: `Study Notes PDFs (${STUDY_NOTES_DATA.length})` },
-            { id: "bank", label: `Interactive Bank (${questions.length})` },
+            { id: "notes", label: `Study Notes PDFs (${notes.length || initialStats.totalNotes})` },
+            { id: "bank", label: `Interactive Bank (${totalBankCount.toLocaleString()})` },
             { id: "bookmarks", label: `Bookmarked (${bookmarks.length})` },
           ]}
         />

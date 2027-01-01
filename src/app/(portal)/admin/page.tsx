@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { getPlatformStats } from "@/lib/platform-stats";
 import { AdminClient } from "@/components/AdminClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const user = await getCurrentUser();
+  const [user, stats] = await Promise.all([getCurrentUser(), getPlatformStats()]);
   if (!user) {
     redirect("/login?next=%2Fadmin");
   }
@@ -36,5 +37,11 @@ export default async function AdminPage() {
     );
   }
 
-  return <AdminClient currentAdminId={user.id} currentAdminEmail={user.email} />;
+  return (
+    <AdminClient
+      currentAdminId={user.id}
+      currentAdminEmail={user.email}
+      initialStats={stats}
+    />
+  );
 }

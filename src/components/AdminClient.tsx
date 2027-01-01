@@ -14,6 +14,7 @@ import {
 import { AdminStudentModal } from "./AdminStudentModal";
 import { AdminSessionModal } from "./AdminSessionModal";
 import { PasswordInput } from "./PasswordInput";
+import { BASELINE_PLATFORM_STATS, type PlatformStats } from "@/lib/platform-stats-shared";
 import type {
   Difficulty,
   PyqPaper,
@@ -32,6 +33,7 @@ const MathText = dynamic(() => import("./MathText").then((m) => m.MathText), {
 interface AdminClientProps {
   currentAdminId: number;
   currentAdminEmail: string;
+  initialStats?: PlatformStats;
 }
 
 interface OverviewResponse {
@@ -194,7 +196,11 @@ const EMPTY_Q_FORM: QuestionFormState = {
   source: "Admin Added Question",
 };
 
-export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientProps) {
+export function AdminClient({
+  currentAdminId,
+  currentAdminEmail,
+  initialStats = BASELINE_PLATFORM_STATS,
+}: AdminClientProps) {
   const [tab, tabHandingOff, switchTab] = useTabHandoff<
     "overview" | "reports" | "users" | "questions" | "papers" | "notes"
   >("overview", 100);
@@ -860,9 +866,18 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
           { id: "overview", label: "Overview & Activity" },
           { id: "reports", label: `Live Reports (${overview?.counts.totalSessions ?? reportsSummary.totalReports})` },
           { id: "users", label: `Students & Users (${overview?.counts.totalUsers ?? "..."})` },
-          { id: "questions", label: `Questions (${overview?.counts.totalQuestions ?? "14.8k+"})` },
-          { id: "papers", label: `PYQ Papers (${overview?.counts.totalPapers ?? "..."})` },
-          { id: "notes", label: `Study Notes (${overview?.counts.totalNotes ?? "..."})` },
+          {
+            id: "questions",
+            label: `Questions (${(overview?.counts.totalQuestions ?? initialStats.totalQuestions).toLocaleString()})`,
+          },
+          {
+            id: "papers",
+            label: `PYQ Papers (${overview?.counts.totalPapers ?? initialStats.totalPapers})`,
+          },
+          {
+            id: "notes",
+            label: `Study Notes (${overview?.counts.totalNotes ?? initialStats.totalNotes})`,
+          },
         ]}
         activeId={tab}
         onSelect={(id) => switchTab(id as typeof tab)}

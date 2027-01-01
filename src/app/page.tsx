@@ -1,28 +1,29 @@
-import { getDb } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
+import { BASELINE_PLATFORM_STATS, getPlatformStats } from "@/lib/platform-stats";
 import { LandingPage } from "@/components/LandingPage";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   let user = null;
-  let qCount = 13444;
-  let pCount = 192;
+  let stats = BASELINE_PLATFORM_STATS;
 
   try {
-    await ensureSeeded();
-    const [resolvedUser, db] = await Promise.all([getCurrentUser(), getDb()]);
-    user = resolvedUser;
-    const [qCountRow, pCountRow] = await Promise.all([
-      db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions"),
-      db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM pyq_papers"),
+    const [resolvedUser, resolvedStats] = await Promise.all([
+      getCurrentUser(),
+      getPlatformStats(),
     ]);
-    qCount = Number(qCountRow?.c ?? qCount);
-    pCount = Number(pCountRow?.c ?? pCount);
+    user = resolvedUser;
+    stats = resolvedStats;
   } catch (err) {
-    console.error("HomePage DB initialization error:", err);
+    console.error("HomePage stats/auth error:", err);
   }
 
-  return <LandingPage qCount={qCount} pCount={pCount} currentUser={user} />;
+  return (
+    <LandingPage
+      qCount={stats.totalQuestions}
+      pCount={stats.totalPapers}
+      currentUser={user}
+    />
+  );
 }

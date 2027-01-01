@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
 import { upsertQuestionsBatch, type QuestionUpsertInput } from "@/lib/question-dedupe";
+import { invalidatePlatformStatsCache } from "@/lib/platform-stats";
 
 const ImportQuestionSchema = z.object({
   subject: z.enum(["Physics", "Chemistry", "Mathematics"]),
@@ -77,6 +78,8 @@ export async function POST(req: Request) {
       defaultSource: "Imported PYQ Pack",
       dedupeTableFirst: parsed.data.dedupeTableFirst,
     });
+
+    invalidatePlatformStatsCache();
 
     const totalRow = await db.queryOne<{ c: number | string }>(
       "SELECT COUNT(*) as c FROM questions"

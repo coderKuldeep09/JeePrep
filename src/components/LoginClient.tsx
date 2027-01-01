@@ -10,11 +10,15 @@ import {
 } from "./MotionPrimitives";
 import { PasswordInput } from "./PasswordInput";
 
+import { BASELINE_PLATFORM_STATS } from "@/lib/platform-stats-shared";
+
 interface LoginClientProps {
   googleConfigured: boolean;
   initialTab?: "login" | "register";
   oauthError?: string | null;
   nextPath?: string | null;
+  qCount?: number;
+  pCount?: number;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -34,6 +38,8 @@ export function LoginClient({
   initialTab = "login",
   oauthError = null,
   nextPath = null,
+  qCount = BASELINE_PLATFORM_STATS.totalQuestions,
+  pCount = BASELINE_PLATFORM_STATS.totalPapers,
 }: LoginClientProps) {
   const [tab, setTab] = useState<"login" | "register">(initialTab);
   const [registerOverflowOpen, setRegisterOverflowOpen] = useState(initialTab === "register");
@@ -140,7 +146,8 @@ export function LoginClient({
               <div className="espresso-card espresso-card-interactive cursor-default rounded-2xl p-4 space-y-1">
                 <div className="text-xs font-bold text-[#38C993]">Zero-Repeat PYQ Bank</div>
                 <div className="text-xs text-[#AB9884] leading-relaxed">
-                  13,444+ solved questions, 192 shift PDFs, and saved bookmarks in your profile.
+                  {qCount.toLocaleString()}+ solved questions, {pCount} shift PDFs, and saved
+                  bookmarks in your profile.
                 </div>
               </div>
             </div>

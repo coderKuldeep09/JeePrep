@@ -5,6 +5,7 @@ import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
 import { mapQuestionRow, type RawQuestionRow } from "@/lib/evaluator";
 import { normalizeQuestionText, upsertQuestionsBatch } from "@/lib/question-dedupe";
+import { invalidatePlatformStatsCache } from "@/lib/platform-stats";
 
 const CreateQuestionSchema = z.object({
   subject: z.enum(["Physics", "Chemistry", "Mathematics"]),
@@ -63,13 +64,17 @@ export async function GET(req: Request) {
     params.push(like, like, like);
   }
 
-  const rows = await db.queryAll<RawQuestionRow>(
-    `SELECT * FROM questions WHERE ${where.join(" AND ")} ORDER BY subject ASC, id DESC LIMIT 200`,
-    params
-  );
+  const [rows, countRow] = await Promise.all([
+    db.queryAll<RawQuestionRow>(
+      `SELECT * FROM questions WHERE ${where.join(" AND ")} ORDER BY subject ASC, id DESC LIMIT 200`,
+      params
+    ),
+    db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions"),
+  ]);
 
   return NextResponse.json({
     questions: rows.map((r) => mapQuestionRow(r, false)),
+    totalQuestions: Number(countRow?.c ?? 0),
   });
 }
 
@@ -132,6 +137,8 @@ export async function POST(req: Request) {
         defaultSource: "User Custom Question",
       }
     );
+
+    invalidatePlatformStatsCache();
 
     const saved = matched
       ? (await db.queryOne<RawQuestionRow>("SELECT * FROM questions WHERE id = ?", [matched.id]))!

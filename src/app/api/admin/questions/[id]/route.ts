@@ -5,6 +5,7 @@ import { ensureSeeded } from "@/db/seed";
 import { requireAdminUser } from "@/lib/auth";
 import { mapQuestionRow, type RawQuestionRow } from "@/lib/evaluator";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import { invalidatePlatformStatsCache } from "@/lib/platform-stats";
 
 const UpdateQuestionSchema = z.object({
   subject: z.enum(["Physics", "Chemistry", "Mathematics"]),
@@ -139,6 +140,7 @@ export async function DELETE(
   }
 
   await db.execute("DELETE FROM questions WHERE id = ?", [qId]);
+  invalidatePlatformStatsCache();
   await recordAdminAudit(
     db,
     admin.id,

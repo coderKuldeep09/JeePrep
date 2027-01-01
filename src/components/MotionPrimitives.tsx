@@ -22,12 +22,18 @@ export function MagneticButton({
 }: MagneticButtonProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+
+  const handleEnter = () => {
+    if (ref.current) rectRef.current = ref.current.getBoundingClientRect();
+  };
 
   const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     const el = ref.current;
     const labelEl = labelRef.current;
     if (el) {
-      const rect = el.getBoundingClientRect();
+      const rect = rectRef.current ?? el.getBoundingClientRect();
+      rectRef.current = rect;
       const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
       const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
       const x = Math.max(-1, Math.min(1, relX)) * strength;
@@ -43,6 +49,7 @@ export function MagneticButton({
   };
 
   const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
+    rectRef.current = null;
     const el = ref.current;
     const labelEl = labelRef.current;
     if (el) {
@@ -59,6 +66,7 @@ export function MagneticButton({
   return (
     <button
       ref={ref}
+      onMouseEnter={handleEnter}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       className={className}
@@ -91,12 +99,18 @@ export function MagneticLink({
 }: MagneticLinkProps) {
   const ref = useRef<HTMLAnchorElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+
+  const handleEnter = () => {
+    if (ref.current) rectRef.current = ref.current.getBoundingClientRect();
+  };
 
   const handleMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const el = ref.current;
     const labelEl = labelRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = rectRef.current ?? el.getBoundingClientRect();
+    rectRef.current = rect;
     const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
     const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
     const x = Math.max(-1, Math.min(1, relX)) * strength;
@@ -110,6 +124,7 @@ export function MagneticLink({
   };
 
   const handleLeave = () => {
+    rectRef.current = null;
     const el = ref.current;
     const labelEl = labelRef.current;
     if (el) {
@@ -127,6 +142,7 @@ export function MagneticLink({
       ref={ref}
       href={href}
       title={title}
+      onMouseEnter={handleEnter}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       className={className}
@@ -260,10 +276,18 @@ export function TabPillGlide({
     pill.style.opacity = "1";
   }, [effectiveActiveId, itemsKey, persistenceKey]);
 
+  const itemRectsRef = useRef<Record<string, DOMRect | null>>({});
+
+  const handleItemEnter = (id: string) => {
+    const el = itemRefs.current[id];
+    if (el) itemRectsRef.current[id] = el.getBoundingClientRect();
+  };
+
   const handleItemMove = (id: string, e: React.MouseEvent<HTMLElement>) => {
     const el = itemRefs.current[id];
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = itemRectsRef.current[id] ?? el.getBoundingClientRect();
+    itemRectsRef.current[id] = rect;
     const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
     const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
     const dx = Math.max(-1, Math.min(1, relX)) * magneticStrength;
@@ -279,6 +303,7 @@ export function TabPillGlide({
   };
 
   const handleItemLeave = (id: string) => {
+    itemRectsRef.current[id] = null;
     const el = itemRefs.current[id];
     if (!el) return;
     el.style.transition = "transform 480ms cubic-bezier(0.22, 1.32, 0.36, 1), color 520ms ease";
@@ -329,6 +354,7 @@ export function TabPillGlide({
                 itemRefs.current[item.id] = el;
               }}
               onClick={() => setPendingId(item.id)}
+              onMouseEnter={() => handleItemEnter(item.id)}
               onMouseMove={(e) => handleItemMove(item.id, e)}
               onMouseLeave={() => handleItemLeave(item.id)}
               className={innerClass}
@@ -345,6 +371,7 @@ export function TabPillGlide({
             ref={(el) => {
               itemRefs.current[item.id] = el;
             }}
+            onMouseEnter={() => handleItemEnter(item.id)}
             onMouseMove={(e) => handleItemMove(item.id, e)}
             onMouseLeave={() => handleItemLeave(item.id)}
             onClick={() => onSelect?.(item.id)}
@@ -1180,15 +1207,13 @@ export function VelocityTiltCard({
   intensity?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const lastX = useRef<number | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
   const touchActive = useRef(false);
-  const decayTimer = useRef<number | null>(null);
   const rafPending = useRef<number | null>(null);
-  const latestTilt = useRef({ rx: 0, ry: 0, skew: 0 });
+  const latestTilt = useRef({ rx: 0, ry: 0 });
 
   useEffect(() => {
     return () => {
-      if (decayTimer.current) window.clearTimeout(decayTimer.current);
       if (rafPending.current) cancelAnimationFrame(rafPending.current);
     };
   }, []);
@@ -1196,59 +1221,54 @@ export function VelocityTiltCard({
   const applyTransform = (transition: string) => {
     const el = ref.current;
     if (!el) return;
-    const { rx, ry, skew } = latestTilt.current;
+    const { rx, ry } = latestTilt.current;
     el.style.transition = transition;
-    el.style.transform = `perspective(${perspective}px) rotateX(${rx}deg) rotateY(${ry}deg) skewX(${skew}deg)`;
+    el.style.transform = `perspective(${perspective}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
   };
 
   const updateTilt = (clientX: number, clientY: number) => {
     const el = ref.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = rectRef.current ?? el.getBoundingClientRect();
+    rectRef.current = rect;
     const nx = Math.max(-1, Math.min(1, (clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1)));
     const ny = Math.max(-1, Math.min(1, (clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1)));
-    const dx = lastX.current !== null ? Math.max(-22, Math.min(22, clientX - lastX.current)) : 0;
-    lastX.current = clientX;
 
     latestTilt.current = {
-      rx: -ny * 4 * intensity,
-      ry: nx * 5 * intensity,
-      skew: dx * 0.14 * intensity,
+      rx: -ny * 3.5 * intensity,
+      ry: nx * 4.5 * intensity,
     };
 
     if (!rafPending.current) {
       rafPending.current = requestAnimationFrame(() => {
         rafPending.current = null;
-        applyTransform("transform 120ms ease-out");
+        applyTransform("transform 110ms ease-out");
       });
     }
-
-    if (decayTimer.current) window.clearTimeout(decayTimer.current);
-    decayTimer.current = window.setTimeout(() => {
-      latestTilt.current = { ...latestTilt.current, skew: 0 };
-      applyTransform("transform 180ms ease-out");
-    }, 130);
   };
 
   const resetTilt = () => {
-    lastX.current = null;
+    rectRef.current = null;
     touchActive.current = false;
-    if (decayTimer.current) window.clearTimeout(decayTimer.current);
     if (rafPending.current) {
       cancelAnimationFrame(rafPending.current);
       rafPending.current = null;
     }
-    latestTilt.current = { rx: 0, ry: 0, skew: 0 };
-    applyTransform("transform 480ms cubic-bezier(0.22, 1.32, 0.36, 1)");
+    latestTilt.current = { rx: 0, ry: 0 };
+    applyTransform("transform 360ms cubic-bezier(0.22, 1.32, 0.36, 1)");
   };
 
   return (
     <div
       ref={ref}
+      onMouseEnter={() => {
+        if (ref.current) rectRef.current = ref.current.getBoundingClientRect();
+      }}
       onMouseMove={(e) => updateTilt(e.clientX, e.clientY)}
       onMouseLeave={resetTilt}
       onPointerDown={(e) => {
         if (e.pointerType !== "mouse") {
+          if (ref.current) rectRef.current = ref.current.getBoundingClientRect();
           touchActive.current = true;
           updateTilt(e.clientX, e.clientY);
         }

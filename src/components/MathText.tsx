@@ -118,20 +118,64 @@ function fixStrayDollarsInBracedMath(raw: string): string {
   return out;
 }
 
+function convertPlainTexMatrix(tex: string): string {
+  let out = tex;
+  let searchFrom = 0;
+  while (true) {
+    const idx = out.indexOf("\\matrix", searchFrom);
+    if (idx === -1) break;
+    const afterCmd = out.slice(idx + 7);
+    const braceMatch = afterCmd.match(/^\s*\{/);
+    if (!braceMatch) {
+      searchFrom = idx + 7;
+      continue;
+    }
+    const openBrace = idx + 7 + braceMatch[0].length - 1;
+    let depth = 1;
+    let pos = openBrace + 1;
+    while (pos < out.length && depth > 0) {
+      if (out[pos] === "\\" && pos + 1 < out.length) {
+        pos += 2;
+        continue;
+      }
+      if (out[pos] === "{") depth++;
+      else if (out[pos] === "}") depth--;
+      pos++;
+    }
+    if (depth !== 0) {
+      searchFrom = idx + 7;
+      continue;
+    }
+    const inner = out.slice(openBrace + 1, pos - 1).replace(/\\cr\b/g, "\\\\");
+    const replacement = `\\begin{matrix}${inner}\\end{matrix}`;
+    out = out.slice(0, idx) + replacement + out.slice(pos);
+    searchFrom = idx + replacement.length;
+  }
+  return out;
+}
+
 function renderTexSegment(tex: string, displayMode: boolean): string {
-  let cleaned = tex
-    .replace(/_\s*\\limits(?![a-zA-Z])/g, "\\limits_")
-    .replace(/\^\s*\\limits(?![a-zA-Z])/g, "\\limits^")
-    .replace(/\\buildrel\s*\{([^}]*)\}\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
-    .replace(/\\buildrel\s*(\\[a-zA-Z]+|[^\s\\]+)\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
-    .replace(/\\buildrel\s*\\,\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\longrightarrow")
-    .replace(/\\root\s*(\d+|[a-z])\s*\\of\s*\{([^}]*)\}/gi, "\\sqrt[$1]{$2}")
-    .replace(/\\mspace\s*\{[^}]*\}/g, " ")
-    .replace(/_{3,}/g, "\\text{ \\_\\_\\_\\_ }")
-    .replace(/(?<!\\)%/g, "\\%")
-    .replace(/(\\text\{[^{}]*)\\text\{([A-Za-z0-9]+)\}_([0-9A-Za-z]+)/g, "$1$2_{$3}")
-    .replace(/(?<!\\)\\+$/, "")
-    .trim();
+  let cleaned = convertPlainTexMatrix(
+    tex
+      // Convert MathType \raise...\hbox{$\scriptstyle a$}\kern.../\kern...\lower...\hbox{$\scriptstyle b$} -> \frac{a}{b}
+      .replace(
+        /\{\s*\\raise[^}]*\}\\hbox\{\s*(?:\$\\scriptstyle\s*)?([^}$]+)\$?\s*\}\s*\\kern[^/]+\/\s*\\kern[^\n\\]+\s*\\lower[^}]*\}\\hbox\{\s*(?:\$\\scriptstyle\s*)?([^}$]+)\$?\s*\}\s*\}/gs,
+        "\\frac{$1}{$2}"
+      )
+      .replace(/\{\s*(\\?[A-Za-z0-9]+)\s*\\kern[^/]+\/\s*\\kern[^\s{}]+\s*([A-Za-z0-9]+)\s*\}/gs, "\\frac{$1}{$2}")
+      .replace(/_\s*\\limits(?![a-zA-Z])/g, "\\limits_")
+      .replace(/\^\s*\\limits(?![a-zA-Z])/g, "\\limits^")
+      .replace(/\\buildrel\s*\{([^}]*)\}\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
+      .replace(/\\buildrel\s*(\\[a-zA-Z]+|[^\s\\]+)\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
+      .replace(/\\buildrel\s*\\,\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\longrightarrow")
+      .replace(/\\root\s*(\d+|[a-z])\s*\\of\s*\{([^}]*)\}/gi, "\\sqrt[$1]{$2}")
+      .replace(/\\mspace\s*\{[^}]*\}/g, " ")
+      .replace(/_{3,}/g, "\\text{ \\_\\_\\_\\_ }")
+      .replace(/(?<!\\)%/g, "\\%")
+      .replace(/(\\text\{[^{}]*)\\text\{([A-Za-z0-9]+)\}_([0-9A-Za-z]+)/g, "$1$2_{$3}")
+      .replace(/(?<!\\)\\+$/, "")
+      .trim()
+  );
 
   cleaned = splitConcatenatedCommands(cleaned);
   if (!displayMode) {
@@ -156,8 +200,151 @@ function renderTexSegment(tex: string, displayMode: boolean): string {
   }
 }
 
+function wrapBalancedArg(src: string, startBrace: number): number {
+  if (src[startBrace] !== "{") return startBrace;
+  let depth = 1;
+  let i = startBrace + 1;
+  while (i < src.length && depth > 0) {
+    if (src[i] === "\\" && i + 1 < src.length) {
+      i += 2;
+      continue;
+    }
+    if (src[i] === "{") depth++;
+    else if (src[i] === "}") depth--;
+    i++;
+  }
+  return i;
+}
+
+function wrapRawTexInProseChunk(chunk: string): string {
+  if (!chunk.includes("\\")) return chunk;
+
+  // 1. If the entire chunk is a single raw TeX formula (like MCQ options "\sqrt{5} + 1" or "1 + \frac{\pi}{2}")
+  const trimmed = chunk.trim();
+  const hasProseWord = /\b(?!(?:sin|cos|tan|csc|sec|cot|log|lim|sum|int|det|adj|min|max|mod|arg|deg|exp|inf|sup|diag|dim|ker|gcd|lcm|left|right|over|frac|tfrac|dfrac|sqrt|binom|begin|end|matrix|pmatrix|bmatrix|cases|aligned|mathbb|mathbf|mathrm|text|cdot|times|alpha|beta|gamma|delta|theta|lambda|omega|sigma|Sigma|Delta|pi|infty|neq|geq|leq|approx|equiv|to|rightarrow|Rightarrow|bigl|bigr|displaystyle|therefore|because|for|and|or)\b)[A-Za-z]{3,}\b/.test(
+    trimmed
+  );
+  if (!hasProseWord && /\\(?:over|frac|tfrac|dfrac|sqrt|binom|begin|left|sum|int|lim|cdot|times|mathbb|mathbf|alpha|beta|theta|lambda|omega|pi|Delta|Sigma|sin|cos|tan|to|le|ge|neq)\b/.test(trimmed)) {
+    return `$${trimmed}$`;
+  }
+
+  // 2. Clean Answer Key suffix with raw TeX (e.g. "Official ... Answer Key: \frac{9}{4}.")
+  let out = chunk.replace(
+    /(Answer Key:\s*)([^\n.$]*\\(?:over|frac|tfrac|dfrac|sqrt|binom|pi|alpha|beta|theta|lambda|times|cdot|mathbb)[^\n.$]*?)(\.?)(?=\s*$|\n)/gm,
+    (_m, pfx: string, expr: string, dot: string) => `${pfx}$${expr.trim()}$${dot}`
+  );
+
+  // 3. Wrap raw \begin{env}...\end{env} blocks outside $...$
+  out = out.replace(
+    /\\begin\{(matrix|pmatrix|bmatrix|vmatrix|cases|aligned)\}[\s\S]*?\\end\{\1\}/g,
+    (m) => `$${m}$`
+  );
+
+  // 4. Wrap raw {{...} \over ...} braced fraction chains outside $...$
+  if (/\\over\b/.test(out)) {
+    let rebuilt = "";
+    let i = 0;
+    while (i < out.length) {
+      if (out[i] === "{" && out[i + 1] === "{") {
+        const end = wrapBalancedArg(out, i);
+        const seg = out.slice(i, end);
+        if (/\\over\b/.test(seg)) {
+          rebuilt += `$${seg}$`;
+          i = end;
+          continue;
+        }
+      }
+      rebuilt += out[i++];
+    }
+    out = rebuilt;
+  }
+
+  // 5. Wrap remaining standalone \frac / \tfrac / \binom / \sqrt outside any $...$ created above
+  if (/\\(?:frac|tfrac|dfrac|binom|sqrt|int|sum|lim)\b/.test(out)) {
+    const parts = out.split(/(\$[^$\n]*\$)/g);
+    out = parts
+      .map((part, idx) => {
+        if (idx % 2 === 1) return part;
+        return part.replace(
+          /(?:[0-9A-Za-z]+\s*[+\-=]\s*)?\\(?:[td]?frac|binom)\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*\{(?:[^{}]|\{[^{}]*\})*\}|\\sqrt(?:\[[^\]]*\])?\s*\{(?:[^{}]|\{[^{}]*\})*\}/g,
+          (m) => `$${m.trim()}$`
+        );
+      })
+      .join("");
+  }
+
+  return out;
+}
+
+function splitProtectedAndClean(input: string, transformOutside: (s: string) => string): string {
+  const out: string[] = [];
+  let i = 0;
+  let proseBuf = "";
+
+  const flushProse = () => {
+    if (proseBuf) {
+      out.push(transformOutside(proseBuf));
+      proseBuf = "";
+    }
+  };
+
+  while (i < input.length) {
+    if (input.startsWith("![", i)) {
+      const m = input.slice(i).match(/^!\[[^\]]*\]\(https?:\/\/[^\s)]+\)/);
+      if (m) {
+        flushProse();
+        out.push(m[0]);
+        i += m[0].length;
+        continue;
+      }
+    }
+    if (input[i] === "$" && input[i + 1] === "$") {
+      const end = input.indexOf("$$", i + 2);
+      if (end !== -1) {
+        flushProse();
+        out.push(input.slice(i, end + 2));
+        i = end + 2;
+        continue;
+      }
+    }
+    if (input[i] === "$") {
+      const end = input.indexOf("$", i + 1);
+      if (end !== -1) {
+        const inner = input.slice(i + 1, end);
+        if (!inner.includes("\n")) {
+          flushProse();
+          out.push(input.slice(i, end + 1));
+          i = end + 1;
+          continue;
+        }
+        if (
+          /\\(?:begin\{|matrix\s*\{)/.test(inner) &&
+          !inner.includes("$$") &&
+          !inner.includes("\n\n") &&
+          inner.length < 1500
+        ) {
+          flushProse();
+          out.push(`$$\n${inner.trim()}\n$$`);
+          i = end + 1;
+          continue;
+        }
+        if (inner.length < 220 && inner.trimEnd().indexOf("\n") === -1 && !inner.includes("$$")) {
+          flushProse();
+          out.push(`$${inner.trim()}$`);
+          i = end + 1;
+          continue;
+        }
+      }
+    }
+    proseBuf += input[i++];
+  }
+
+  flushProse();
+  return out.join("");
+}
+
 function preCleanInput(raw: string): string {
-  const pre = raw
+  let pre = raw
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n")
     .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, "")
@@ -171,15 +358,26 @@ function preCleanInput(raw: string): string {
       "$1 $2"
     );
 
+  // Clean nested $ inside $^{$\alpha$}$ and $_{${1 \over 2}$}$
+  for (let pass = 0; pass < 2; pass++) {
+    pre = pre.replace(/\$([_^])\{((?:[^{}]|\{[^{}]*\})*)\}\$/g, (_m, op: string, inner: string) => {
+      return `$${op}{${inner.replace(/\$/g, "")}}$`;
+    });
+  }
+
+  // Split triple $$$ into closing $ + opening $$ when an inline $ block is open before $$$
+  pre = pre.replace(/\${4,}/g, () => "$$");
+  pre = pre.replace(/([^\s$])\$\$\$/g, (_m, ch: string) => `${ch}$ $$`);
+
   const fixed = fixStrayDollarsInBracedMath(
-    pre
-      .replace(/\${3,}/g, "$$")
-      .replace(/(?<=[^\s$])\$\$(?=\\(?:to|longrightarrow|rightarrow|Rightarrow|because|therefore|times|approx|equiv|sim|propto|pm|mp|cup|cap|in|notin|frac|mathrm|text|sqrt|left))/g, "$ $")
+    pre.replace(
+      /(?<=[^\s$])\$\$(?=\\(?:to|longrightarrow|rightarrow|Rightarrow|because|therefore|times|approx|equiv|sim|propto|pm|mp|cup|cap|in|notin|frac|mathrm|text|sqrt|left))/g,
+      "$ $"
+    )
   );
-  return fixed.replace(
-    /(?<!\$)\$\s*(\\begin\{(?:aligned|matrix|pmatrix|bmatrix|cases|array)\}[\s\S]*?\\end\{(?:aligned|matrix|pmatrix|bmatrix|cases|array)\})\s*\$(?!\$)/g,
-    (_m, body: string) => `$$\n${body}\n$$`
-  );
+
+  // Left-to-right protection preserves $\Delta$$_{0}$ and upgrades multiline \matrix/$ blocks cleanly
+  return splitProtectedAndClean(fixed, wrapRawTexInProseChunk);
 }
 
 const HF_DIAGRAM_PREFIX = "https://huggingface.co/datasets/soughed/jee-main-questions/";

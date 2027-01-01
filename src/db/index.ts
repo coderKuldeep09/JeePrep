@@ -23,7 +23,7 @@ declare global {
 
 const PG_SCHEMA = "jeeprep";
 const JEE_TABLES =
-  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs|user_logins|app_settings|login_otps";
+  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs|user_logins|app_settings|login_otps|signup_otps";
 const PG_TABLE_QUALIFY_RE = new RegExp(
   `(\\b(?:FROM|JOIN|INTO|UPDATE|REFERENCES)\\s+)(?!${PG_SCHEMA}\\.)(${JEE_TABLES})\\b`,
   "gi"
@@ -195,6 +195,7 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
         to_regclass('${PG_SCHEMA}.users') IS NOT NULL AS has_users,
         to_regclass('${PG_SCHEMA}.user_logins') IS NOT NULL AS has_logins,
         to_regclass('${PG_SCHEMA}.login_otps') IS NOT NULL AS has_login_otps,
+        to_regclass('${PG_SCHEMA}.signup_otps') IS NOT NULL AS has_signup_otps,
         EXISTS (
           SELECT 1 FROM information_schema.columns
           WHERE table_schema = '${PG_SCHEMA}'
@@ -220,6 +221,7 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
           has_users?: boolean;
           has_logins?: boolean;
           has_login_otps?: boolean;
+          has_signup_otps?: boolean;
           has_soft_del?: boolean;
           has_student_uid?: boolean;
           has_share_reports?: boolean;
@@ -229,6 +231,7 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       row?.has_users &&
       row?.has_logins &&
       row?.has_login_otps &&
+      row?.has_signup_otps &&
       row?.has_soft_del &&
       row?.has_student_uid &&
       row?.has_share_reports
@@ -428,6 +431,21 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
     );
 
     CREATE INDEX IF NOT EXISTS idx_jeeprep_login_otps_user ON ${PG_SCHEMA}.login_otps(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.signup_otps (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      target_exam TEXT NOT NULL DEFAULT 'JEE Main 2027',
+      otp_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_signup_otps_email ON ${PG_SCHEMA}.signup_otps(email, created_at DESC);
   `);
 }
 
@@ -619,6 +637,21 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_login_otps_user ON login_otps(user_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS signup_otps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      target_exam TEXT NOT NULL DEFAULT 'JEE Main 2027',
+      otp_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_signup_otps_email ON signup_otps(email, created_at);
   `);
 
   ensureSqliteColumn(db, "users", "student_uid", "TEXT");

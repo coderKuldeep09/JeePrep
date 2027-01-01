@@ -128,10 +128,13 @@ export function mapUserRow(row: RawUserRow): User {
   };
 }
 
+export type OtpPurpose = "login" | "register";
+
 export interface OtpChallengePayload {
   otpId: number;
   uid: number;
   email: string;
+  purpose?: OtpPurpose;
   exp: number;
 }
 
@@ -139,13 +142,15 @@ export async function createOtpChallengeToken(
   otpId: number,
   userId: number,
   email: string,
-  expiresAtMs: number
+  expiresAtMs: number,
+  purpose: OtpPurpose = "login"
 ): Promise<string> {
   const secret = await resolveAuthSecret();
   const payload: OtpChallengePayload = {
     otpId,
     uid: userId,
     email,
+    purpose,
     exp: expiresAtMs,
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -166,10 +171,14 @@ export async function verifyOtpChallengeToken(token: string): Promise<OtpChallen
 
   try {
     const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as OtpChallengePayload;
-    if (!parsed.otpId || !parsed.uid || !parsed.email || !parsed.exp || Date.now() > parsed.exp) {
+    const purpose: OtpPurpose = parsed.purpose === "register" ? "register" : "login";
+    if (!parsed.otpId || !parsed.email || !parsed.exp || Date.now() > parsed.exp) {
       return null;
     }
-    return parsed;
+    if (purpose === "login" && !parsed.uid) {
+      return null;
+    }
+    return { ...parsed, purpose };
   } catch {
     return null;
   }

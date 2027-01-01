@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureSeeded, verifyPassword } from "@/db/seed";
 import { recordUserLogin } from "@/lib/login-audit";
-import { ensureUserStudentUid } from "@/lib/student-id";
+import { ensureUserStudentUid, normalizeStudentUidInput } from "@/lib/student-id";
 import { issueStudentLoginOtp } from "@/lib/otp-email";
 import {
   createSessionToken,
@@ -13,7 +13,7 @@ import {
 } from "@/lib/auth";
 
 const LoginSchema = z.object({
-  email: z.string().trim().email("Valid email is required").toLowerCase(),
+  email: z.string().trim().min(3, "Email or Student ID is required"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -29,8 +29,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const { email, password } = parsed.data;
+    const rawIdentifier = parsed.data.email.trim();
+    const lowerEmail = rawIdentifier.toLowerCase();
+    const normalizedUid = normalizeStudentUidInput(rawIdentifier);
+    const { password } = parsed.data;
     const db = await getDb();
+
     const row = await db.queryOne<{
       id: number;
       student_uid: string | null;
@@ -44,12 +48,15 @@ export async function POST(req: Request) {
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE email = ?",
-      [email]
+      `SELECT id, student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at, last_login_at
+       FROM users
+       WHERE LOWER(email) = ? OR UPPER(COALESCE(student_uid, '')) = ?
+       LIMIT 1`,
+      [lowerEmail, normalizedUid]
     );
 
     if (!row || !verifyPassword(password, row.password_hash)) {
-      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+      return NextResponse.json({ error: "Invalid email/ID or password" }, { status: 401 });
     }
 
     if (!Boolean(Number(row.is_active ?? 1))) {
@@ -63,7 +70,7 @@ export async function POST(req: Request) {
       row.student_uid = await ensureUserStudentUid(db, row.id);
     }
 
-    // Require 6-digit OTP verification for student Email + Password logins
+    // Require 6-digit OTP verification for student Email / Student ID + Password logins
     if (row.role !== "admin") {
       const otpChallenge = await issueStudentLoginOtp(db, {
         id: row.id,

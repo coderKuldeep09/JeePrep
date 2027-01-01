@@ -68,8 +68,9 @@ export function LoginClient({
   );
   const [loading, setLoading] = useState(false);
 
-  // Two-step Student Email + Password OTP verification state
+  // Two-step OTP verification state (used for both Student Sign In and Create Account)
   const [otpChallenge, setOtpChallenge] = useState<{
+    purpose: "login" | "register";
     challengeToken: string;
     maskedEmail: string;
     expiresInSec: number;
@@ -105,7 +106,11 @@ export function LoginClient({
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setError("Please enter your email address.");
+      setError(
+        tab === "login"
+          ? "Please enter your email address or Student ID."
+          : "Please enter your email address."
+      );
       return;
     }
     if (tab === "register") {
@@ -147,6 +152,7 @@ export function LoginClient({
 
       if (data.requiresOtp && data.challengeToken) {
         setOtpChallenge({
+          purpose: data.purpose === "register" ? "register" : tab,
           challengeToken: data.challengeToken,
           maskedEmail: data.maskedEmail || trimmedEmail,
           expiresInSec: Number(data.expiresInSec ?? 300),
@@ -207,7 +213,10 @@ export function LoginClient({
       beginManualHandoff({
         scope: "fullscreen",
         minDurationMs: 1000,
-        label: "OTP verified — loading your workspace...",
+        label:
+          otpChallenge.purpose === "register"
+            ? "Account verified — loading your workspace..."
+            : "OTP verified — loading your workspace...",
       });
       window.location.assign(dest);
     } catch {
@@ -232,6 +241,7 @@ export function LoginClient({
         setError(data.error || "Could not resend OTP");
       } else if (data.challengeToken) {
         setOtpChallenge({
+          purpose: data.purpose === "register" ? "register" : otpChallenge.purpose,
           challengeToken: data.challengeToken,
           maskedEmail: data.maskedEmail || otpChallenge.maskedEmail,
           expiresInSec: Number(data.expiresInSec ?? 300),
@@ -318,17 +328,19 @@ export function LoginClient({
                   <div>
                     <h2 className="text-xl font-extrabold text-[#F6EFE6]">
                       {otpChallenge
-                        ? "Verify Email OTP"
+                        ? otpChallenge.purpose === "register"
+                          ? "Verify Email to Create Account"
+                          : "Verify Login OTP"
                         : tab === "login"
                         ? "Account Sign In"
                         : "Create Student Account"}
                     </h2>
                     <p className="text-xs text-[#AB9884] mt-0.5">
                       {otpChallenge
-                        ? `Enter the 6-digit code for ${otpChallenge.maskedEmail}`
+                        ? `Enter the 6-digit verification code sent to ${otpChallenge.maskedEmail}`
                         : tab === "login"
-                        ? "Enter your account credentials to continue"
-                        : "Create your free student account to get started"}
+                        ? "Enter your Email or Student ID and password to continue"
+                        : "Enter your details — OTP verification completes account setup"}
                     </p>
                   </div>
                 </div>
@@ -427,7 +439,11 @@ export function LoginClient({
                       disabled={loading || otpCode.length !== 6}
                       className="w-full gradient-btn-brand py-2.5 rounded-xl font-extrabold text-sm disabled:opacity-60 cursor-pointer active:scale-[0.99]"
                     >
-                      {loading ? "Verifying OTP..." : "Verify OTP & Sign In"}
+                      {loading
+                        ? "Verifying OTP..."
+                        : otpChallenge.purpose === "register"
+                        ? "Verify OTP & Create Account"
+                        : "Verify OTP & Sign In"}
                     </button>
 
                     <div className="flex items-center justify-between text-xs pt-1">
@@ -452,7 +468,9 @@ export function LoginClient({
                         }}
                         className="font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
                       >
-                        Change Email / Password
+                        {otpChallenge.purpose === "register"
+                          ? "Change Registration Details"
+                          : "Change Email / ID / Password"}
                       </button>
                     </div>
                   </form>
@@ -504,16 +522,16 @@ export function LoginClient({
                       htmlFor="auth-email"
                       className="block text-xs font-bold text-[#D9C7B4]"
                     >
-                      Email Address
+                      {tab === "login" ? "Email Address or Student ID" : "Email Address"}
                     </label>
                     <input
                       id="auth-email"
-                      type="email"
+                      type={tab === "login" ? "text" : "email"}
                       required
-                      autoComplete="email"
+                      autoComplete={tab === "login" ? "username" : "email"}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={tab === "login" ? "you@example.com or JP-123456" : "you@example.com"}
                       className="w-full px-3.5 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
                     />
                   </div>
@@ -543,10 +561,10 @@ export function LoginClient({
                     className="w-full gradient-btn-brand py-2.5 rounded-xl font-extrabold text-sm disabled:opacity-60 mt-1 cursor-pointer active:scale-[0.99]"
                   >
                     {loading
-                      ? "Please wait..."
+                      ? "Sending OTP..."
                       : tab === "login"
-                      ? "Sign In to Portal"
-                      : "Create Student Account"}
+                      ? "Sign In with OTP"
+                      : "Continue with OTP Verification"}
                   </button>
                 </form>
                 )}

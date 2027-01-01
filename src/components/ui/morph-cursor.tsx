@@ -18,7 +18,7 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
   const ringRef = useRef<HTMLDivElement>(null);
 
   const mouseRef = useRef({ x: -100, y: -100, visible: false, pressed: false });
-  const ringPosRef = useRef({ x: -100, y: -100, w: 24, h: 24, r: 999 });
+  const ringPosRef = useRef({ x: -100, y: -100, w: 30, h: 30, r: 999, scale: 1 });
   const targetRef = useRef<{
     kind: "default" | "interactive" | "text" | "hidden";
     rect: DOMRect | null;
@@ -28,6 +28,7 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
   const lastAppliedKindRef = useRef<string>("");
   const lastDimsRef = useRef({ w: 0, h: 0, r: -1 });
   const rafRef = useRef<number | null>(null);
+  const lastFrameTsRef = useRef<number>(0);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -41,8 +42,13 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
   useEffect(() => {
     if (!enabled) return;
 
-    const tick = () => {
+    const tick = (now: number) => {
       rafRef.current = null;
+      const dt = lastFrameTsRef.current
+        ? Math.min(0.05, Math.max(0.001, (now - lastFrameTsRef.current) / 1000))
+        : 1 / 60;
+      lastFrameTsRef.current = now;
+
       const m = mouseRef.current;
       const dot = dotRef.current;
       const ring = ringRef.current;
@@ -53,50 +59,57 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
       if (!m.visible || t.kind === "hidden") {
         dot.style.opacity = "0";
         ring.style.opacity = "0";
+        lastFrameTsRef.current = 0;
         return;
       }
 
-      dot.style.opacity = t.kind === "interactive" ? "0.45" : t.kind === "text" ? "0" : "1";
+      // Precision inner dot follows pointer immediately; stays subtly visible inside wrapped targets
+      dot.style.opacity = t.kind === "text" ? "0" : t.kind === "interactive" ? "0.75" : "1";
       dot.style.transform = `translate3d(${m.x}px, ${m.y}px, 0) translate(-50%, -50%) scale(${
-        m.pressed ? 0.75 : 1
+        m.pressed ? 0.78 : 1
       })`;
 
       let goalX = m.x;
       let goalY = m.y;
-      let goalW = 24;
-      let goalH = 24;
+      let goalW = 30;
+      let goalH = 30;
       let goalR = 999;
 
       if (t.kind === "interactive" && t.rect) {
         const cx = t.rect.left + t.rect.width / 2;
         const cy = t.rect.top + t.rect.height / 2;
-        goalX = cx + (m.x - cx) * 0.14;
-        goalY = cy + (m.y - cy) * 0.14;
+        goalX = cx + (m.x - cx) * 0.12;
+        goalY = cy + (m.y - cy) * 0.12;
         goalW = t.rect.width + 8;
         goalH = t.rect.height + 6;
         goalR = Math.min(24, t.radius + 3);
       } else if (t.kind === "text") {
         goalX = m.x;
         goalY = m.y;
-        goalW = 3;
+        goalW = 2.5;
         goalH = 22;
         goalR = 4;
       }
 
-      const cur = ringPosRef.current;
-      const lerp = 0.28;
-      cur.x += (goalX - cur.x) * lerp;
-      cur.y += (goalY - cur.y) * lerp;
-      cur.w += (goalW - cur.w) * lerp;
-      cur.h += (goalH - cur.h) * lerp;
-      cur.r += (goalR - cur.r) * lerp;
+      // Framerate-independent exponential smoothing for silky glide on 60Hz–144Hz displays
+      const posAlpha = 1 - Math.exp(-18 * dt);
+      const sizeAlpha = 1 - Math.exp(-15 * dt);
+      const scaleAlpha = 1 - Math.exp(-20 * dt);
 
-      const pressScale = m.pressed ? (t.kind === "interactive" ? 0.96 : 0.85) : 1;
+      const cur = ringPosRef.current;
+      cur.x += (goalX - cur.x) * posAlpha;
+      cur.y += (goalY - cur.y) * posAlpha;
+      cur.w += (goalW - cur.w) * sizeAlpha;
+      cur.h += (goalH - cur.h) * sizeAlpha;
+      cur.r += (goalR - cur.r) * sizeAlpha;
+
+      const goalScale = m.pressed ? (t.kind === "interactive" ? 0.96 : 0.86) : 1;
+      cur.scale += (goalScale - cur.scale) * scaleAlpha;
 
       ring.style.opacity = "1";
-      const rw = Math.round(cur.w * 10) / 10;
-      const rh = Math.round(cur.h * 10) / 10;
-      const rr = Math.round(cur.r * 10) / 10;
+      const rw = Math.round(cur.w);
+      const rh = Math.round(cur.h);
+      const rr = Math.round(cur.r);
       if (lastDimsRef.current.w !== rw) {
         ring.style.width = `${rw}px`;
         lastDimsRef.current.w = rw;
@@ -110,38 +123,43 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
         lastDimsRef.current.r = rr;
       }
 
-      ring.style.transform = `translate3d(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pressScale})`;
+      ring.style.transform = `translate3d(${cur.x.toFixed(2)}px, ${cur.y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${cur.scale.toFixed(3)})`;
 
       if (lastAppliedKindRef.current !== t.kind) {
         lastAppliedKindRef.current = t.kind;
         if (t.kind === "interactive") {
-          ring.style.backgroundColor = "rgba(229, 169, 60, 0.12)";
-          ring.style.borderColor = "rgba(244, 190, 82, 0.65)";
-          ring.style.boxShadow = "0 0 20px -4px rgba(229, 169, 60, 0.35)";
+          ring.style.backgroundColor = "rgba(229, 169, 60, 0.11)";
+          ring.style.borderColor = "rgba(244, 190, 82, 0.7)";
+          ring.style.boxShadow = "0 0 20px -4px rgba(229, 169, 60, 0.32)";
         } else if (t.kind === "text") {
-          ring.style.backgroundColor = "rgba(244, 190, 82, 0.9)";
+          ring.style.backgroundColor = "rgba(244, 190, 82, 0.92)";
           ring.style.borderColor = "rgba(244, 190, 82, 0.95)";
-          ring.style.boxShadow = "0 0 12px rgba(244, 190, 82, 0.55)";
+          ring.style.boxShadow = "0 0 12px rgba(244, 190, 82, 0.5)";
         } else {
           ring.style.backgroundColor = "rgba(229, 169, 60, 0.05)";
-          ring.style.borderColor = "rgba(229, 169, 60, 0.55)";
-          ring.style.boxShadow = "none";
+          ring.style.borderColor = "rgba(244, 190, 82, 0.65)";
+          ring.style.boxShadow = "0 0 14px -4px rgba(229, 169, 60, 0.22)";
         }
       }
 
-      // Stop animation loop cleanly when converged so CPU rests at 0%
+      // Converge smoothly to rest at 0% idle CPU
       const settled =
-        Math.abs(goalX - cur.x) < 0.2 &&
-        Math.abs(goalY - cur.y) < 0.2 &&
+        Math.abs(goalX - cur.x) < 0.15 &&
+        Math.abs(goalY - cur.y) < 0.15 &&
         Math.abs(goalW - cur.w) < 0.2 &&
-        Math.abs(goalH - cur.h) < 0.2;
+        Math.abs(goalH - cur.h) < 0.2 &&
+        Math.abs(goalScale - cur.scale) < 0.005;
+
       if (!settled) {
         rafRef.current = requestAnimationFrame(tick);
+      } else {
+        lastFrameTsRef.current = 0;
       }
     };
 
     const scheduleTick = () => {
       if (rafRef.current === null) {
+        lastFrameTsRef.current = performance.now();
         rafRef.current = requestAnimationFrame(tick);
       }
     };
@@ -246,7 +264,7 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
             ref={ringRef}
             aria-hidden
             style={{ opacity: 0, willChange: "transform, width, height, border-radius" }}
-            className="fixed top-0 left-0 z-[120] pointer-events-none border-[1.5px] transition-opacity duration-150"
+            className="fixed top-0 left-0 z-[120] pointer-events-none border-[1.5px] transition-[opacity,background-color,border-color] duration-150"
           />
           <div
             ref={dotRef}

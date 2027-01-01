@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { requireUserOrRedirect } from "@/lib/auth";
 import { getDb } from "@/db";
 import { MagneticLink, VelocityTiltCard } from "@/components/MotionPrimitives";
 
@@ -17,8 +16,7 @@ function formatDateDisplay(raw: string): string {
 }
 
 export default async function DashboardPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const user = await requireUserOrRedirect("/dashboard");
   const db = await getDb();
   const [qCountRow, pCountRow, recentSessions, statsRow] = await Promise.all([
     db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions"),

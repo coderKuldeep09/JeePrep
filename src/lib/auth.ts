@@ -2,7 +2,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import type { User, UserRole } from "@/types";
@@ -346,6 +347,36 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 export async function requireAdminUser(): Promise<User | null> {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return null;
+  return user;
+}
+
+export async function redirectToLogin(fallbackPath?: string): Promise<never> {
+  try {
+    const hdrs = await headers();
+    const headerNext = sanitizeNextPath(hdrs.get("x-next-path"));
+    const nextPath = headerNext ?? sanitizeNextPath(fallbackPath);
+    if (nextPath && nextPath !== "/login") {
+      redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+    }
+  } catch (err) {
+    // Re-throw Next.js redirect control-flow errors; fall through only on header read failure
+    if (err && typeof err === "object" && "digest" in err) {
+      throw err;
+    }
+  }
+  const safeFallback = sanitizeNextPath(fallbackPath);
+  redirect(
+    safeFallback && safeFallback !== "/login"
+      ? `/login?next=${encodeURIComponent(safeFallback)}`
+      : "/login"
+  );
+}
+
+export async function requireUserOrRedirect(fallbackPath?: string): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return redirectToLogin(fallbackPath);
+  }
   return user;
 }
 

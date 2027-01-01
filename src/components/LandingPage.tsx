@@ -175,10 +175,15 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
             >
               <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#AB9884]">
                 <span>
-                  Every session saves your answers, marks, time spent, and full chapter analytics.
+                  {currentUser
+                    ? "Every session saves your answers, marks, time spent, and full chapter analytics."
+                    : "Free student account required — sign in once to launch tests and save chapter analytics."}
                 </span>
-                <Link href="/reports" className="text-[#F4BE52] hover:underline font-semibold">
-                  Open Reports &amp; Analytics
+                <Link
+                  href={currentUser ? "/reports" : "/login?next=%2Freports"}
+                  className="text-[#F4BE52] hover:underline font-semibold"
+                >
+                  {currentUser ? "Open Reports & Analytics" : "Sign in for Reports & Analytics"}
                 </Link>
               </div>
 
@@ -188,16 +193,28 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
                   { href: "/mock-test", title: "NTA Mock CBT", sub: "Custom & 2002–2026 PYQs" },
                   { href: "/reports", title: "Deep Reports", sub: "Filterable Analytics" },
                   { href: "/archive", title: `${pCount} Official PDFs`, sub: "Split-Screen CBT OMR" },
-                ].map((tile) => (
-                  <Link
-                    key={tile.href}
-                    href={tile.href}
-                    className="py-3 px-3 rounded-xl bg-[#1A130D] hover:bg-[#241B14] border border-[#36271C] hover:border-[#E5A93C]/50 transition-all duration-200 hover:-translate-y-0.5"
-                  >
-                    <div className="text-sm font-extrabold text-[#F6EFE6]">{tile.title}</div>
-                    <div className="text-xs text-[#AB9884] mt-0.5">{tile.sub}</div>
-                  </Link>
-                ))}
+                ].map((tile) => {
+                  const targetHref = currentUser
+                    ? tile.href
+                    : `/login?next=${encodeURIComponent(tile.href)}`;
+                  return (
+                    <Link
+                      key={tile.href}
+                      href={targetHref}
+                      className="py-3 px-3 rounded-xl bg-[#1A130D] hover:bg-[#241B14] border border-[#36271C] hover:border-[#E5A93C]/50 transition-all duration-200 hover:-translate-y-0.5 flex flex-col items-center justify-between gap-1.5"
+                    >
+                      <div>
+                        <div className="text-sm font-extrabold text-[#F6EFE6]">{tile.title}</div>
+                        <div className="text-xs text-[#AB9884] mt-0.5">{tile.sub}</div>
+                      </div>
+                      {!currentUser && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#241B14] border border-[#E5A93C]/25 text-[#F4BE52]">
+                          Sign in required
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -336,23 +353,43 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
                 <span className="gradient-text-brand">JEE mock test?</span>
               </h2>
               <p className="text-sm text-[#B8A592]">
-                Jump right into all {qCount.toLocaleString()}+ solved PYQs and {pCount} official
-                shift papers immediately.
+                {currentUser
+                  ? `Jump right into all ${qCount.toLocaleString()}+ solved PYQs and ${pCount} official shift papers immediately.`
+                  : `Sign in or create a free student account to unlock all ${qCount.toLocaleString()}+ solved PYQs and ${pCount} official shift papers.`}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <MagneticLink
-                href="/archive"
-                className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-[#F6EFE6] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm"
-              >
-                Explore {pCount} Shifts
-              </MagneticLink>
-              <MagneticLink
-                href="/mock-test"
-                className="gradient-btn-brand px-6 py-3 rounded-2xl font-extrabold text-sm inline-flex items-center"
-              >
-                Launch Mock Test
-              </MagneticLink>
+              {currentUser ? (
+                <>
+                  <MagneticLink
+                    href="/archive"
+                    className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-[#F6EFE6] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm"
+                  >
+                    Explore {pCount} Shifts
+                  </MagneticLink>
+                  <MagneticLink
+                    href="/mock-test"
+                    className="gradient-btn-brand px-6 py-3 rounded-2xl font-extrabold text-sm inline-flex items-center"
+                  >
+                    Launch Mock Test
+                  </MagneticLink>
+                </>
+              ) : (
+                <>
+                  <MagneticLink
+                    href="/login?next=%2Farchive"
+                    className="bg-[#211811] hover:bg-[#2B2017] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-[#F6EFE6] px-5 py-3 rounded-2xl font-bold text-sm inline-flex items-center shadow-sm"
+                  >
+                    Sign In for {pCount} Shifts
+                  </MagneticLink>
+                  <MagneticLink
+                    href="/login?tab=register&next=%2Fmock-test"
+                    className="gradient-btn-brand px-6 py-3 rounded-2xl font-extrabold text-sm inline-flex items-center"
+                  >
+                    Create Free Account to Start
+                  </MagneticLink>
+                </>
+              )}
             </div>
           </div>
         </section>

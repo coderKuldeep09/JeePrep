@@ -1,7 +1,7 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
-import { getCurrentUser } from "@/lib/auth";
+import { requireUserOrRedirect } from "@/lib/auth";
 import { PaperOmsWorkspace } from "@/components/PaperOmsWorkspace";
 import type { PyqPaper } from "@/types";
 
@@ -15,10 +15,9 @@ export default async function PaperWorkspacePage({
   searchParams: Promise<{ view?: string; sessionId?: string }>;
 }) {
   await ensureSeeded();
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
   const { id } = await params;
+  await requireUserOrRedirect(`/papers/${id}`);
+
   const query = await searchParams;
   const paperId = Number(id);
   if (!Number.isInteger(paperId) || paperId <= 0) notFound();

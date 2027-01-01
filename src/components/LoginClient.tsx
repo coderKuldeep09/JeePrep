@@ -33,6 +33,20 @@ const ERROR_MESSAGES: Record<string, string> = {
   google_callback_error: "Something went wrong during Google sign-in. Please try again.",
 };
 
+function formatDestinationLabel(nextPath: string | null): string | null {
+  if (!nextPath) return null;
+  const base = nextPath.split("?")[0];
+  if (base.startsWith("/mock-test")) return "NTA Mock Test Builder";
+  if (base.startsWith("/practice")) return "Practice Studio";
+  if (base.startsWith("/archive")) return "PYQ Archive & Official Shift PDFs";
+  if (base.startsWith("/reports")) return "Reports & Analytics";
+  if (base.startsWith("/admin")) return "Admin Console";
+  if (base.startsWith("/papers")) return "Split-Screen CBT Paper";
+  if (base.startsWith("/session")) return "Your Test Session";
+  if (base.startsWith("/dashboard")) return "Student Overview";
+  return "JEEPrep Portal";
+}
+
 export function LoginClient({
   googleConfigured,
   initialTab = "login",
@@ -186,6 +200,14 @@ export function LoginClient({
                   persistenceKey="auth-tabs"
                   fullWidth
                 />
+
+                {nextPath && (
+                  <div className="rounded-xl bg-[#241B14] border border-[#E5A93C]/35 px-4 py-2.5 text-xs text-[#F6EFE6]">
+                    <span className="font-bold text-[#F4BE52]">Sign in required:</span>{" "}
+                    Sign in or create a free account to continue to{" "}
+                    <strong className="text-[#F6EFE6]">{formatDestinationLabel(nextPath)}</strong>.
+                  </div>
+                )}
 
                 {error && (
                   <div className="rounded-xl bg-[#3A1614]/80 border border-[#EF6B63]/50 px-4 py-2.5 text-xs font-medium text-[#FFD0CD]">

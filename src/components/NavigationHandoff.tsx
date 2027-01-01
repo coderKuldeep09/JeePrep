@@ -230,6 +230,19 @@ export function NavigationHandoffProvider({ children }: { children: React.ReactN
 
   const portalSkeletonActive = handoff.active && handoff.scope === "portal";
   const fullscreenSkeletonActive = handoff.active && handoff.scope === "fullscreen";
+  const [overlayMounted, setOverlayMounted] = useState(false);
+  const [overlayVisible, setOverlayVisible] = useState(false);
+
+  useEffect(() => {
+    if (fullscreenSkeletonActive) {
+      setOverlayMounted(true);
+      const id = requestAnimationFrame(() => setOverlayVisible(true));
+      return () => cancelAnimationFrame(id);
+    }
+    setOverlayVisible(false);
+    const t = window.setTimeout(() => setOverlayMounted(false), 220);
+    return () => window.clearTimeout(t);
+  }, [fullscreenSkeletonActive]);
 
   const contextValue = useMemo(
     () => ({
@@ -269,12 +282,14 @@ export function NavigationHandoffProvider({ children }: { children: React.ReactN
 
         {children}
 
-        {/* Full-screen skeleton handoff for landing, login, legal, & programmatic full switches */}
-        {fullscreenSkeletonActive && (
+        {/* Full-screen skeleton handoff with smooth 220ms fade-in/out crossfade */}
+        {overlayMounted && (
           <div
             role="status"
             aria-live="polite"
-            className="fixed inset-0 z-[95] bg-[#0D0907] overflow-y-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-handoff-enter"
+            className={`fixed inset-0 z-[95] bg-[#0D0907] overflow-y-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 transition-opacity duration-200 ease-out ${
+              overlayVisible ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            }`}
           >
             <div className="max-w-7xl mx-auto space-y-6">
               <div className="rounded-2xl bg-[#120D09] border border-[#36271C] px-5 h-16 flex items-center justify-between">

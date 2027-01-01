@@ -295,7 +295,7 @@ select option {
 }
 
 .animate-handoff-enter {
-  animation: handoffEnter 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: handoffEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes routeProgress {

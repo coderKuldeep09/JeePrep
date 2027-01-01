@@ -206,9 +206,32 @@ export function TabPillGlide({
   }, [activeId]);
 
   const effectiveActiveId = pendingId ?? activeId;
+  const activeIdRef = useRef(effectiveActiveId);
+  activeIdRef.current = effectiveActiveId;
 
   // Stable primitive key so inline `.map(...)` arrays in parents never cancel an active glide
   const itemsKey = items.map((i) => `${i.id}:${i.label}`).join("|");
+
+  // Keep pill snapped cleanly if container width changes on resize
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const pill = pillRef.current;
+      const activeEl = itemRefs.current[activeIdRef.current];
+      const cw = container.clientWidth;
+      if (!pill || !activeEl || cw === 0 || activeEl.offsetWidth === 0) return;
+      const targetLeft = activeEl.offsetLeft;
+      const targetRight = Math.max(0, cw - (targetLeft + activeEl.offsetWidth));
+      prevBoxRef.current = { left: targetLeft, right: targetRight };
+      if (persistenceKey) persistentPillBoxes.set(persistenceKey, prevBoxRef.current);
+      pill.style.transition = "none";
+      pill.style.left = `${targetLeft}px`;
+      pill.style.right = `${targetRight}px`;
+    });
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [persistenceKey]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -266,10 +289,10 @@ export function TabPillGlide({
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
-    // Front-edge-first liquid glide: clean rounded corners with smooth cubic deceleration
+    // Front-edge-first liquid glide: crisp rounded corners with silky fluid deceleration
     pill.style.transition = movingRight
-      ? "right 520ms cubic-bezier(0.22, 1, 0.36, 1) 0ms, left 640ms cubic-bezier(0.22, 1, 0.36, 1) 110ms, opacity 220ms ease"
-      : "left 520ms cubic-bezier(0.22, 1, 0.36, 1) 0ms, right 640ms cubic-bezier(0.22, 1, 0.36, 1) 110ms, opacity 220ms ease";
+      ? "right 480ms cubic-bezier(0.19, 1, 0.28, 1) 0ms, left 600ms cubic-bezier(0.19, 1, 0.28, 1) 90ms, opacity 220ms ease"
+      : "left 480ms cubic-bezier(0.19, 1, 0.28, 1) 0ms, right 600ms cubic-bezier(0.19, 1, 0.28, 1) 90ms, opacity 220ms ease";
 
     pill.style.left = `${targetLeft}px`;
     pill.style.right = `${targetRight}px`;
@@ -290,15 +313,14 @@ export function TabPillGlide({
     itemRectsRef.current[id] = rect;
     const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 || 1);
     const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 || 1);
-    const dx = Math.max(-1, Math.min(1, relX)) * magneticStrength;
-    const dy = Math.max(-1, Math.min(1, relY)) * (magneticStrength * 0.65);
+    const dx = Math.max(-1, Math.min(1, relX)) * (magneticStrength * 0.55);
+    const dy = Math.max(-1, Math.min(1, relY)) * (magneticStrength * 0.4);
 
-    el.style.transition = "transform 140ms ease-out, color 520ms ease";
-    el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    // Move inner label cleanly while keeping the slot aligned with the pill edges
     const labelEl = el.firstElementChild as HTMLElement | null;
     if (labelEl) {
-      labelEl.style.transition = "transform 140ms ease-out";
-      labelEl.style.transform = `translate3d(${dx * 0.42}px, ${dy * 0.42}px, 0)`;
+      labelEl.style.transition = "transform 150ms ease-out";
+      labelEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
     }
   };
 
@@ -306,11 +328,9 @@ export function TabPillGlide({
     itemRectsRef.current[id] = null;
     const el = itemRefs.current[id];
     if (!el) return;
-    el.style.transition = "transform 480ms cubic-bezier(0.22, 1.32, 0.36, 1), color 520ms ease";
-    el.style.transform = "translate3d(0px, 0px, 0)";
     const labelEl = el.firstElementChild as HTMLElement | null;
     if (labelEl) {
-      labelEl.style.transition = "transform 500ms cubic-bezier(0.22, 1.32, 0.36, 1)";
+      labelEl.style.transition = "transform 460ms cubic-bezier(0.22, 1.24, 0.36, 1)";
       labelEl.style.transform = "translate3d(0px, 0px, 0)";
     }
   };

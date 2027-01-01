@@ -404,10 +404,12 @@ export async function POST(req: Request) {
     }
 
     const subjectOrder: Record<string, number> = { Physics: 0, Chemistry: 1, Mathematics: 2 };
-    const orderedQuestions =
-      cfg.mode === "MOCK"
-        ? [...selected].sort((a, b) => subjectOrder[a.subject] - subjectOrder[b.subject])
-        : shuffleArray(selected);
+    // Always keep sections ordered cleanly as Physics -> Chemistry -> Mathematics
+    // so Physics starts at Q1 followed contiguously by Chemistry and Mathematics
+    // while keeping questions within each subject shuffled.
+    const orderedQuestions = [...selected].sort(
+      (a, b) => subjectOrder[a.subject] - subjectOrder[b.subject]
+    );
 
     const actualSubjects = (["Physics", "Chemistry", "Mathematics"] as Subject[]).filter((s) =>
       orderedQuestions.some((q) => q.subject === s)

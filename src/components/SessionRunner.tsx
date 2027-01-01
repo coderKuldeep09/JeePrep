@@ -1259,7 +1259,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               }
             }}
             items={(presentSubjects.length > 1 ? ["All", ...presentSubjects] : presentSubjects).map(
-              (subj) => ({ id: subj, label: subj })
+              (subj) => ({
+                id: subj,
+                label:
+                  subj === "All"
+                    ? `All (${attempts.length})`
+                    : `${subj} (${attempts.filter((a) => a.question?.subject === subj).length})`,
+              })
             )}
           />
         </div>

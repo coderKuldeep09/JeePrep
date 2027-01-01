@@ -182,39 +182,90 @@ function preCleanInput(raw: string): string {
   );
 }
 
+const HF_DIAGRAM_PREFIX = "https://huggingface.co/datasets/soughed/jee-main-questions/";
+const IMG_PLACEHOLDER_RE = /\u0000IMG_(\d+)\u0000/g;
+
+function renderImageTag(alt: string, rawUrl: string): string {
+  const safeAlt = alt
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const safeRaw = rawUrl
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const displaySrc = rawUrl.startsWith(HF_DIAGRAM_PREFIX)
+    ? `/api/diagram?u=${encodeURIComponent(rawUrl)}`
+    : safeRaw;
+
+  return `<img src="${displaySrc}" data-raw="${safeRaw}" alt="${safeAlt}" loading="lazy" onerror="if(!this.dataset.fb&&this.dataset.raw){this.dataset.fb='1';this.src=this.dataset.raw;}else{this.style.display='none';}" class="my-3 block max-h-80 w-auto max-w-full rounded-xl border border-[#36271C] bg-white p-2.5 object-contain shadow-sm" />`;
+}
+
 function renderInlineAndDisplay(input: string): string {
-  const tokens: Array<{ type: "text" | "inline" | "display"; content: string }> = [];
+  // Isolate Markdown images before $...$ math parsing so stray unclosed $ never swallows a diagram
+  const extractedImages: Array<{ alt: string; url: string }> = [];
+  const shielded = input.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_m, alt: string, url: string) => {
+    const idx = extractedImages.length;
+    extractedImages.push({ alt, url });
+    return `\n\u0000IMG_${idx}\u0000\n`;
+  });
+
+  const tokens: Array<{ type: "text" | "inline" | "display" | "img"; content: string }> = [];
   let i = 0;
 
-  while (i < input.length) {
-    if (input[i] === "$" && input[i + 1] === "$") {
-      const end = input.indexOf("$$", i + 2);
-      if (end !== -1) {
-        tokens.push({ type: "display", content: input.slice(i + 2, end) });
+  while (i < shielded.length) {
+    if (shielded[i] === "\u0000" && shielded.startsWith("\u0000IMG_", i)) {
+      const endMarker = shielded.indexOf("\u0000", i + 5);
+      if (endMarker !== -1) {
+        tokens.push({ type: "img", content: shielded.slice(i + 5, endMarker) });
+        i = endMarker + 1;
+        continue;
+      }
+    }
+    if (shielded[i] === "$" && shielded[i + 1] === "$") {
+      const end = shielded.indexOf("$$", i + 2);
+      if (end !== -1 && !shielded.slice(i + 2, end).includes("\u0000IMG_")) {
+        tokens.push({ type: "display", content: shielded.slice(i + 2, end) });
         i = end + 2;
         continue;
       }
     }
-    if (input[i] === "$") {
-      const end = input.indexOf("$", i + 1);
-      if (end !== -1 && !input.slice(i + 1, end).includes("\n")) {
-        tokens.push({ type: "inline", content: input.slice(i + 1, end) });
+    if (shielded[i] === "$") {
+      const end = shielded.indexOf("$", i + 1);
+      if (
+        end !== -1 &&
+        !shielded.slice(i + 1, end).includes("\n") &&
+        !shielded.slice(i + 1, end).includes("\u0000IMG_")
+      ) {
+        tokens.push({ type: "inline", content: shielded.slice(i + 1, end) });
         i = end + 1;
         continue;
       }
     }
-    const nextDollar = input.indexOf("$", i + 1);
-    if (nextDollar === -1) {
-      tokens.push({ type: "text", content: input.slice(i) });
+    const nextDollar = shielded.indexOf("$", i + 1);
+    const nextImg = shielded.indexOf("\u0000IMG_", i + 1);
+    let nextBreak = -1;
+    if (nextDollar !== -1 && nextImg !== -1) nextBreak = Math.min(nextDollar, nextImg);
+    else if (nextDollar !== -1) nextBreak = nextDollar;
+    else if (nextImg !== -1) nextBreak = nextImg;
+
+    if (nextBreak === -1) {
+      tokens.push({ type: "text", content: shielded.slice(i) });
       break;
     } else {
-      tokens.push({ type: "text", content: input.slice(i, nextDollar) });
-      i = nextDollar;
+      tokens.push({ type: "text", content: shielded.slice(i, nextBreak) });
+      i = nextBreak;
     }
   }
 
   return tokens
     .map((tok) => {
+      if (tok.type === "img") {
+        const entry = extractedImages[Number(tok.content)];
+        return entry ? renderImageTag(entry.alt, entry.url) : "";
+      }
       if (tok.type === "display") {
         return renderTexSegment(tok.content, true);
       }
@@ -222,13 +273,13 @@ function renderInlineAndDisplay(input: string): string {
         return renderTexSegment(tok.content, false);
       }
       return tok.content
+        .replace(IMG_PLACEHOLDER_RE, (_m, idxStr: string) => {
+          const entry = extractedImages[Number(idxStr)];
+          return entry ? renderImageTag(entry.alt, entry.url) : "";
+        })
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(
-          /!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,
-          '<img src="$2" alt="$1" loading="lazy" class="my-2.5 max-h-72 max-w-full rounded-xl border border-[#36271C] bg-[#FAF6F0] p-2" />'
-        )
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         .replace(/\n/g, "<br />");
     })

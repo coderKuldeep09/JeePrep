@@ -18,7 +18,7 @@ interface LoginClientProps {
 
 const ERROR_MESSAGES: Record<string, string> = {
   google_not_configured:
-    "Google OAuth credentials (GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET) are not configured yet on the server.",
+    "Google OAuth credentials are not saved yet. Admin can add Google Client ID & Secret in Admin Console -> Overview (or Vercel Env Vars) with callback /api/auth/google/callback.",
   google_cancelled: "Google sign-in was cancelled. You can sign in with email and password below.",
   google_state_invalid: "Security verification expired during Google sign-in. Please try again.",
   google_token_failed: "Google token exchange failed. Verify Client Secret and Redirect URI.",
@@ -268,24 +268,35 @@ export function LoginClient({
                   </button>
                 </form>
 
-                {googleConfigured && (
-                  <>
-                    <div className="relative flex items-center justify-center">
-                      <div className="border-t border-[#36271C] w-full" />
-                      <span className="px-3 bg-[#1A130D] text-[11px] font-semibold text-[#8E7C6A] uppercase tracking-wider">
-                        or
-                      </span>
-                      <div className="border-t border-[#36271C] w-full" />
-                    </div>
+                <div className="relative flex items-center justify-center">
+                  <div className="border-t border-[#36271C] w-full" />
+                  <span className="px-3 bg-[#1A130D] text-[11px] font-semibold text-[#8E7C6A] uppercase tracking-wider">
+                    or
+                  </span>
+                  <div className="border-t border-[#36271C] w-full" />
+                </div>
 
-                    <a
-                      href="/api/auth/google"
-                      className="w-full py-2 px-4 rounded-xl bg-[#120D09] hover:bg-[#1E1610] border border-[#3E2D20] hover:border-[#E5A93C]/50 text-sm font-bold text-[#F6EFE6] flex items-center justify-center transition-colors"
-                    >
-                      Continue with Google
-                    </a>
-                  </>
-                )}
+                <a
+                  href={
+                    nextPath
+                      ? `/api/auth/google?next=${encodeURIComponent(nextPath)}`
+                      : "/api/auth/google"
+                  }
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#120D09] hover:bg-[#1E1610] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-sm font-bold text-[#F6EFE6] flex items-center justify-center gap-2.5 transition-all"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#120D09] text-xs font-black tracking-tighter"
+                  >
+                    G
+                  </span>
+                  <span>Continue with Google</span>
+                  {!googleConfigured && (
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#2B1F16] text-[#AB9884]">
+                      Setup needed
+                    </span>
+                  )}
+                </a>
 
                 <div className="text-center text-[11px] text-[#AB9884]">
                   Want to explore features first?{" "}

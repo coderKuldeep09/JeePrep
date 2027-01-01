@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentUser, isGoogleOAuthConfigured } from "@/lib/auth";
+import { getCurrentUser, resolveGoogleOAuthConfig } from "@/lib/auth";
 import { LoginClient } from "@/components/LoginClient";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +26,11 @@ export default async function LoginPage({
     redirect(safeNext || (user.role === "admin" ? "/admin" : "/dashboard"));
   }
 
+  const googleOAuth = await resolveGoogleOAuthConfig();
+
   return (
     <LoginClient
-      googleConfigured={isGoogleOAuthConfigured()}
+      googleConfigured={googleOAuth.configured}
       initialTab={query.tab === "register" ? "register" : "login"}
       oauthError={query.error ?? null}
       nextPath={safeNext}

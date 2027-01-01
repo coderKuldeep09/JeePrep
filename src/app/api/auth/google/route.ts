@@ -3,26 +3,30 @@ import { NextResponse } from "next/server";
 import {
   createOAuthStateToken,
   getGoogleRedirectUri,
+  getRequestOrigin,
   GOOGLE_STATE_COOKIE_NAME,
-  isGoogleOAuthConfigured,
   isHttpsRequest,
+  resolveGoogleOAuthConfig,
+  sanitizeNextPath,
 } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const origin = url.origin;
+  const origin = getRequestOrigin(req);
+  const safeNext = sanitizeNextPath(url.searchParams.get("next"));
 
-  if (!isGoogleOAuthConfigured()) {
-    return NextResponse.redirect(`${origin}/login?error=google_not_configured`);
+  const oauthConfig = await resolveGoogleOAuthConfig();
+  if (!oauthConfig.configured) {
+    const nextSuffix = safeNext ? `&next=${encodeURIComponent(safeNext)}` : "";
+    return NextResponse.redirect(`${origin}/login?error=google_not_configured${nextSuffix}`);
   }
 
-  const clientId = process.env.GOOGLE_CLIENT_ID!.trim();
   const redirectUri = getGoogleRedirectUri(req);
   const nonce = crypto.randomBytes(16).toString("hex");
-  const stateToken = await createOAuthStateToken(nonce);
+  const stateToken = await createOAuthStateToken(nonce, safeNext);
 
   const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  authUrl.searchParams.set("client_id", clientId);
+  authUrl.searchParams.set("client_id", oauthConfig.clientId);
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("response_type", "code");
   authUrl.searchParams.set("scope", "openid email profile");

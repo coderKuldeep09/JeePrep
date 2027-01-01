@@ -220,6 +220,22 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
 
+  // Google OAuth settings state
+  const [oauthState, setOauthState] = useState<{
+    configured: boolean;
+    source: "env" | "db" | "none";
+    secretPreview: string;
+    redirectUri: string;
+  }>({
+    configured: false,
+    source: "none",
+    secretPreview: "",
+    redirectUri: "",
+  });
+  const [oauthClientId, setOauthClientId] = useState("");
+  const [oauthClientSecret, setOauthClientSecret] = useState("");
+  const [oauthSaving, setOauthSaving] = useState(false);
+
   // Questions state
   const [questions, setQuestions] = useState<Question[]>([]);
   const [qTotal, setQTotal] = useState(0);
@@ -316,14 +332,67 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
   const loadOverview = useCallback(async () => {
     setOverviewLoading(true);
     try {
-      const res = await fetch("/api/admin/overview");
-      if (res.ok) {
-        setOverview(await res.json());
+      const [ovRes, oauthRes] = await Promise.all([
+        fetch("/api/admin/overview"),
+        fetch("/api/admin/settings"),
+      ]);
+      if (ovRes.ok) {
+        setOverview(await ovRes.json());
+      }
+      if (oauthRes.ok) {
+        const sData = await oauthRes.json();
+        setOauthState({
+          configured: Boolean(sData.configured),
+          source: sData.source ?? "none",
+          secretPreview: sData.secretPreview ?? "",
+          redirectUri: sData.redirectUri ?? "",
+        });
+        setOauthClientId(sData.clientId ?? "");
       }
     } finally {
       setOverviewLoading(false);
     }
   }, []);
+
+  async function saveGoogleOAuth(clear = false) {
+    setOauthSaving(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          clear
+            ? { googleClientId: "", clear: true }
+            : {
+                googleClientId: oauthClientId.trim(),
+                googleClientSecret: oauthClientSecret.trim() || undefined,
+              }
+        ),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify("err", data.error || "Failed to update Google OAuth settings.");
+        return;
+      }
+      setOauthState({
+        configured: Boolean(data.configured),
+        source: data.source ?? "none",
+        secretPreview: data.secretPreview ?? "",
+        redirectUri: data.redirectUri ?? oauthState.redirectUri,
+      });
+      setOauthClientId(data.clientId ?? "");
+      setOauthClientSecret("");
+      notify(
+        "ok",
+        clear
+          ? "Cleared DB Google OAuth credentials."
+          : "Google OAuth settings saved. Continue with Google is now live on /login!"
+      );
+      void loadOverview();
+    } finally {
+      setOauthSaving(false);
+    }
+  }
 
   const loadQuestions = useCallback(async () => {
     setQLoading(true);
@@ -788,7 +857,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
           { id: "overview", label: "Overview & Activity" },
           { id: "reports", label: `Live Reports (${overview?.counts.totalSessions ?? reportsSummary.totalReports})` },
           { id: "users", label: `Students & Users (${overview?.counts.totalUsers ?? "..."})` },
-          { id: "questions", label: `Questions (${overview?.counts.totalQuestions ?? "13.4k+"})` },
+          { id: "questions", label: `Questions (${overview?.counts.totalQuestions ?? "14.8k+"})` },
           { id: "papers", label: `PYQ Papers (${overview?.counts.totalPapers ?? "..."})` },
           { id: "notes", label: `Study Notes (${overview?.counts.totalNotes ?? "..."})` },
         ]}
@@ -1047,6 +1116,109 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Google OAuth 2.0 Settings */}
+              <div className="espresso-card rounded-2xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-[#F6EFE6]">
+                      Google OAuth 2.0 Sign-In Configuration
+                    </h2>
+                    <p className="text-xs text-[#AB9884] mt-0.5">
+                      Save Google Cloud OAuth credentials here (takes effect instantly without redeploy) or via Vercel Env Vars.
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                      oauthState.configured
+                        ? "bg-[#132920] border-[#38C993]/40 text-[#9CF2CF]"
+                        : "bg-[#241B14] border-[#E5A93C]/30 text-[#F4BE52]"
+                    }`}
+                  >
+                    {oauthState.configured
+                      ? `Active (${oauthState.source === "env" ? "Env Vars" : "Admin DB"})`
+                      : "Setup Required"}
+                  </span>
+                </div>
+
+                {oauthState.redirectUri && (
+                  <div className="rounded-xl bg-[#16100B] border border-[#2B1F16] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[#8E7C6A] font-semibold mr-2">
+                        Authorized Redirect URI:
+                      </span>
+                      <code className="text-[#F4BE52] break-all select-all">
+                        {oauthState.redirectUri}
+                      </code>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-[#AB9884]">
+                      Google Client ID
+                    </label>
+                    <input
+                      type="text"
+                      value={oauthClientId}
+                      onChange={(e) => setOauthClientId(e.target.value)}
+                      placeholder="123456789-xxxx.apps.googleusercontent.com"
+                      disabled={oauthState.source === "env"}
+                      className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-xs text-[#F6EFE6] placeholder:text-[#7B6958] outline-none disabled:opacity-60"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-[#AB9884]">
+                      Google Client Secret{" "}
+                      {oauthState.secretPreview && (
+                        <span className="normal-case text-[#38C993] font-semibold">
+                          (Saved: {oauthState.secretPreview})
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      type="password"
+                      value={oauthClientSecret}
+                      onChange={(e) => setOauthClientSecret(e.target.value)}
+                      placeholder={
+                        oauthState.secretPreview
+                          ? "Leave blank to keep saved secret"
+                          : "GOCSPX-..."
+                      }
+                      disabled={oauthState.source === "env"}
+                      className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-xs text-[#F6EFE6] placeholder:text-[#7B6958] outline-none disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                {oauthState.source === "env" ? (
+                  <p className="text-[11px] text-[#38C993]">
+                    Managed via server environment variables (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`).
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <MagneticButton
+                      type="button"
+                      disabled={oauthSaving}
+                      onClick={() => saveGoogleOAuth(false)}
+                      className="px-4 py-2 rounded-xl gradient-btn-brand text-xs font-extrabold disabled:opacity-60"
+                    >
+                      {oauthSaving ? "Saving..." : "Save Google OAuth"}
+                    </MagneticButton>
+                    {oauthState.source === "db" && (
+                      <button
+                        type="button"
+                        disabled={oauthSaving}
+                        onClick={() => saveGoogleOAuth(true)}
+                        className="px-3.5 py-2 rounded-xl border border-[#3E2D20] bg-[#16100B] hover:border-[#EF6B63]/50 text-xs font-semibold text-[#EF6B63] disabled:opacity-60"
+                      >
+                        Clear Saved Credentials
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

@@ -14,6 +14,15 @@ export const DEFAULT_ASPIRANT_EMAIL = "aspirant@jeeprep.in";
 declare global {
   // eslint-disable-next-line no-var
   var __jeeAuthSecret: string | undefined;
+  // eslint-disable-next-line no-var
+  var __jeeGoogleOAuthCache:
+    | {
+        clientId: string;
+        clientSecret: string;
+        source: "env" | "db" | "none";
+        expiresAt: number;
+      }
+    | undefined;
 }
 
 interface RawUserRow {
@@ -159,9 +168,24 @@ export async function verifySessionToken(token: string): Promise<TokenPayload | 
   }
 }
 
-export async function createOAuthStateToken(nonce: string): Promise<string> {
+export function sanitizeNextPath(nextPath?: string | null): string | null {
+  if (!nextPath) return null;
+  const trimmed = nextPath.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+  return trimmed;
+}
+
+export async function createOAuthStateToken(
+  nonce: string,
+  nextPath?: string | null
+): Promise<string> {
   const secret = await resolveAuthSecret();
-  const payload = { nonce, exp: Date.now() + 10 * 60 * 1000 };
+  const safeNext = sanitizeNextPath(nextPath);
+  const payload = {
+    nonce,
+    next: safeNext ?? undefined,
+    exp: Date.now() + 10 * 60 * 1000,
+  };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto
     .createHmac("sha256", secret)
@@ -170,9 +194,11 @@ export async function createOAuthStateToken(nonce: string): Promise<string> {
   return `${encoded}.${sig}`;
 }
 
-export async function verifyOAuthStateToken(token: string): Promise<boolean> {
+export async function verifyOAuthStatePayload(
+  token: string
+): Promise<{ valid: boolean; nextPath: string | null }> {
   const parts = token.split(".");
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return { valid: false, nextPath: null };
   const [encoded, sig] = parts;
   const secret = await resolveAuthSecret();
   const expectedSig = crypto
@@ -181,18 +207,32 @@ export async function verifyOAuthStateToken(token: string): Promise<boolean> {
     .digest("base64url");
   const sigBuf = Buffer.from(sig, "utf8");
   const expBuf = Buffer.from(expectedSig, "utf8");
-  if (sigBuf.length !== expBuf.length) return false;
-  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+  if (sigBuf.length !== expBuf.length) return { valid: false, nextPath: null };
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return { valid: false, nextPath: null };
 
   try {
     const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as {
       nonce?: string;
+      next?: string;
       exp?: number;
     };
-    return Boolean(parsed.nonce && parsed.exp && Date.now() <= parsed.exp);
+    const valid = Boolean(parsed.nonce && parsed.exp && Date.now() <= parsed.exp);
+    return {
+      valid,
+      nextPath: valid ? sanitizeNextPath(parsed.next) : null,
+    };
   } catch {
-    return false;
+    return { valid: false, nextPath: null };
   }
+}
+
+export async function verifyOAuthStateToken(token: string): Promise<boolean> {
+  const res = await verifyOAuthStatePayload(token);
+  return res.valid;
+}
+
+export function clearGoogleOAuthCache(): void {
+  global.__jeeGoogleOAuthCache = undefined;
 }
 
 export function isGoogleOAuthConfigured(): boolean {
@@ -201,17 +241,73 @@ export function isGoogleOAuthConfigured(): boolean {
   );
 }
 
+/** Resolve Google OAuth credentials from environment variables first, falling back to DB app_settings. */
+export async function resolveGoogleOAuthConfig(): Promise<{
+  clientId: string;
+  clientSecret: string;
+  configured: boolean;
+  source: "env" | "db" | "none";
+}> {
+  const envId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
+  const envSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+  if (envId && envSecret) {
+    return { clientId: envId, clientSecret: envSecret, configured: true, source: "env" };
+  }
+
+  const cached = global.__jeeGoogleOAuthCache;
+  if (cached && Date.now() < cached.expiresAt) {
+    return {
+      clientId: cached.clientId,
+      clientSecret: cached.clientSecret,
+      configured: Boolean(cached.clientId && cached.clientSecret),
+      source: cached.source,
+    };
+  }
+
+  try {
+    const db = await getDb();
+    const rows = await db.queryAll<{ key: string; value: string }>(
+      "SELECT key, value FROM app_settings WHERE key IN (?, ?)",
+      ["google_client_id", "google_client_secret"]
+    );
+    const map = new Map(rows.map((r) => [r.key, r.value?.trim() || ""]));
+    const clientId = envId || map.get("google_client_id") || "";
+    const clientSecret = envSecret || map.get("google_client_secret") || "";
+    const source: "env" | "db" | "none" =
+      clientId && clientSecret ? "db" : "none";
+
+    global.__jeeGoogleOAuthCache = {
+      clientId,
+      clientSecret,
+      source,
+      expiresAt: Date.now() + 60_000,
+    };
+
+    return {
+      clientId,
+      clientSecret,
+      configured: Boolean(clientId && clientSecret),
+      source,
+    };
+  } catch {
+    return { clientId: "", clientSecret: "", configured: false, source: "none" };
+  }
+}
+
+export function getRequestOrigin(req: Request): string {
+  const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+  return new URL(req.url).origin;
+}
+
 export function getGoogleRedirectUri(req: Request): string {
   if (process.env.GOOGLE_REDIRECT_URI?.trim()) {
     return process.env.GOOGLE_REDIRECT_URI.trim();
   }
-  const forwardedHost = req.headers.get("x-forwarded-host");
-  const forwardedProto = req.headers.get("x-forwarded-proto") || "https";
-  if (forwardedHost) {
-    return `${forwardedProto}://${forwardedHost}/api/auth/google/callback`;
-  }
-  const url = new URL(req.url);
-  return `${url.origin}/api/auth/google/callback`;
+  return `${getRequestOrigin(req)}/api/auth/google/callback`;
 }
 
 export const getCurrentUser = cache(async (): Promise<User | null> => {

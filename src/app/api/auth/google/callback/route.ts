@@ -7,17 +7,18 @@ import { recordUserLogin } from "@/lib/login-audit";
 import {
   createSessionToken,
   getGoogleRedirectUri,
+  getRequestOrigin,
   GOOGLE_STATE_COOKIE_NAME,
-  isGoogleOAuthConfigured,
   mapUserRow,
+  resolveGoogleOAuthConfig,
   SESSION_COOKIE_NAME,
   setSessionCookieOptions,
-  verifyOAuthStateToken,
+  verifyOAuthStatePayload,
 } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const origin = url.origin;
+  const origin = getRequestOrigin(req);
 
   const failRedirect = (reason: string) => {
     const res = NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(reason)}`);
@@ -25,7 +26,8 @@ export async function GET(req: Request) {
     return res;
   };
 
-  if (!isGoogleOAuthConfigured()) {
+  const oauthConfig = await resolveGoogleOAuthConfig();
+  if (!oauthConfig.configured) {
     return failRedirect("google_not_configured");
   }
 
@@ -39,7 +41,12 @@ export async function GET(req: Request) {
   const cookieStore = await cookies();
   const storedState = cookieStore.get(GOOGLE_STATE_COOKIE_NAME)?.value;
 
-  if (!code || !state || !storedState || state !== storedState || !(await verifyOAuthStateToken(state))) {
+  const statePayload =
+    code && state && storedState && state === storedState
+      ? await verifyOAuthStatePayload(state)
+      : { valid: false, nextPath: null };
+
+  if (!statePayload.valid || !code) {
     return failRedirect("google_state_invalid");
   }
 
@@ -49,8 +56,8 @@ export async function GET(req: Request) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         code,
-        client_id: process.env.GOOGLE_CLIENT_ID!.trim(),
-        client_secret: process.env.GOOGLE_CLIENT_SECRET!.trim(),
+        client_id: oauthConfig.clientId,
+        client_secret: oauthConfig.clientSecret,
         redirect_uri: getGoogleRedirectUri(req),
         grant_type: "authorization_code",
       }),
@@ -126,14 +133,23 @@ export async function GET(req: Request) {
       if (!Boolean(Number(row.is_active ?? 1))) {
         return failRedirect("account_deactivated");
       }
-      await db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", [now, row.id]);
+      if (!row.name?.trim() || row.name === "JEE Aspirant") {
+        await db.execute("UPDATE users SET last_login_at = ?, name = ? WHERE id = ?", [
+          now,
+          displayName,
+          row.id,
+        ]);
+        row.name = displayName;
+      } else {
+        await db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", [now, row.id]);
+      }
     }
 
     await recordUserLogin(db, row.id, "google", req, now);
 
     const user = mapUserRow({ ...row, last_login_at: now });
     const sessionToken = await createSessionToken(user.id, user.email, user.role);
-    const dest = user.role === "admin" ? "/admin" : "/dashboard";
+    const dest = statePayload.nextPath || (user.role === "admin" ? "/admin" : "/dashboard");
     const res = NextResponse.redirect(`${origin}${dest}`);
     res.cookies.set(GOOGLE_STATE_COOKIE_NAME, "", { httpOnly: true, path: "/", maxAge: 0 });
     res.cookies.set(SESSION_COOKIE_NAME, sessionToken, setSessionCookieOptions(req));

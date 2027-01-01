@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   HoldConfirmButton,
   OriginSelect,
+  PortalSkeletonLayout,
   SearchExpandInput,
   TabPillGlide,
   ToggleSquash,
@@ -196,6 +197,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   async function handleStart() {
     setError(null);
     setStarting(true);
+    const t0 = performance.now();
     try {
       const res = await fetch("/api/sessions", {
         method: "POST",
@@ -233,6 +235,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           // ignore storage quota failures
         }
       }
+      const elapsed = performance.now() - t0;
+      if (elapsed < 100) {
+        await new Promise((r) => window.setTimeout(r, 100 - elapsed));
+      }
       router.push(`/session/${data.sessionId}`);
     } catch {
       setError("Network error while starting session.");
@@ -255,6 +261,15 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
   return (
     <div className="space-y-8 animate-reveal">
+      {starting && (
+        <div className="fixed inset-0 z-50 bg-[#0D0907]/92 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8">
+          <div className="w-full max-w-5xl">
+            <PortalSkeletonLayout
+              label={`Preparing ${isMock ? "NTA CBT Mock Test" : "Practice Studio"} (${numQuestions}Q)...`}
+            />
+          </div>
+        </div>
+      )}
       {/* Spacious Header Banner */}
       <div className="gradient-frame-brand p-[2px] rounded-[30px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
         <div className="soft-blush-card rounded-[28px] px-6 py-7 sm:px-9 sm:py-8">

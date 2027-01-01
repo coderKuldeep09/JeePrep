@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -1074,7 +1074,7 @@ export function LiquidBookmarkButton({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. Skeleton Handoff Card ("the shine leaves the real content behind")      */
+/* 2. Skeleton Handoff Card & Hook (0.1s smooth tab / route handoff)          */
 /* -------------------------------------------------------------------------- */
 export function SkeletonHandoff({ lines = 3 }: { lines?: number }) {
   return (
@@ -1088,6 +1088,81 @@ export function SkeletonHandoff({ lines = 3 }: { lines?: number }) {
       ))}
     </div>
   );
+}
+
+export function PortalSkeletonLayout({
+  label,
+  compact = false,
+}: {
+  label?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className="space-y-5 py-1 animate-handoff-enter" role="status" aria-live="polite">
+      {!compact && (
+        <div className="espresso-card rounded-3xl p-6 sm:p-8 space-y-4">
+          {label ? (
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E5A93C]">
+              <span className="h-2 w-2 rounded-full bg-[#E5A93C] animate-pulse" />
+              <span>{label}</span>
+            </div>
+          ) : (
+            <div className="h-3.5 w-36 rounded-lg skeleton-shimmer" />
+          )}
+          <div className="h-7 w-2/3 max-w-md rounded-xl skeleton-shimmer" />
+          <div className="h-4 w-full max-w-xl rounded-lg skeleton-shimmer" />
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <SkeletonHandoff lines={3} />
+        <SkeletonHandoff lines={3} />
+        <SkeletonHandoff lines={3} />
+      </div>
+      {!compact && (
+        <div className="espresso-card rounded-3xl p-6 space-y-3">
+          <div className="h-5 w-48 rounded-lg skeleton-shimmer" />
+          <div className="h-4 w-full rounded-lg skeleton-shimmer" />
+          <div className="h-4 w-5/6 rounded-lg skeleton-shimmer" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Triggers a 100ms (0.1s) skeleton handoff on tab switch so TabPillGlide slides cleanly
+ * while avoiding main-thread contention from synchronous heavy panel mounts.
+ */
+export function useTabHandoff<T>(initialTab: T, durationMs = 100) {
+  const [tab, setTab] = useState<T>(initialTab);
+  const [handingOff, setHandingOff] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const switchTab = useCallback(
+    (nextTab: T) => {
+      setTab((prev) => {
+        if (prev === nextTab) return prev;
+        if (timerRef.current) window.clearTimeout(timerRef.current);
+        setHandingOff(true);
+        timerRef.current = window.setTimeout(() => {
+          timerRef.current = null;
+          startTransition(() => {
+            setHandingOff(false);
+          });
+        }, durationMs);
+        return nextTab;
+      });
+    },
+    [durationMs]
+  );
+
+  return [tab, handingOff, switchTab] as const;
 }
 
 /* -------------------------------------------------------------------------- */

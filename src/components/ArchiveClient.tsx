@@ -6,8 +6,10 @@ import Link from "next/link";
 import {
   LiquidBookmarkButton,
   OriginSelect,
+  PortalSkeletonLayout,
   SearchExpandInput,
   TabPillGlide,
+  useTabHandoff,
 } from "./MotionPrimitives";
 import { STUDY_NOTES_DATA, type StudyNoteItem } from "@/db/notes-data";
 import type { Difficulty, PyqPaper, Question, QuestionType, StudyNote, Subject } from "@/types";
@@ -18,7 +20,9 @@ const MathText = dynamic(() => import("./MathText").then((m) => m.MathText), {
 });
 
 export function ArchiveClient() {
-  const [tab, setTab] = useState<"papers" | "notes" | "bank" | "bookmarks">("papers");
+  const [tab, tabHandingOff, switchTab] = useTabHandoff<
+    "papers" | "notes" | "bank" | "bookmarks"
+  >("papers", 100);
 
   // Notes state
   const [notes, setNotes] = useState<StudyNote[]>(STUDY_NOTES_DATA);
@@ -277,7 +281,7 @@ export function ArchiveClient() {
               <button
                 type="button"
                 onClick={() => {
-                  setTab("notes");
+                  switchTab("notes");
                   setNoteSubject("Physics");
                 }}
                 className="px-3.5 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold transition-colors"
@@ -287,7 +291,7 @@ export function ArchiveClient() {
               <button
                 type="button"
                 onClick={() => {
-                  setTab("notes");
+                  switchTab("notes");
                   setNoteSubject("Chemistry");
                 }}
                 className="px-3.5 py-2 rounded-xl bg-[#211811] border border-[#36271C] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-semibold transition-colors"
@@ -297,7 +301,7 @@ export function ArchiveClient() {
               <button
                 type="button"
                 onClick={() => {
-                  setTab("notes");
+                  switchTab("notes");
                   setNoteSubject("Mathematics");
                 }}
                 className="gradient-btn-brand px-3.5 py-2 rounded-xl text-xs font-extrabold"
@@ -313,7 +317,7 @@ export function ArchiveClient() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabPillGlide
           activeId={tab}
-          onSelect={(id) => setTab(id as "papers" | "notes" | "bank" | "bookmarks")}
+          onSelect={(id) => switchTab(id as "papers" | "notes" | "bank" | "bookmarks")}
           items={[
             {
               id: "papers",
@@ -347,8 +351,10 @@ export function ArchiveClient() {
         </div>
       </div>
 
+      {tabHandingOff && <PortalSkeletonLayout compact />}
+
       {/* TAB 1: 192 PYQ PDFs */}
-      {tab === "papers" && (
+      {!tabHandingOff && tab === "papers" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap md:flex-nowrap gap-3 items-center">
             <OriginSelect
@@ -467,7 +473,7 @@ export function ArchiveClient() {
       )}
 
       {/* TAB 2: INTERACTIVE QUESTION BANK */}
-      {tab === "bank" && (
+      {!tabHandingOff && tab === "bank" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap md:flex-nowrap gap-3 items-center">
             <OriginSelect
@@ -583,7 +589,7 @@ export function ArchiveClient() {
       )}
 
       {/* TAB: STUDY NOTES PDFs (39) */}
-      {tab === "notes" && (
+      {!tabHandingOff && tab === "notes" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap sm:flex-nowrap gap-3 items-center">
             <OriginSelect
@@ -681,7 +687,7 @@ export function ArchiveClient() {
       )}
 
       {/* TAB 3: BOOKMARKS */}
-      {tab === "bookmarks" && (
+      {!tabHandingOff && tab === "bookmarks" && (
         <div className="space-y-4">
           {bookmarks.length === 0 ? (
             <div className="espresso-card rounded-2xl p-10 text-center text-sm text-[#AB9884]">

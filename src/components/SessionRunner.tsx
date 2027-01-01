@@ -11,6 +11,7 @@ import {
   OriginSelect,
   SkeletonHandoff,
   TabPillGlide,
+  useTabHandoff,
 } from "./MotionPrimitives";
 import {
   findSessionInBrowserBackup,
@@ -98,13 +99,14 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   const questionStartRef = useRef<number>(Date.now());
 
   // UI states
-  const [subjectFilter, setSubjectFilter] = useState<string>("All");
+  const [subjectFilter, subjectHandingOff, switchSubjectTab] = useTabHandoff<string>("All", 100);
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
 
   // Completed review filters & View Sol toggles
-  const [reviewStatusFilter, setReviewStatusFilter] = useState<string>("All");
+  const [reviewStatusFilter, reviewHandingOff, switchReviewStatusTab] =
+    useTabHandoff<string>("All", 100);
   const [reviewSubjectFilter, setReviewSubjectFilter] = useState<string>("All");
   const [reviewDifficultyFilter, setReviewDifficultyFilter] = useState<string>("All");
   const [openAttemptSolIds, setOpenAttemptSolIds] = useState<Set<number>>(new Set());
@@ -595,7 +597,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             <span className="text-xs font-bold text-[#AB9884] uppercase mr-1">Filter Solutions:</span>
             <TabPillGlide
               activeId={reviewStatusFilter}
-              onSelect={setReviewStatusFilter}
+              onSelect={switchReviewStatusTab}
               items={["All", "Correct", "Wrong", "Unattempted", "Marked"].map((st) => ({
                 id: st,
                 label: st,
@@ -964,7 +966,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               )}
             </div>
           ) : null}
-          {filteredReview.map((a) => {
+          {reviewHandingOff ? (
+            <div className="space-y-3 animate-handoff-enter">
+              <SkeletonHandoff lines={3} />
+              <SkeletonHandoff lines={3} />
+            </div>
+          ) : (
+            filteredReview.map((a) => {
             const q = a.question!;
             const isBookmarked = bookmarkedIds.has(q.id);
             const isAttempted = a.user_answer !== null && a.user_answer.trim() !== "";
@@ -1139,7 +1147,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                 )}
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </div>
     );
@@ -1252,7 +1261,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
           <TabPillGlide
             activeId={subjectFilter}
             onSelect={(subj) => {
-              setSubjectFilter(subj);
+              switchSubjectTab(subj);
               if (subj !== "All") {
                 const firstIdx = attempts.findIndex((a) => a.question?.subject === subj);
                 if (firstIdx !== -1) jumpToQuestion(firstIdx);
@@ -1275,6 +1284,12 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Question Card */}
         <div className="lg:col-span-8 espresso-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          {subjectHandingOff ? (
+            <div className="space-y-4 animate-handoff-enter">
+              <SkeletonHandoff lines={3} />
+              <SkeletonHandoff lines={2} />
+            </div>
+          ) : (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#36271C]">
               <div className="flex flex-wrap items-center gap-2">
@@ -1443,6 +1458,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               </div>
             )}
           </div>
+          )}
 
           {/* Bottom Controls */}
           <div className="pt-4 border-t border-[#36271C] flex flex-wrap items-center justify-between gap-2">

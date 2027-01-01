@@ -6,8 +6,10 @@ import Link from "next/link";
 import {
   MagneticButton,
   OriginSelect,
+  PortalSkeletonLayout,
   SearchExpandInput,
   TabPillGlide,
+  useTabHandoff,
 } from "./MotionPrimitives";
 import { AdminStudentModal } from "./AdminStudentModal";
 import { AdminSessionModal } from "./AdminSessionModal";
@@ -193,9 +195,9 @@ const EMPTY_Q_FORM: QuestionFormState = {
 };
 
 export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientProps) {
-  const [tab, setTab] = useState<
+  const [tab, tabHandingOff, switchTab] = useTabHandoff<
     "overview" | "reports" | "users" | "questions" | "papers" | "notes"
-  >("overview");
+  >("overview", 100);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [inspectSessionId, setInspectSessionId] = useState<number | null>(null);
@@ -863,12 +865,14 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
           { id: "notes", label: `Study Notes (${overview?.counts.totalNotes ?? "..."})` },
         ]}
         activeId={tab}
-        onSelect={(id) => setTab(id as typeof tab)}
+        onSelect={(id) => switchTab(id as typeof tab)}
         persistenceKey="admin-tabs"
       />
 
+      {tabHandingOff && <PortalSkeletonLayout compact />}
+
       {/* TAB 1: OVERVIEW & ACTIVITY */}
-      {tab === "overview" && (
+      {!tabHandingOff && tab === "overview" && (
         <div className="space-y-6">
           {overviewLoading && !overview ? (
             <div className="espresso-card rounded-2xl p-8 text-sm text-[#AB9884]">
@@ -982,7 +986,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setTab("users")}
+                    onClick={() => switchTab("users")}
                     className="text-xs font-bold text-[#F4BE52] hover:underline"
                   >
                     Manage All Students
@@ -1029,7 +1033,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setTab("reports")}
+                    onClick={() => switchTab("reports")}
                     className="text-xs font-bold text-[#F4BE52] hover:underline"
                   >
                     Open Live Reports Feed
@@ -1264,7 +1268,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
       )}
 
       {/* TAB 2: LIVE REPORTS FEED ACROSS ALL STUDENTS */}
-      {tab === "reports" && (
+      {!tabHandingOff && tab === "reports" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="espresso-card rounded-2xl p-4">
@@ -1499,7 +1503,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
       )}
 
       {/* TAB 3: QUESTIONS MANAGER */}
-      {tab === "questions" && (
+      {!tabHandingOff && tab === "questions" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
             <div className="flex flex-wrap gap-2.5 items-center flex-1 min-w-[260px]">
@@ -1663,7 +1667,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
       )}
 
       {/* TAB 3: PYQ PAPERS MANAGER */}
-      {tab === "papers" && (
+      {!tabHandingOff && tab === "papers" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
             <div className="flex flex-wrap gap-2.5 items-center flex-1">
@@ -1767,7 +1771,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
       )}
 
       {/* TAB 4: STUDY NOTES MANAGER */}
-      {tab === "notes" && (
+      {!tabHandingOff && tab === "notes" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
             <div className="flex flex-wrap gap-2.5 items-center flex-1">
@@ -1869,7 +1873,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
       )}
 
       {/* TAB 5: USERS & ROLES MANAGER */}
-      {tab === "users" && (
+      {!tabHandingOff && tab === "users" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
             <div className="flex flex-wrap gap-2.5 items-center flex-1">

@@ -25,6 +25,7 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
     radius: number;
   }>({ kind: "default", rect: null, radius: 999 });
   const hoverElRef = useRef<HTMLElement | null>(null);
+  const scrollDirtyRef = useRef(false);
   const lastAppliedKindRef = useRef<string>("");
   const lastDimsRef = useRef({ w: 0, h: 0, r: -1 });
   const rafRef = useRef<number | null>(null);
@@ -42,6 +43,45 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
   useEffect(() => {
     if (!enabled) return;
 
+    const resolveTarget = (rawTarget: EventTarget | null, forceRefreshRect = false) => {
+      const el = rawTarget instanceof HTMLElement ? rawTarget : null;
+      if (!el) {
+        hoverElRef.current = null;
+        targetRef.current = { kind: "default", rect: null, radius: 999 };
+        return;
+      }
+
+      if (el.tagName === "IFRAME") {
+        hoverElRef.current = el;
+        targetRef.current = { kind: "hidden", rect: null, radius: 999 };
+        return;
+      }
+
+      const textEl = el.closest(TEXT_SELECTOR) as HTMLElement | null;
+      if (textEl) {
+        if (textEl === hoverElRef.current && !forceRefreshRect) return;
+        hoverElRef.current = textEl;
+        targetRef.current = { kind: "text", rect: textEl.getBoundingClientRect(), radius: 4 };
+        return;
+      }
+
+      const interactive = el.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
+      if (interactive) {
+        if (interactive === hoverElRef.current && !forceRefreshRect) return;
+        const rect = interactive.getBoundingClientRect();
+        const maxW = Math.min(760, window.innerWidth * 0.92);
+        if (rect.width > 0 && rect.height > 0 && rect.width <= maxW && rect.height <= 140) {
+          const parsedR = parseFloat(window.getComputedStyle(interactive).borderRadius) || 12;
+          hoverElRef.current = interactive;
+          targetRef.current = { kind: "interactive", rect, radius: parsedR };
+          return;
+        }
+      }
+
+      hoverElRef.current = null;
+      targetRef.current = { kind: "default", rect: null, radius: 999 };
+    };
+
     const tick = (now: number) => {
       rafRef.current = null;
       const dt = lastFrameTsRef.current
@@ -52,11 +92,31 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
       const m = mouseRef.current;
       const dot = dotRef.current;
       const ring = ringRef.current;
-      const t = targetRef.current;
 
       if (!dot || !ring) return;
 
-      if (!m.visible || t.kind === "hidden") {
+      if (!m.visible) {
+        dot.style.opacity = "0";
+        ring.style.opacity = "0";
+        lastFrameTsRef.current = 0;
+        return;
+      }
+
+      // Drop stale detached elements cleanly
+      if (hoverElRef.current && !hoverElRef.current.isConnected) {
+        hoverElRef.current = null;
+        targetRef.current = { kind: "default", rect: null, radius: 999 };
+      }
+
+      // Re-hit-test stationary cursor once per scroll frame so ring never clings to scrolled-away targets
+      if (scrollDirtyRef.current) {
+        scrollDirtyRef.current = false;
+        const under = document.elementFromPoint(m.x, m.y);
+        resolveTarget(under, true);
+      }
+
+      const t = targetRef.current;
+      if (t.kind === "hidden") {
         dot.style.opacity = "0";
         ring.style.opacity = "0";
         lastFrameTsRef.current = 0;
@@ -78,8 +138,8 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
       if (t.kind === "interactive" && t.rect) {
         const cx = t.rect.left + t.rect.width / 2;
         const cy = t.rect.top + t.rect.height / 2;
-        goalX = cx + (m.x - cx) * 0.12;
-        goalY = cy + (m.y - cy) * 0.12;
+        goalX = cx + (m.x - cx) * 0.1;
+        goalY = cy + (m.y - cy) * 0.1;
         goalW = t.rect.width + 8;
         goalH = t.rect.height + 6;
         goalR = Math.min(24, t.radius + 3);
@@ -92,9 +152,9 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
       }
 
       // Framerate-independent exponential smoothing for silky glide on 60Hz–144Hz displays
-      const posAlpha = 1 - Math.exp(-18 * dt);
-      const sizeAlpha = 1 - Math.exp(-15 * dt);
-      const scaleAlpha = 1 - Math.exp(-20 * dt);
+      const posAlpha = 1 - Math.exp(-20 * dt);
+      const sizeAlpha = 1 - Math.exp(-16 * dt);
+      const scaleAlpha = 1 - Math.exp(-22 * dt);
 
       const cur = ringPosRef.current;
       cur.x += (goalX - cur.x) * posAlpha;
@@ -144,6 +204,7 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
 
       // Converge smoothly to rest at 0% idle CPU
       const settled =
+        !scrollDirtyRef.current &&
         Math.abs(goalX - cur.x) < 0.15 &&
         Math.abs(goalY - cur.y) < 0.15 &&
         Math.abs(goalW - cur.w) < 0.2 &&
@@ -162,45 +223,6 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
         lastFrameTsRef.current = performance.now();
         rafRef.current = requestAnimationFrame(tick);
       }
-    };
-
-    const resolveTarget = (rawTarget: EventTarget | null) => {
-      const el = rawTarget instanceof HTMLElement ? rawTarget : null;
-      if (!el) {
-        hoverElRef.current = null;
-        targetRef.current = { kind: "default", rect: null, radius: 999 };
-        return;
-      }
-      if (el === hoverElRef.current) return;
-
-      if (el.tagName === "IFRAME") {
-        hoverElRef.current = el;
-        targetRef.current = { kind: "hidden", rect: null, radius: 999 };
-        return;
-      }
-
-      const textEl = el.closest(TEXT_SELECTOR) as HTMLElement | null;
-      if (textEl) {
-        if (textEl === hoverElRef.current) return;
-        hoverElRef.current = textEl;
-        targetRef.current = { kind: "text", rect: textEl.getBoundingClientRect(), radius: 4 };
-        return;
-      }
-
-      const interactive = el.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
-      if (interactive) {
-        if (interactive === hoverElRef.current) return;
-        const rect = interactive.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0 && rect.width <= 420 && rect.height <= 120) {
-          const parsedR = parseFloat(window.getComputedStyle(interactive).borderRadius) || 12;
-          hoverElRef.current = interactive;
-          targetRef.current = { kind: "interactive", rect, radius: parsedR };
-          return;
-        }
-      }
-
-      hoverElRef.current = null;
-      targetRef.current = { kind: "default", rect: null, radius: 999 };
     };
 
     const onMove = (e: PointerEvent) => {
@@ -229,27 +251,27 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
     const onLeaveDoc = () => {
       mouseRef.current.visible = false;
       hoverElRef.current = null;
+      targetRef.current = { kind: "default", rect: null, radius: 999 };
       scheduleTick();
     };
 
     const onScroll = () => {
-      if (hoverElRef.current && targetRef.current.kind === "interactive") {
-        targetRef.current.rect = hoverElRef.current.getBoundingClientRect();
-        scheduleTick();
-      }
+      if (!mouseRef.current.visible) return;
+      scrollDirtyRef.current = true;
+      scheduleTick();
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     document.addEventListener("mouseleave", onLeaveDoc);
 
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll, true);
       document.removeEventListener("mouseleave", onLeaveDoc);
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };

@@ -54,6 +54,7 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [savingPw, setSavingPw] = useState(false);
+  const [pwStatus, setPwStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -126,6 +127,7 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
   }
 
   async function handleShareToggle(next: boolean) {
+    const previous = shareReports;
     setShareReports(next);
     try {
       const res = await fetch("/api/profile", {
@@ -136,22 +138,36 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.user) {
         setUser(data.user);
+        setShareReports(Boolean(data.user.share_reports));
         showToast(
           "ok",
           next
             ? `Report sharing enabled for ID ${data.user.student_uid}.`
             : "Peer report lookup disabled — others cannot view your reports."
         );
+      } else {
+        setShareReports(previous);
+        showToast("err", data.error || "Unable to update Public ID setting.");
       }
     } catch {
-      // Keep UI optimistic
+      setShareReports(previous);
+      showToast("err", "Network error while updating Public ID setting.");
     }
   }
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
-    if (!currentPassword || newPassword.length < 6) {
-      showToast("err", "Enter current password and a new password (min 6 chars).");
+    setPwStatus(null);
+    if (!currentPassword) {
+      const msg = "Please enter your current password.";
+      setPwStatus({ kind: "err", text: msg });
+      showToast("err", msg);
+      return;
+    }
+    if (newPassword.length < 6) {
+      const msg = "New password must be at least 6 characters.";
+      setPwStatus({ kind: "err", text: msg });
+      showToast("err", msg);
       return;
     }
     setSavingPw(true);
@@ -166,14 +182,19 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        showToast("err", data.error || "Failed to update password");
+        const msg = data.error || "Failed to update password";
+        setPwStatus({ kind: "err", text: msg });
+        showToast("err", msg);
         return;
       }
       setCurrentPassword("");
       setNewPassword("");
+      setPwStatus({ kind: "ok", text: "Password updated cleanly." });
       showToast("ok", "Password changed cleanly.");
     } catch {
-      showToast("err", "Network error while updating password.");
+      const msg = "Network error while updating password.";
+      setPwStatus({ kind: "err", text: msg });
+      showToast("err", msg);
     } finally {
       setSavingPw(false);
     }
@@ -339,12 +360,12 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#140E0A] border border-[#2F2117] p-4 flex items-center justify-between gap-4">
-                <div>
+              <div className="rounded-2xl bg-[#140E0A] border border-[#2F2117] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-[#F6EFE6]">
                     Allow Report Lookup by Unique ID
                   </div>
-                  <div className="text-[11px] text-[#AB9884] mt-0.5">
+                  <div className="text-[11px] text-[#AB9884] mt-0.5 leading-relaxed">
                     When enabled, anyone signed in with your ID ({user.student_uid}) can inspect
                     your scores &amp; accuracy (your email remains private).
                   </div>
@@ -371,15 +392,30 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
             {/* Change Password + Recent Activity */}
             <div className="lg:col-span-5 space-y-6">
               <form
+                noValidate
                 onSubmit={handleChangePassword}
                 className="espresso-card rounded-3xl p-6 space-y-4"
               >
                 <h2 className="text-base font-extrabold text-[#F6EFE6]">Security &amp; Password</h2>
+                {pwStatus && (
+                  <div
+                    className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold border ${
+                      pwStatus.kind === "ok"
+                        ? "bg-[#132920] border-[#38C993]/50 text-[#9CF2CF]"
+                        : "bg-[#3A1614] border-[#EF6B63]/50 text-[#FFD0CD]"
+                    }`}
+                  >
+                    {pwStatus.text}
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-[#D9C7B4]">Current Password</label>
                   <PasswordInput
                     value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    onChange={(e) => {
+                      setCurrentPassword(e.target.value);
+                      if (pwStatus) setPwStatus(null);
+                    }}
                     placeholder="Enter current password"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] outline-none"
                   />
@@ -387,20 +423,23 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-[#D9C7B4]">New Password</label>
                   <PasswordInput
-                    minLength={6}
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (pwStatus) setPwStatus(null);
+                    }}
                     placeholder="Minimum 6 characters"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] outline-none"
                   />
                 </div>
-                <button
+                <MagneticButton
                   type="submit"
                   disabled={savingPw}
-                  className="w-full py-2.5 rounded-xl bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6] disabled:opacity-60"
+                  strength={6}
+                  className="w-full py-2.5 rounded-xl bg-[#241B14] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6] disabled:opacity-60 cursor-pointer"
                 >
                   {savingPw ? "Updating..." : "Update Password"}
-                </button>
+                </MagneticButton>
               </form>
 
               <div className="espresso-card rounded-3xl p-6 space-y-3">

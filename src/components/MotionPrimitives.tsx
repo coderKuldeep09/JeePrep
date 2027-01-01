@@ -430,14 +430,14 @@ export function ToggleSquash({ checked, onChange, label, accentLabel }: ToggleSq
       onClick={handleToggle}
       role="switch"
       aria-checked={checked}
-      className={`inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+      className={`shrink-0 whitespace-nowrap cursor-pointer inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all duration-200 ${
         checked
           ? "bg-[#261C14] border-[#E5A93C]/55 text-[#F6EFE6] shadow-[0_6px_18px_-8px_rgba(229,169,60,0.45)]"
           : "bg-[#17110C] border-[#36271C] text-[#A89582] hover:border-[#E5A93C]/35 hover:text-[#F6EFE6]"
       }`}
     >
       <span
-        className={`relative inline-flex items-center w-10 h-5 rounded-full p-0.5 transition-colors duration-300 ${
+        className={`relative shrink-0 inline-flex items-center w-10 h-5 rounded-full p-0.5 transition-colors duration-300 ${
           checked ? "bg-[#E5A93C]" : "bg-[#2E2218]"
         }`}
       >
@@ -446,14 +446,18 @@ export function ToggleSquash({ checked, onChange, label, accentLabel }: ToggleSq
             transform: checked ? "translateX(20px)" : "translateX(0px)",
             transition: "transform 340ms cubic-bezier(0.22, 1.35, 0.36, 1)",
           }}
-          className={`w-4 h-4 rounded-full shadow-sm ${
-            checked ? "bg-[#140D07]" : "bg-[#F6EFE6]"
-          } ${squashing ? "animate-toggle-squash" : ""}`}
-        />
+          className="inline-flex w-4 h-4 pointer-events-none"
+        >
+          <span
+            className={`w-4 h-4 rounded-full shadow-sm ${
+              checked ? "bg-[#140D07]" : "bg-[#F6EFE6]"
+            } ${squashing ? "animate-toggle-squash" : ""}`}
+          />
+        </span>
       </span>
-      {label && <span>{label}</span>}
+      {label && <span className="whitespace-nowrap">{label}</span>}
       {accentLabel && (
-        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#E5A93C]/15 text-[#F2BE54] font-bold">
+        <span className="whitespace-nowrap text-[10px] px-2 py-0.5 rounded bg-[#E5A93C]/15 text-[#F2BE54] font-bold">
           {accentLabel}
         </span>
       )}

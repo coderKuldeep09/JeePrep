@@ -11,6 +11,7 @@ import {
 } from "./MotionPrimitives";
 import { AdminStudentModal } from "./AdminStudentModal";
 import { AdminSessionModal } from "./AdminSessionModal";
+import { PasswordInput } from "./PasswordInput";
 import type {
   Difficulty,
   PyqPaper,
@@ -1180,8 +1181,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                         </span>
                       )}
                     </label>
-                    <input
-                      type="password"
+                    <PasswordInput
                       value={oauthClientSecret}
                       onChange={(e) => setOauthClientSecret(e.target.value)}
                       placeholder={
@@ -2547,9 +2547,8 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
             </div>
             <div>
               <label className="block text-[11px] font-bold text-[#AB9884] mb-1">Password</label>
-              <input
+              <PasswordInput
                 required
-                type="password"
                 minLength={6}
                 value={uForm.password}
                 onChange={(e) => setUForm((s) => ({ ...s, password: e.target.value }))}
@@ -2617,9 +2616,8 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
             <p className="text-xs text-[#AB9884]">
               Setting new password for <strong className="text-[#F6EFE6]">{resetPwTarget.email}</strong>
             </p>
-            <input
+            <PasswordInput
               required
-              type="password"
               minLength={6}
               value={resetPwValue}
               onChange={(e) => setResetPwValue(e.target.value)}

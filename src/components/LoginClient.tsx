@@ -8,6 +8,7 @@ import {
   TabPillGlide,
   VelocityTiltCard,
 } from "./MotionPrimitives";
+import { PasswordInput } from "./PasswordInput";
 
 interface LoginClientProps {
   googleConfigured: boolean;
@@ -244,8 +245,7 @@ export function LoginClient({
 
                   <div className="space-y-1">
                     <label className="block text-xs font-bold text-[#D9C7B4]">Password</label>
-                    <input
-                      type="password"
+                    <PasswordInput
                       required
                       minLength={tab === "register" ? 6 : 1}
                       value={password}

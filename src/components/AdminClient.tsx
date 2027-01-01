@@ -821,7 +821,7 @@ export function AdminClient({ currentAdminId, currentAdminEmail }: AdminClientPr
                   {
                     label: "PYQ Papers",
                     val: overview.counts.totalPapers.toLocaleString(),
-                    sub: "2002–2025 Shifts",
+                    sub: "2002–2026 Shifts",
                   },
                   {
                     label: "Study Notes",

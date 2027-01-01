@@ -27,7 +27,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
               {/* Hero Left Copy */}
               <div className="lg:col-span-7 space-y-7">
                 <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52] shadow-sm animate-reveal">
-                  2002–2025 JEE Main &amp; AIEEE PYQ Suite · Solved Exam Archive
+                  2002–2026 JEE Main &amp; AIEEE PYQ Suite · Solved Exam Archive
                 </div>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#F6EFE6] animate-reveal-delay-1">
@@ -184,7 +184,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                 {[
                   { href: "/practice", title: "Practice Studio", sub: "Topic & Unit Drills" },
-                  { href: "/mock-test", title: "NTA Mock CBT", sub: "Custom & 2002–2025 PYQs" },
+                  { href: "/mock-test", title: "NTA Mock CBT", sub: "Custom & 2002–2026 PYQs" },
                   { href: "/reports", title: "Deep Reports", sub: "Filterable Analytics" },
                   { href: "/archive", title: `${pCount} Official PDFs`, sub: "Split-Screen CBT OMR" },
                 ].map((tile) => (

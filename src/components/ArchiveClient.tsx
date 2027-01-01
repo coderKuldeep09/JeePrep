@@ -263,11 +263,13 @@ export function ArchiveClient() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F6EFE6]">
-                <span className="gradient-text-brand">173 PYQ Papers</span>, 39 Notes &amp; 13,444+
-                Questions
+                <span className="gradient-text-brand">
+                  {years.reduce((sum, y) => sum + y.count, 0) || 192} PYQ Papers
+                </span>
+                , 39 Notes &amp; 13,444+ Questions
               </h1>
               <p className="text-[#B8A592] text-sm mt-1">
-                All 173 JEE Main &amp; AIEEE PDF papers, 39 Physics/Chemistry/Maths chapter notes,
+                All {years.reduce((sum, y) => sum + y.count, 0) || 192} JEE Main &amp; AIEEE PDF papers (2002–2026), 39 Physics/Chemistry/Maths chapter notes,
                 and 13,444+ solved PYQs stored cleanly inside your repository.
               </p>
             </div>
@@ -313,7 +315,10 @@ export function ArchiveClient() {
           activeId={tab}
           onSelect={(id) => setTab(id as "papers" | "notes" | "bank" | "bookmarks")}
           items={[
-            { id: "papers", label: "Official PYQ PDFs (173)" },
+            {
+              id: "papers",
+              label: `Official PYQ PDFs (${years.reduce((sum, y) => sum + y.count, 0) || 192})`,
+            },
             { id: "notes", label: `Study Notes PDFs (${STUDY_NOTES_DATA.length})` },
             { id: "bank", label: `Interactive Bank (${questions.length})` },
             { id: "bookmarks", label: `Bookmarked (${bookmarks.length})` },
@@ -342,7 +347,7 @@ export function ArchiveClient() {
         </div>
       </div>
 
-      {/* TAB 1: 173 PYQ PDFs */}
+      {/* TAB 1: 192 PYQ PDFs */}
       {tab === "papers" && (
         <div className="space-y-4">
           <div className="espresso-card rounded-2xl p-4 flex flex-wrap md:flex-nowrap gap-3 items-center">
@@ -351,7 +356,7 @@ export function ArchiveClient() {
               onChange={setYearFilter}
               className="flex-1 min-w-[130px] transition-all duration-300"
               options={[
-                { value: "All", label: "All Years (2002–2025)" },
+                { value: "All", label: "All Years (2002–2026)" },
                 ...years.map((y) => ({
                   value: String(y.year),
                   label: `${y.year} (${y.count} papers)`,

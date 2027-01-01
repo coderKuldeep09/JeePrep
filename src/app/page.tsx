@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   let user = null;
   let qCount = 13444;
-  let pCount = 173;
+  let pCount = 192;
 
   try {
     await ensureSeeded();

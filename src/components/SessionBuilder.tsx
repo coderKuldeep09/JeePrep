@@ -277,7 +277,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 href="/archive"
                 className="px-4 py-3 rounded-2xl bg-[#211811] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-[#F6EFE6] text-xs font-bold shadow-sm transition-all"
               >
-                All 173 Shift PDFs (2002–2025) CBT &rarr;
+                All {pyqYears.reduce((sum, y) => sum + y.count, 0) || 192} Shift PDFs (2002–2026) CBT &rarr;
               </Link>
               <div className="bg-[#18120D] border border-[#E5A93C]/35 rounded-2xl px-6 py-3 text-center shadow-sm">
                 <div className="text-2xl font-extrabold gradient-text-brand">{matchingCount}</div>
@@ -1062,13 +1062,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
         </div>
       </div>
 
-      {/* ALL 173 OFFICIAL SHIFT MOCK TESTS (2002-2025) RIGHT INSIDE MOCK TEST PAGE */}
+      {/* ALL OFFICIAL SHIFT MOCK TESTS (2002-2026) RIGHT INSIDE MOCK TEST PAGE */}
       {isMock && (
         <div className="espresso-card rounded-3xl p-6 sm:p-8 space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="inline-block px-3 py-1 rounded-full bg-[#38C993]/15 border border-[#38C993]/35 text-[#38C993] text-[11px] font-bold mb-2">
-                ALL 173 OFFICIAL SHIFTS (2002–2025) · ZERO AI LIMIT
+                ALL {pyqYears.reduce((sum, y) => sum + y.count, 0) || 192} OFFICIAL SHIFTS (2002–2026) · ZERO AI LIMIT
               </div>
               <h2 className="text-lg sm:text-xl font-extrabold text-[#F6EFE6]">
                 Official Shift-Wise CBT Mock Tests (All Years & All Shifts)
@@ -1085,7 +1085,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 onChange={setPyqYearFilter}
                 className="flex-1 min-w-[140px] sm:w-48 transition-all duration-300"
                 options={[
-                  { value: "All", label: "All Years (2002–2025)" },
+                  { value: "All", label: "All Years (2002–2026)" },
                   ...pyqYears.map((y) => ({
                     value: String(y.year),
                     label: `${y.year} (${y.count} shifts)`,

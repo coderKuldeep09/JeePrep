@@ -183,20 +183,36 @@ export async function getPaperPdfBytes(
 }
 
 /**
- * Parse Answer Key entries like `1. (4) 2. (3) ... 21. (34) ... 46. (-2.7)`
- * Returns raw value inside parentheses (`"4"`, `"34"`, `"-2.7"`, etc.).
+ * Parse Answer Key entries like:
+ * - `1. (4) 2. (3) ... 21. (34) ... 46. (-2.7)` (MathonGo 2002-2025)
+ * - `1. (2) 3 (4) ... 21. 1 22. 2 23. 1333 ... 35. (1,2)` (2026 shifts)
  */
 export function parseAnswerKeysFromText(rawText: string): Record<number, string> {
   const keys: Record<number, string> = {};
-  const regex = /(?:^|[\s,;])(\d{1,3})\s*\.\s*\(\s*([A-Da-d]|-?\d+(?:\.\d+)?)\s*\)/g;
+  const cleanedText = rawText.replace(/www\.competishun\.com[\s\S]*$/i, "");
+
+  // 1. Parenthesized answers like `1. (2)`, `3 (4)`, `35. (1,2)`, `64. Competishun Ans. (2)`
+  const parenRegex =
+    /(?:^|[\s,;])(\d{1,3})\s*\.?\s*(?:Competishun\s+Ans\.\s*)?\(\s*([A-Da-d]|-?\d+(?:\.\d+)?(?:\s*,\s*\d+)*)\s*\)/g;
   let match: RegExpExecArray | null;
-  while ((match = regex.exec(rawText)) !== null) {
+  while ((match = parenRegex.exec(cleanedText)) !== null) {
     const qNum = Number(match[1]);
-    const rawVal = match[2].trim();
+    const rawVal = match[2].replace(/\s+/g, "").trim();
     if (qNum >= 1 && qNum <= 150) {
       keys[qNum] = rawVal;
     }
   }
+
+  // 2. Unparenthesized numeric answers like `21. 49`, `46. 600` (common in 2026 numerical section)
+  const plainNumRegex = /(?:^|[\s,;])(\d{1,3})\s*\.\s*(-?\d+(?:\.\d+)?)(?=\s+(?:\d{1,3}\.|[A-Za-z])|\s*$)/g;
+  while ((match = plainNumRegex.exec(cleanedText)) !== null) {
+    const qNum = Number(match[1]);
+    const rawVal = match[2].trim();
+    if (qNum >= 1 && qNum <= 150 && !keys[qNum]) {
+      keys[qNum] = rawVal;
+    }
+  }
+
   return keys;
 }
 
@@ -214,30 +230,45 @@ export async function parsePaperPdf(
 
   // Detect Answer Key pages starting from near the end
   let answerKeyStartPage = totalPages > 1 ? totalPages - 1 : 0;
+  let answerKeyHeadingIdx = -1;
   const searchFrom = Math.max(1, totalPages - 4);
   for (let p = searchFrom; p < totalPages; p++) {
     const pageText = pages[p] ?? "";
-    const hasHeading = /ANSWER\s+KEYS?\b/i.test(pageText);
-    const parsedHere = parseAnswerKeysFromText(pageText);
-    if (hasHeading || Object.keys(parsedHere).length >= 10) {
+    const akMatch = pageText.search(/ANSWER\s+KEYS?\b/i);
+    const parsedHere = parseAnswerKeysFromText(akMatch !== -1 ? pageText.slice(akMatch) : pageText);
+    if (akMatch !== -1 || Object.keys(parsedHere).length >= 10) {
       answerKeyStartPage = p;
+      answerKeyHeadingIdx = akMatch;
       break;
     }
   }
 
-  const answerText = pages.slice(answerKeyStartPage).join("\n");
+  const firstAkSlice =
+    answerKeyHeadingIdx > 0
+      ? (pages[answerKeyStartPage] ?? "").slice(answerKeyHeadingIdx)
+      : pages[answerKeyStartPage] ?? "";
+  const answerText = [firstAkSlice, ...pages.slice(answerKeyStartPage + 1)].join("\n");
   const answerKeys = parseAnswerKeysFromText(answerText);
 
-  // Extract Q1..QN text and starting 1-indexed page number from question pages only
-  const questionPagesCount = Math.max(1, answerKeyStartPage);
+  // Extract Q1..QN text and starting 1-indexed page number from question pages
+  const akPageHasLeadingQuestions =
+    answerKeyHeadingIdx > 0 &&
+    /(?:^|\n)\s*Q?\d{2}\.\s+\S/.test((pages[answerKeyStartPage] ?? "").slice(0, answerKeyHeadingIdx));
+  const questionPagesCount = akPageHasLeadingQuestions
+    ? Math.min(totalPages, answerKeyStartPage + 1)
+    : Math.max(1, answerKeyStartPage);
+
   const questionsByNum: Record<number, ParsedPdfQuestion> = {};
   let activeQ: number | null = null;
 
   for (let pIdx = 0; pIdx < questionPagesCount; pIdx++) {
-    const pageText = pages[pIdx] ?? "";
-    const chunks = pageText.split(/(?=(?:^|\n)\s*Q\d{1,3}\.\s*)/g);
+    let pageText = pages[pIdx] ?? "";
+    if (pIdx === answerKeyStartPage && answerKeyHeadingIdx > 0) {
+      pageText = pageText.slice(0, answerKeyHeadingIdx);
+    }
+    const chunks = pageText.split(/(?=(?:^|\n)\s*Q?\d{1,3}\.\s+)/g);
     for (const chunk of chunks) {
-      const m = chunk.match(/^\s*Q(\d{1,3})\.\s*([\s\S]*)$/);
+      const m = chunk.match(/^\s*Q?(\d{1,3})\.\s+([\s\S]*)$/);
       if (m) {
         const qNum = Number(m[1]);
         if (qNum >= 1 && qNum <= 150) {
@@ -266,7 +297,7 @@ export async function parsePaperPdf(
 
   const result: ParsedPaperPdf = {
     totalPages,
-    answerKeyStartPage,
+    answerKeyStartPage: akPageHasLeadingQuestions ? answerKeyStartPage + 0.5 : answerKeyStartPage,
     answerKeys,
     questionsByNum,
   };
@@ -294,14 +325,19 @@ export async function splitPaperPdf(
 
   const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = srcDoc.getPageCount();
-  const splitAt = Math.min(Math.max(1, parsed.answerKeyStartPage), total);
+  const akPageIdx = Math.floor(parsed.answerKeyStartPage);
+  const sharedLastPage = parsed.answerKeyStartPage % 1 !== 0;
 
   let pageIndices: number[];
   if (part === "questions") {
-    const end = splitAt < total ? splitAt : Math.max(1, total - 1);
+    const end = sharedLastPage
+      ? Math.min(total, akPageIdx + 1)
+      : akPageIdx < total
+      ? Math.max(1, akPageIdx)
+      : Math.max(1, total - 1);
     pageIndices = Array.from({ length: end }, (_, i) => i);
   } else {
-    const start = splitAt < total ? splitAt : Math.max(0, total - 1);
+    const start = akPageIdx < total ? akPageIdx : Math.max(0, total - 1);
     pageIndices = Array.from({ length: total - start }, (_, i) => start + i);
   }
 

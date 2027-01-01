@@ -579,7 +579,7 @@ export function PaperOmsWorkspace({
           <Link
             href="/archive"
             className="px-3.5 py-2 rounded-xl border border-[#36271C] bg-[#16100B] hover:border-[#E5A93C]/60 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
-            title="Back to 173 PYQ Papers"
+            title="Back to All PYQ Papers"
           >
             Back to Archive
           </Link>

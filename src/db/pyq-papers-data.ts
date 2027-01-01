@@ -9,6 +9,158 @@ export interface PyqPaperSeed {
 
 export const PYQ_PAPERS_SEED: PyqPaperSeed[] = [
   {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (21 Jan 2026, Shift 1)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1f7ZXaJHmflfCmjpQ59wDkPc-GHInuVl-/view",
+    "drive_file_id": "1f7ZXaJHmflfCmjpQ59wDkPc-GHInuVl-"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (21 Jan 2026, Shift 2)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1-iKdtm1hFDN4-ju_c7pVbQgv3auQzaez/view",
+    "drive_file_id": "1-iKdtm1hFDN4-ju_c7pVbQgv3auQzaez"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (22 Jan 2026, Shift 1)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1dyiSSe7iN746-1_XN1kj7P4IXGDJUuYd/view",
+    "drive_file_id": "1dyiSSe7iN746-1_XN1kj7P4IXGDJUuYd"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (22 Jan 2026, Shift 2)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1TigP75mwx8n4poxDBtWaQ32uSiZ3SJ9l/view",
+    "drive_file_id": "1TigP75mwx8n4poxDBtWaQ32uSiZ3SJ9l"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (23 Jan 2026, Shift 1)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1KI1wJaBf8kjURZeLaAUcgCRHqTMFM9Av/view",
+    "drive_file_id": "1KI1wJaBf8kjURZeLaAUcgCRHqTMFM9Av"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (23 Jan 2026, Shift 2)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1FxMIxSiK8sEDvWykC_2gwcp-sYzPzAlC/view",
+    "drive_file_id": "1FxMIxSiK8sEDvWykC_2gwcp-sYzPzAlC"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (24 Jan 2026, Shift 1)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1sTa0IzC0CaXuK362XUfgDkFFiSfJjzwR/view",
+    "drive_file_id": "1sTa0IzC0CaXuK362XUfgDkFFiSfJjzwR"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (24 Jan 2026, Shift 2)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1IlPzUuHXOKFOgN7HpwAaxQqXYy115txh/view",
+    "drive_file_id": "1IlPzUuHXOKFOgN7HpwAaxQqXYy115txh"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (28 Jan 2026, Shift 1)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1QIIsYQg_6uRqXyqECUAO6WXDUbLJBcIG/view",
+    "drive_file_id": "1QIIsYQg_6uRqXyqECUAO6WXDUbLJBcIG"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (28 Jan 2026, Shift 2)",
+    "session_or_mode": "January",
+    "pdf_url": "https://drive.google.com/file/d/1xpD9RiY9BxIU-VDyJ2jGR2u89D4RhA1L/view",
+    "drive_file_id": "1xpD9RiY9BxIU-VDyJ2jGR2u89D4RhA1L"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (02 Apr 2026, Shift 1)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/1-yxXIrpLlWpR7WMg_DqxnVmgm6niCosv/view",
+    "drive_file_id": "1-yxXIrpLlWpR7WMg_DqxnVmgm6niCosv"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (02 Apr 2026, Shift 2)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/171FX-s9W_gGRa9CgtkISry5Orc3qejzr/view",
+    "drive_file_id": "171FX-s9W_gGRa9CgtkISry5Orc3qejzr"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (04 Apr 2026, Shift 1)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/1jgyerTHS5pqC32ivAmI2Ras7cgOwch5v/view",
+    "drive_file_id": "1jgyerTHS5pqC32ivAmI2Ras7cgOwch5v"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (04 Apr 2026, Shift 2)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/1HHXW19fwT0vm3ijnw6RdKywhIh8SLICd/view",
+    "drive_file_id": "1HHXW19fwT0vm3ijnw6RdKywhIh8SLICd"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (05 Apr 2026, Shift 1)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/1lDFn92cwqxfv8_DpGiLjFalGfu31PiSp/view",
+    "drive_file_id": "1lDFn92cwqxfv8_DpGiLjFalGfu31PiSp"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (05 Apr 2026, Shift 2)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/11DInqc19skv0kHBGnQURZlJGj9HVaBm7/view",
+    "drive_file_id": "11DInqc19skv0kHBGnQURZlJGj9HVaBm7"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (06 Apr 2026, Shift 1)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/1C2KK4fFrPQwG1EAkhr56SR7gAc-vx1iB/view",
+    "drive_file_id": "1C2KK4fFrPQwG1EAkhr56SR7gAc-vx1iB"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (06 Apr 2026, Shift 2)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/1RQFtb8xRO1L5ibnDDiNhQz69LJiynYLg/view",
+    "drive_file_id": "1RQFtb8xRO1L5ibnDDiNhQz69LJiynYLg"
+  },
+  {
+    "year": 2026,
+    "exam_name": "JEE Main",
+    "title": "JEE Main Question Paper 2026 (08 Apr 2026, Shift 2)",
+    "session_or_mode": "April",
+    "pdf_url": "https://drive.google.com/file/d/1Cth_QBpntP5XKy15xLrPtFVyW_4s7ftT/view",
+    "drive_file_id": "1Cth_QBpntP5XKy15xLrPtFVyW_4s7ftT"
+  },
+  {
     "year": 2025,
     "exam_name": "JEE Main",
     "title": "JEE Main Question Paper 2025 (22 Jan 2025, Shift 1)",

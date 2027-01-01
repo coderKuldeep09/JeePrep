@@ -115,7 +115,7 @@ export function LoginClient({
           {/* Left Pitch Card */}
           <div className="lg:col-span-6 space-y-5">
             <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52]">
-              2002–2025 JEE Main &amp; AIEEE PYQ Suite
+              2002–2026 JEE Main &amp; AIEEE PYQ Suite
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#F6EFE6]">
@@ -139,7 +139,7 @@ export function LoginClient({
               <div className="espresso-card espresso-card-interactive cursor-default rounded-2xl p-4 space-y-1">
                 <div className="text-xs font-bold text-[#38C993]">Zero-Repeat PYQ Bank</div>
                 <div className="text-xs text-[#AB9884] leading-relaxed">
-                  13,444+ solved questions, 173 shift PDFs, and saved bookmarks in your profile.
+                  13,444+ solved questions, 192 shift PDFs, and saved bookmarks in your profile.
                 </div>
               </div>
             </div>

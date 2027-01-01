@@ -86,7 +86,7 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
     "SELECT COUNT(*) as c FROM pyq_papers"
   );
 
-  if (Number(pCountRow?.c ?? 0) === 0) {
+  if (Number(pCountRow?.c ?? 0) < PYQ_PAPERS_SEED.length) {
     await db.transaction(async (tx) => {
       for (const p of PYQ_PAPERS_SEED) {
         await tx.execute(

@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getPlatformStats } from "@/lib/platform-stats";
 import { AdminClient } from "@/components/AdminClient";
+
+export const metadata: Metadata = {
+  title: "Admin Console",
+};
 
 export const dynamic = "force-dynamic";
 

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { RouteTransitionBar } from "@/components/MotionPrimitives";
 import { MorphCursor } from "@/components/ui/morph-cursor";
+import { BRAND_DESCRIPTION, BRAND_NAME } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "JEE Mains Prep Pro — Practice, Custom Mock Tests & Analytics",
-  description:
-    "Full-stack JEE Main preparation platform with customizable practice, NTA-style mock tests, step-by-step solutions, analytics reports, and 192 PYQ papers.",
+  title: {
+    default: `${BRAND_NAME} — Practice, Custom Mock Tests & Analytics`,
+    template: `%s | ${BRAND_NAME}`,
+  },
+  description: BRAND_DESCRIPTION,
 };
 
 export default function RootLayout({

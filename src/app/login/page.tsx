@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser, resolveGoogleOAuthConfig } from "@/lib/auth";
+import { BRAND_NAME } from "@/lib/brand";
 import { BASELINE_PLATFORM_STATS, getPlatformStats } from "@/lib/platform-stats";
 import { LoginClient } from "@/components/LoginClient";
+
+export const metadata: Metadata = {
+  title: "Sign In",
+  description: `Sign in or create your ${BRAND_NAME} student account for JEE Main PYQ practice, mock tests, and analytics.`,
+};
 
 export const dynamic = "force-dynamic";
 

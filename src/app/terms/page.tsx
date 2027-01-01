@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { BRAND_CONTACT_EMAIL, BRAND_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | JEEPrep",
-  description: "Terms of Service for JEEPrep PYQ archive, practice studio, and CBT mock tests.",
+  title: "Terms of Service",
+  description: `Terms of Service for ${BRAND_NAME} PYQ archive, practice studio, and CBT mock tests.`,
 };
 
 export default function TermsPage() {
@@ -28,14 +29,14 @@ export default function TermsPage() {
         <article className="espresso-card rounded-3xl p-6 sm:p-9 space-y-5 text-sm text-[#B8A592] leading-relaxed">
           <div className="space-y-1.5 border-b border-[#36271C] pb-4">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F6EFE6]">Terms of Service</h1>
-            <p className="text-xs text-[#8E7C6A]">Last updated: January 2027 · JEEPrep Portal</p>
+            <p className="text-xs text-[#8E7C6A]">Last updated: January 2027 · {BRAND_NAME}</p>
           </div>
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-[#F6EFE6]">1. Educational Purpose</h2>
             <p>
-              JEEPrep provides past JEE Main and AIEEE questions, solutions, and CBT mock test tools
-              exclusively for personal exam preparation and educational practice.
+              {BRAND_NAME} provides past JEE Main and AIEEE questions, solutions, and CBT mock test
+              tools exclusively for personal exam preparation and educational practice.
             </p>
           </section>
 
@@ -51,7 +52,7 @@ export default function TermsPage() {
             <h2 className="text-base font-bold text-[#F6EFE6]">3. Contact</h2>
             <p>
               For support or administrative questions, contact{" "}
-              <span className="text-[#F4BE52] font-semibold">project.kuldeep09@gmail.com</span>.
+              <span className="text-[#F4BE52] font-semibold">{BRAND_CONTACT_EMAIL}</span>.
             </p>
           </section>
         </article>

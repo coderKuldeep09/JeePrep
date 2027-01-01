@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import type { User } from "@/types";
+import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import { MagneticLink, VelocityTiltCard } from "./MotionPrimitives";
 
 interface LandingPageProps {
@@ -358,7 +359,9 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
       </main>
 
       <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-2 border-t border-[#36271C]/60 flex flex-wrap items-center justify-between gap-3 text-xs text-[#8E7C6A]">
-        <span>JEEPrep — 2002–2026 JEE Main PYQ Practice &amp; NTA CBT Suite</span>
+        <span>
+          {BRAND_NAME} — {BRAND_TAGLINE}
+        </span>
         <div className="flex items-center gap-4">
           <Link href="/privacy" className="hover:text-[#F4BE52] transition-colors">
             Privacy Policy

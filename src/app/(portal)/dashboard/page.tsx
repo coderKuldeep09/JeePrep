@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/db";
 import { MagneticLink, VelocityTiltCard } from "@/components/MotionPrimitives";
+
+export const metadata: Metadata = {
+  title: "Overview",
+};
 
 export const dynamic = "force-dynamic";
 

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useNavigationHandoff } from "./NavigationHandoff";
 import {
   MagneticLink,
   OriginSelect,
@@ -55,6 +56,7 @@ export function LoginClient({
   qCount = BASELINE_PLATFORM_STATS.totalQuestions,
   pCount = BASELINE_PLATFORM_STATS.totalPapers,
 }: LoginClientProps) {
+  const { beginManualHandoff } = useNavigationHandoff();
   const [tab, setTab] = useState<"login" | "register">(initialTab);
   const [registerOverflowOpen, setRegisterOverflowOpen] = useState(initialTab === "register");
   const [name, setName] = useState("");
@@ -123,6 +125,11 @@ export function LoginClient({
 
       const role = data.user?.role === "admin" ? "admin" : "student";
       const dest = nextPath || (role === "admin" ? "/admin" : "/dashboard");
+      beginManualHandoff({
+        scope: "fullscreen",
+        minDurationMs: 1000,
+        label: "Signing in & loading workspace...",
+      });
       window.location.assign(dest);
     } catch {
       setError("Network error. Please try again.");

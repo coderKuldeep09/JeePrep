@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@/types";
 import { useExamLock } from "./ExamLockContext";
+import { useNavigationHandoff } from "./NavigationHandoff";
 import {
   HoldConfirmButton,
   MagneticButton,
@@ -30,58 +31,19 @@ export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [navPending, setNavPending] = useState(false);
-  const navStartedAtRef = useRef<number>(0);
-  const clickedFromPathRef = useRef<string>(pathname);
-  const clearNavTimerRef = useRef<number | null>(null);
-  const safetyNavTimerRef = useRef<number | null>(null);
   const { locked: examLocked, lockReason, setExamLock } = useExamLock();
+  const { portalSkeletonActive, registerPortalMount, setNavLocked, beginManualHandoff } =
+    useNavigationHandoff();
 
   useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (examLocked) return;
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-        return;
-      }
-      const anchor = (e.target as HTMLElement | null)?.closest("a");
-      if (!anchor) return;
-      if (anchor.target === "_blank" || anchor.hasAttribute("download")) return;
-      const href = anchor.getAttribute("href");
-      if (!href || !href.startsWith("/") || href.startsWith("//")) return;
-      const targetPath = href.split("?")[0].split("#")[0];
-      if (targetPath === pathname) return;
-
-      if (clearNavTimerRef.current) window.clearTimeout(clearNavTimerRef.current);
-      if (safetyNavTimerRef.current) window.clearTimeout(safetyNavTimerRef.current);
-      navStartedAtRef.current = performance.now();
-      clickedFromPathRef.current = pathname;
-      setNavPending(true);
-      safetyNavTimerRef.current = window.setTimeout(() => {
-        setNavPending(false);
-      }, 6000);
-    };
-
-    document.addEventListener("click", onDocClick);
-    return () => {
-      document.removeEventListener("click", onDocClick);
-      if (clearNavTimerRef.current) window.clearTimeout(clearNavTimerRef.current);
-      if (safetyNavTimerRef.current) window.clearTimeout(safetyNavTimerRef.current);
-    };
-  }, [pathname, examLocked]);
+    registerPortalMount(true);
+    return () => registerPortalMount(false);
+  }, [registerPortalMount]);
 
   useEffect(() => {
-    if (!navPending || pathname === clickedFromPathRef.current) return;
-    if (safetyNavTimerRef.current) window.clearTimeout(safetyNavTimerRef.current);
-    const elapsed = performance.now() - navStartedAtRef.current;
-    const remaining = Math.max(0, 1000 - elapsed);
-    clearNavTimerRef.current = window.setTimeout(() => {
-      clearNavTimerRef.current = null;
-      setNavPending(false);
-    }, remaining);
-    return () => {
-      if (clearNavTimerRef.current) window.clearTimeout(clearNavTimerRef.current);
-    };
-  }, [pathname, navPending]);
+    setNavLocked(examLocked);
+    return () => setNavLocked(false);
+  }, [examLocked, setNavLocked]);
 
   const navItems =
     user.role === "admin"
@@ -93,6 +55,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
   async function handleLogout() {
     setLoggingOut(true);
+    beginManualHandoff({ scope: "fullscreen", label: "Signing out safely..." });
     try {
       await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     } finally {
@@ -104,7 +67,7 @@ export function AppShell({ user, children }: AppShellProps) {
     <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <header className="sticky top-0 z-30 pt-3">
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#120D09]/92 backdrop-blur-md border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 transition-colors duration-200">
+          <div className="rounded-2xl bg-[#120D09]/[0.97] border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 transition-colors duration-200">
             <div className="flex items-center gap-3">
               {!examLocked && (
                 <MagneticButton
@@ -304,7 +267,7 @@ export function AppShell({ user, children }: AppShellProps) {
       </div>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-        {navPending ? (
+        {portalSkeletonActive ? (
           <PortalSkeletonLayout />
         ) : (
           <div className="animate-handoff-enter">{children}</div>

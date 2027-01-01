@@ -3,10 +3,10 @@
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useNavigationHandoff } from "./NavigationHandoff";
 import {
   HoldConfirmButton,
   OriginSelect,
-  PortalSkeletonLayout,
   SearchExpandInput,
   TabPillGlide,
   ToggleSquash,
@@ -43,6 +43,7 @@ export function SessionBuilder({
   initialStats = BASELINE_PLATFORM_STATS,
 }: SessionBuilderProps) {
   const router = useRouter();
+  const { navigate, beginManualHandoff, endManualHandoff } = useNavigationHandoff();
   const isMock = mode === "MOCK";
 
   const [title, setTitle] = useState("");
@@ -205,6 +206,11 @@ export function SessionBuilder({
     setError(null);
     setStarting(true);
     const t0 = performance.now();
+    beginManualHandoff({
+      scope: "fullscreen",
+      minDurationMs: 1000,
+      label: `Preparing ${isMock ? "NTA CBT Mock Test" : "Practice Studio"} (${numQuestions}Q)...`,
+    });
     try {
       const res = await fetch("/api/sessions", {
         method: "POST",
@@ -230,6 +236,7 @@ export function SessionBuilder({
       if (!res.ok) {
         setError(data.error || "Unable to create session");
         setStarting(false);
+        endManualHandoff();
         return;
       }
       if (data.preload) {
@@ -242,14 +249,16 @@ export function SessionBuilder({
           // ignore storage quota failures
         }
       }
-      const elapsed = performance.now() - t0;
-      if (elapsed < 1000) {
-        await new Promise((r) => window.setTimeout(r, 1000 - elapsed));
-      }
-      router.push(`/session/${data.sessionId}`);
+      const remaining = Math.max(250, 1000 - (performance.now() - t0));
+      navigate(`/session/${data.sessionId}`, {
+        scope: "fullscreen",
+        minDurationMs: Math.round(remaining),
+        label: `Preparing ${isMock ? "NTA CBT Mock Test" : "Practice Studio"} (${numQuestions}Q)...`,
+      });
     } catch {
       setError("Network error while starting session.");
       setStarting(false);
+      endManualHandoff();
     }
   }
 
@@ -268,15 +277,6 @@ export function SessionBuilder({
 
   return (
     <div className="space-y-8 animate-reveal">
-      {starting && (
-        <div className="fixed inset-0 z-50 bg-[#0D0907]/92 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8">
-          <div className="w-full max-w-5xl">
-            <PortalSkeletonLayout
-              label={`Preparing ${isMock ? "NTA CBT Mock Test" : "Practice Studio"} (${numQuestions}Q)...`}
-            />
-          </div>
-        </div>
-      )}
       {/* Spacious Header Banner */}
       <div className="gradient-frame-brand p-[2px] rounded-[30px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
         <div className="soft-blush-card rounded-[28px] px-6 py-7 sm:px-9 sm:py-8">

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNavigationHandoff } from "./NavigationHandoff";
 import {
   HoldConfirmButton,
   MagneticLink,
@@ -110,7 +110,7 @@ interface AnalyticsData {
 }
 
 export function ReportsClient() {
-  const router = useRouter();
+  const { navigate } = useNavigationHandoff();
   const [mode, setMode] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [subject, setSubject] = useState("All");
@@ -662,7 +662,7 @@ export function ReportsClient() {
                 return (
                 <tr
                   key={s.id}
-                  onClick={() => router.push(rowHref)}
+                  onClick={() => navigate(rowHref)}
                   className="hover:bg-[#1E1610] cursor-pointer transition-colors"
                 >
                   <td className="py-3 pr-3">

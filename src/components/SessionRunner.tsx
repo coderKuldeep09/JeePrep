@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNavigationHandoff } from "./NavigationHandoff";
 import { useExamLock } from "./ExamLockContext";
 import { MathText } from "./MathText";
 import {
@@ -83,7 +83,7 @@ function formatClock(totalSeconds: number): string {
 }
 
 export function SessionRunner({ sessionId }: SessionRunnerProps) {
-  const router = useRouter();
+  const { navigate } = useNavigationHandoff();
   const { setExamLock } = useExamLock();
   const [session, setSession] = useState<TestSession | null>(null);
   const [attempts, setAttempts] = useState<SessionAttempt[]>([]);
@@ -264,7 +264,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   async function handleHoldSession() {
     await syncBackupToBrowser();
     setExamLock(false);
-    router.push("/reports");
+    navigate("/reports");
   }
 
   const handleSubmitSession = useCallback(async () => {

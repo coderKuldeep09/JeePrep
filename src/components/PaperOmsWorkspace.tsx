@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNavigationHandoff } from "./NavigationHandoff";
 import { useExamLock } from "./ExamLockContext";
 import {
   HoldConfirmButton,
@@ -93,7 +93,7 @@ export function PaperOmsWorkspace({
   initialOmrView?: "SINGLE" | "SHEET";
   initialSessionId?: number | null;
 }) {
-  const router = useRouter();
+  const { navigate } = useNavigationHandoff();
   const { setExamLock } = useExamLock();
   const storageKey = `jee_pdf_omr_v1_${paper.id}`;
   const defaultPreset = getDefaultPattern(paper.year);
@@ -441,7 +441,7 @@ export function PaperOmsWorkspace({
           setDraftSessionId(data.sessionId);
           void syncBackupToBrowser();
           setExamLock(false);
-          router.push("/reports");
+          navigate("/reports");
         } else {
           setSavedSessionId(data.sessionId);
           setDraftSessionId(null);
@@ -452,7 +452,7 @@ export function PaperOmsWorkspace({
           }
           void syncBackupToBrowser();
           setExamLock(false);
-          router.push(`/session/${data.sessionId}`);
+          navigate(`/session/${data.sessionId}`);
         }
       }
     } catch {

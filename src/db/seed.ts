@@ -142,14 +142,13 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
     });
   }
 
-  const demoUser = await db.queryOne<{ id: number }>(
-    "SELECT id FROM users WHERE email = ?",
-    ["aspirant@jeeprep.in"]
+  const existingStudent = await db.queryOne<{ id: number }>(
+    "SELECT id FROM users WHERE role = 'student' LIMIT 1"
   );
-  if (!demoUser) {
+  if (!existingStudent) {
     await db.execute(
       "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at) VALUES (?, ?, ?, 'student', 1, ?, ?)",
-      ["JEE Aspirant", "aspirant@jeeprep.in", hashPassword("jee2026"), "JEE Main 2026", now]
+      ["JEE Aspirant", "aspirant@jeeprep.in", hashPassword("jee2026"), "JEE Main 2027", now]
     );
   }
 

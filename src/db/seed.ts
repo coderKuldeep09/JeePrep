@@ -11,6 +11,7 @@ import { MATH_QUESTIONS } from "./questions-math";
 import { JEE_2025_JAN22_S1_QUESTIONS } from "./questions-2025-jan22-s1";
 import { JEE_2025_MORE_QUESTIONS } from "./questions-2025-more";
 import { upsertQuestionsBatch, type QuestionUpsertInput } from "@/lib/question-dedupe";
+import { backfillStudentUids } from "@/lib/student-id";
 
 export const DEFAULT_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "admin@jeeprep.in").trim().toLowerCase();
 export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "JeeprepAdmin@2026";
@@ -178,6 +179,8 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
       );
     }
   }
+
+  await backfillStudentUids(db);
 
   const finalQ = await db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM questions");
   const finalP = await db.queryOne<{ c: number | string }>("SELECT COUNT(*) as c FROM pyq_papers");

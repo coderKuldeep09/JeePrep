@@ -7,10 +7,12 @@ export type UserRole = "student" | "admin";
 
 export interface User {
   id: number;
+  student_uid: string;
   name: string;
   email: string;
   role: UserRole;
   is_active: boolean;
+  share_reports: boolean;
   target_exam: string;
   created_at: string;
   last_login_at?: string | null;

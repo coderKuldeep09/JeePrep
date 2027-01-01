@@ -58,15 +58,17 @@ export async function PATCH(
     const db = await getDb();
     const existing = await db.queryOne<{
       id: number;
+      student_uid: string | null;
       name: string;
       email: string;
       role: string;
       is_active: number | boolean;
+      share_reports: number | boolean;
       target_exam: string;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [targetId]
     );
     if (!existing) {
@@ -103,15 +105,17 @@ export async function PATCH(
 
     const updated = (await db.queryOne<{
       id: number;
+      student_uid: string | null;
       name: string;
       email: string;
       role: string;
       is_active: number | boolean;
+      share_reports: number | boolean;
       target_exam: string;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [targetId]
     ))!;
 

@@ -1,6 +1,6 @@
 import type { DbClient } from "@/db";
 
-export type LoginMethod = "password" | "register" | "google";
+export type LoginMethod = "password" | "password_otp" | "register" | "google";
 
 /** Record every login/signup event for the admin student activity monitor. */
 export async function recordUserLogin(

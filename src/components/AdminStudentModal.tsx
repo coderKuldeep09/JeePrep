@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 interface StudentDetailResponse {
   student: {
     id: number;
+    student_uid?: string;
     name: string;
     email: string;
     role: string;
@@ -175,6 +176,11 @@ export function AdminStudentModal({
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#F6EFE6] mt-0.5 truncate">
                 {data ? data.student.name : `Student #${studentId}`}
+                {data?.student.student_uid && (
+                  <span className="ml-2.5 align-middle px-2.5 py-0.5 rounded-full bg-[#241B14] border border-[#E5A93C]/40 font-mono text-xs font-bold text-[#F4BE52]">
+                    {data.student.student_uid}
+                  </span>
+                )}
               </h2>
               {data && (
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#AB9884] mt-1">

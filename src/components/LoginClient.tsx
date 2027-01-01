@@ -68,6 +68,28 @@ export function LoginClient({
   );
   const [loading, setLoading] = useState(false);
 
+  // Two-step Student Email + Password OTP verification state
+  const [otpChallenge, setOtpChallenge] = useState<{
+    challengeToken: string;
+    maskedEmail: string;
+    expiresInSec: number;
+    deliveryMode: "email" | "preview";
+    previewCode?: string;
+  } | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
+
+  useEffect(() => {
+    if (!otpChallenge) return;
+    const interval = window.setInterval(() => {
+      setOtpSecondsLeft((s) => Math.max(0, s - 1));
+      setResendCooldown((c) => Math.max(0, c - 1));
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [otpChallenge]);
+
   useEffect(() => {
     if (tab !== "register") {
       setRegisterOverflowOpen(false);
@@ -123,6 +145,21 @@ export function LoginClient({
         return;
       }
 
+      if (data.requiresOtp && data.challengeToken) {
+        setOtpChallenge({
+          challengeToken: data.challengeToken,
+          maskedEmail: data.maskedEmail || trimmedEmail,
+          expiresInSec: Number(data.expiresInSec ?? 300),
+          deliveryMode: data.deliveryMode === "email" ? "email" : "preview",
+          previewCode: data.previewCode,
+        });
+        setOtpCode("");
+        setOtpSecondsLeft(Number(data.expiresInSec ?? 300));
+        setResendCooldown(25);
+        setLoading(false);
+        return;
+      }
+
       const role = data.user?.role === "admin" ? "admin" : "student";
       const dest = nextPath || (role === "admin" ? "/admin" : "/dashboard");
       beginManualHandoff({
@@ -134,6 +171,81 @@ export function LoginClient({
     } catch {
       setError("Network error. Please try again.");
       setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!otpChallenge) return;
+    const cleaned = otpCode.replace(/[^0-9]/g, "");
+    if (cleaned.length !== 6) {
+      setError("Please enter the 6-digit OTP code.");
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          challengeToken: otpChallenge.challengeToken,
+          otp: cleaned,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Invalid verification code");
+        setLoading(false);
+        return;
+      }
+
+      const role = data.user?.role === "admin" ? "admin" : "student";
+      const dest = nextPath || (role === "admin" ? "/admin" : "/dashboard");
+      beginManualHandoff({
+        scope: "fullscreen",
+        minDurationMs: 1000,
+        label: "OTP verified — loading your workspace...",
+      });
+      window.location.assign(dest);
+    } catch {
+      setError("Network error while verifying OTP.");
+      setLoading(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    if (!otpChallenge || resendCooldown > 0 || resending) return;
+    setError(null);
+    setResending(true);
+    try {
+      const res = await fetch("/api/auth/resend-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ challengeToken: otpChallenge.challengeToken }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Could not resend OTP");
+      } else if (data.challengeToken) {
+        setOtpChallenge({
+          challengeToken: data.challengeToken,
+          maskedEmail: data.maskedEmail || otpChallenge.maskedEmail,
+          expiresInSec: Number(data.expiresInSec ?? 300),
+          deliveryMode: data.deliveryMode === "email" ? "email" : "preview",
+          previewCode: data.previewCode,
+        });
+        setOtpCode("");
+        setOtpSecondsLeft(Number(data.expiresInSec ?? 300));
+        setResendCooldown(25);
+      }
+    } catch {
+      setError("Network error while resending OTP.");
+    } finally {
+      setResending(false);
     }
   }
 
@@ -205,29 +317,37 @@ export function LoginClient({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-extrabold text-[#F6EFE6]">
-                      {tab === "login" ? "Account Sign In" : "Create Student Account"}
+                      {otpChallenge
+                        ? "Verify Email OTP"
+                        : tab === "login"
+                        ? "Account Sign In"
+                        : "Create Student Account"}
                     </h2>
                     <p className="text-xs text-[#AB9884] mt-0.5">
-                      {tab === "login"
+                      {otpChallenge
+                        ? `Enter the 6-digit code for ${otpChallenge.maskedEmail}`
+                        : tab === "login"
                         ? "Enter your account credentials to continue"
                         : "Create your free student account to get started"}
                     </p>
                   </div>
                 </div>
 
-                <TabPillGlide
-                  items={[
-                    { id: "login", label: "Sign In" },
-                    { id: "register", label: "Create Account" },
-                  ]}
-                  activeId={tab}
-                  onSelect={(id) => {
-                    setTab(id as "login" | "register");
-                    setError(null);
-                  }}
-                  persistenceKey="auth-tabs"
-                  fullWidth
-                />
+                {!otpChallenge && (
+                  <TabPillGlide
+                    items={[
+                      { id: "login", label: "Sign In" },
+                      { id: "register", label: "Create Account" },
+                    ]}
+                    activeId={tab}
+                    onSelect={(id) => {
+                      setTab(id as "login" | "register");
+                      setError(null);
+                    }}
+                    persistenceKey="auth-tabs"
+                    fullWidth
+                  />
+                )}
 
                 {nextPath && (
                   <div className="rounded-xl bg-[#241B14] border border-[#E5A93C]/35 px-4 py-2.5 text-xs text-[#F6EFE6]">
@@ -243,6 +363,100 @@ export function LoginClient({
                   </div>
                 )}
 
+                {otpChallenge ? (
+                  <form onSubmit={handleVerifyOtp} className="space-y-4">
+                    <div className="rounded-2xl bg-[#16100B] border border-[#36271C] p-4 space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[#B8A592]">
+                          Target Email:{" "}
+                          <strong className="text-[#F6EFE6]">{otpChallenge.maskedEmail}</strong>
+                        </span>
+                        <span
+                          className={`font-mono font-bold ${
+                            otpSecondsLeft > 0 ? "text-[#38C993]" : "text-[#EF6B63]"
+                          }`}
+                        >
+                          {otpSecondsLeft > 0
+                            ? `${Math.floor(otpSecondsLeft / 60)}:${String(
+                                otpSecondsLeft % 60
+                              ).padStart(2, "0")}`
+                            : "Expired"}
+                        </span>
+                      </div>
+
+                      {otpChallenge.deliveryMode === "email" ? (
+                        <p className="text-[11px] text-[#38C993]">
+                          A 6-digit verification code has been emailed to your inbox. Check spam if
+                          it takes a moment.
+                        </p>
+                      ) : (
+                        <div className="rounded-xl bg-[#241B14] border border-[#E5A93C]/40 px-3 py-2 text-xs text-[#F6EFE6] flex items-center justify-between gap-2">
+                          <span className="text-[#B8A592]">
+                            Email OTP preview code (add Resend API key in Admin for live inbox):
+                          </span>
+                          <span className="font-mono font-extrabold text-sm tracking-widest text-[#F4BE52] select-all">
+                            {otpChallenge.previewCode}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="auth-otp-code"
+                        className="block text-xs font-bold text-[#D9C7B4]"
+                      >
+                        6-Digit Verification Code
+                      </label>
+                      <input
+                        id="auth-otp-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        autoFocus
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+                        placeholder="000000"
+                        className="w-full px-4 py-3 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-center font-mono text-2xl font-extrabold tracking-[0.45em] text-[#F6EFE6] placeholder:text-[#5B4D40] outline-none transition-colors"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading || otpCode.length !== 6}
+                      className="w-full gradient-btn-brand py-2.5 rounded-xl font-extrabold text-sm disabled:opacity-60 cursor-pointer active:scale-[0.99]"
+                    >
+                      {loading ? "Verifying OTP..." : "Verify OTP & Sign In"}
+                    </button>
+
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <button
+                        type="button"
+                        onClick={handleResendOtp}
+                        disabled={resendCooldown > 0 || resending}
+                        className="font-semibold text-[#F4BE52] hover:underline disabled:text-[#7B6958] disabled:no-underline"
+                      >
+                        {resending
+                          ? "Sending..."
+                          : resendCooldown > 0
+                          ? `Resend OTP in ${resendCooldown}s`
+                          : "Resend OTP"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpChallenge(null);
+                          setOtpCode("");
+                          setError(null);
+                        }}
+                        className="font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+                      >
+                        Change Email / Password
+                      </button>
+                    </div>
+                  </form>
+                ) : (
                 <form onSubmit={handleSubmit} className="space-y-3">
                   {tab === "register" && (
                     <div
@@ -335,6 +549,7 @@ export function LoginClient({
                       : "Create Student Account"}
                   </button>
                 </form>
+                )}
 
                 <div className="relative flex items-center justify-center">
                   <div className="border-t border-[#36271C] w-full" />

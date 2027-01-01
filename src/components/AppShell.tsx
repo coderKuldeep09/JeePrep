@@ -25,6 +25,7 @@ const BASE_NAV_ITEMS = [
   { id: "mock-test", href: "/mock-test", label: "Mock Tests" },
   { id: "reports", href: "/reports", label: "Reports" },
   { id: "archive", href: "/archive", label: "PYQ Archive" },
+  { id: "profile", href: "/profile", label: "Profile" },
 ];
 
 export function AppShell({ user, children }: AppShellProps) {
@@ -147,10 +148,10 @@ export function AppShell({ user, children }: AppShellProps) {
               ) : (
                 <>
                   <MagneticLink
-                    href={user.role === "admin" ? "/admin" : "/reports"}
+                    href={user.role === "admin" ? "/admin" : "/profile"}
                     strength={6}
                     className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
-                    title={user.role === "admin" ? "Open Admin Console" : "Open Student Reports"}
+                    title={user.role === "admin" ? "Open Admin Console" : "Open Student Profile"}
                   >
                     <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
                     {user.role === "admin" ? (
@@ -158,7 +159,9 @@ export function AppShell({ user, children }: AppShellProps) {
                         Admin
                       </span>
                     ) : (
-                      <span className="text-[#AB9884]">· {user.target_exam}</span>
+                      <span className="font-mono text-[11px] font-bold text-[#F4BE52]">
+                        · {user.student_uid}
+                      </span>
                     )}
                   </MagneticLink>
                   <MagneticButton
@@ -253,6 +256,9 @@ export function AppShell({ user, children }: AppShellProps) {
                 )}
               </div>
               <div className="text-[#AB9884] truncate">{user.email}</div>
+              <div className="font-mono text-[11px] font-bold text-[#F4BE52]">
+                ID: {user.student_uid}
+              </div>
             </div>
             <button
               type="button"

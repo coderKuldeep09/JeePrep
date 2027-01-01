@@ -7,9 +7,13 @@ import {
   HoldConfirmButton,
   MagneticLink,
   OriginSelect,
+  PortalSkeletonLayout,
   SearchExpandInput,
   SkeletonHandoff,
+  TabPillGlide,
+  useTabHandoff,
 } from "./MotionPrimitives";
+import { PeerReportLookup } from "./PeerReportLookup";
 import type { TestSession } from "@/types";
 import {
   readBrowserBackup,
@@ -109,8 +113,9 @@ interface AnalyticsData {
   }>;
 }
 
-export function ReportsClient() {
+export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
   const { navigate } = useNavigationHandoff();
+  const [viewTab, tabHandingOff, switchViewTab] = useTabHandoff<"mine" | "peer">("mine", 1000);
   const [mode, setMode] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [subject, setSubject] = useState("All");
@@ -301,6 +306,24 @@ export function ReportsClient() {
         </div>
       </div>
 
+      <TabPillGlide
+        items={[
+          { id: "mine", label: "My Reports & Analytics" },
+          { id: "peer", label: "Check Peer Reports (By Student ID)" },
+        ]}
+        activeId={viewTab}
+        onSelect={(id) => switchViewTab(id as "mine" | "peer")}
+        persistenceKey="reports-view-tabs"
+      />
+
+      {tabHandingOff && <PortalSkeletonLayout compact />}
+
+      {!tabHandingOff && viewTab === "peer" && (
+        <PeerReportLookup currentUserUid={currentUserUid} />
+      )}
+
+      {!tabHandingOff && viewTab === "mine" && (
+      <>
       {/* Filters Bar */}
       <div className="espresso-card rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
@@ -742,6 +765,8 @@ export function ReportsClient() {
           </table>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

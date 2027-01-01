@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { ensureSeeded, hashPassword } from "@/db/seed";
 import { mapUserRow, requireAdminUser } from "@/lib/auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import { generateUniqueStudentUid } from "@/lib/student-id";
 
 const CreateUserSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -33,17 +34,21 @@ export async function GET(req: Request) {
     params.push(role);
   }
   if (search) {
-    where.push("(LOWER(u.name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?))");
+    where.push(
+      "(LOWER(u.name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?) OR LOWER(COALESCE(u.student_uid, '')) LIKE LOWER(?))"
+    );
     const like = `%${search}%`;
-    params.push(like, like);
+    params.push(like, like, like);
   }
 
   const rows = await db.queryAll<{
     id: number;
+    student_uid: string | null;
     name: string;
     email: string;
     role: string;
     is_active: number | boolean;
+    share_reports: number | boolean;
     target_exam: string;
     created_at: string;
     last_login_at: string | null;
@@ -54,7 +59,7 @@ export async function GET(req: Request) {
     bookmarks_count: number | string;
     login_count: number | string;
   }>(
-    `SELECT u.id, u.name, u.email, u.role, u.is_active, u.target_exam, u.created_at, u.last_login_at,
+    `SELECT u.id, u.student_uid, u.name, u.email, u.role, u.is_active, u.share_reports, u.target_exam, u.created_at, u.last_login_at,
             (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id) as sessions_count,
             (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id AND ts.status = 'COMPLETED') as completed_count,
             (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id AND COALESCE(ts.user_deleted, 0) = 1) as deleted_sessions_count,
@@ -105,23 +110,26 @@ export async function POST(req: Request) {
     }
 
     const now = new Date().toISOString();
+    const studentUid = await generateUniqueStudentUid(db);
     const newId = await db.insertAndGetId(
-      `INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at)
-       VALUES (?, ?, ?, ?, 1, ?, ?)`,
-      [u.name, u.email, hashPassword(u.password), u.role, u.target_exam, now]
+      `INSERT INTO users (student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at)
+       VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?)`,
+      [studentUid, u.name, u.email, hashPassword(u.password), u.role, u.target_exam, now]
     );
 
     const created = (await db.queryOne<{
       id: number;
+      student_uid: string | null;
       name: string;
       email: string;
       role: string;
       is_active: number | boolean;
+      share_reports: number | boolean;
       target_exam: string;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [newId]
     ))!;
 

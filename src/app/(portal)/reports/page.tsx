@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
-  await requireUserOrRedirect("/reports");
+  const user = await requireUserOrRedirect("/reports");
 
-  return <ReportsClient />;
+  return <ReportsClient currentUserUid={user.student_uid} />;
 }

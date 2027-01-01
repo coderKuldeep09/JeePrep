@@ -23,7 +23,7 @@ declare global {
 
 const PG_SCHEMA = "jeeprep";
 const JEE_TABLES =
-  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs|user_logins|app_settings";
+  "users|questions|pyq_papers|study_notes|test_sessions|session_attempts|bookmarks|admin_audit_logs|user_logins|app_settings|login_otps";
 const PG_TABLE_QUALIFY_RE = new RegExp(
   `(\\b(?:FROM|JOIN|INTO|UPDATE|REFERENCES)\\s+)(?!${PG_SCHEMA}\\.)(${JEE_TABLES})\\b`,
   "gi"
@@ -194,16 +194,45 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       SELECT
         to_regclass('${PG_SCHEMA}.users') IS NOT NULL AS has_users,
         to_regclass('${PG_SCHEMA}.user_logins') IS NOT NULL AS has_logins,
+        to_regclass('${PG_SCHEMA}.login_otps') IS NOT NULL AS has_login_otps,
         EXISTS (
           SELECT 1 FROM information_schema.columns
           WHERE table_schema = '${PG_SCHEMA}'
             AND table_name = 'test_sessions'
             AND column_name = 'user_deleted'
-        ) AS has_soft_del
+        ) AS has_soft_del,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = '${PG_SCHEMA}'
+            AND table_name = 'users'
+            AND column_name = 'student_uid'
+        ) AS has_student_uid,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = '${PG_SCHEMA}'
+            AND table_name = 'users'
+            AND column_name = 'share_reports'
+        ) AS has_share_reports
     `)
     );
-    const row = check.rows[0] as { has_users?: boolean; has_logins?: boolean; has_soft_del?: boolean } | undefined;
-    if (row?.has_users && row?.has_logins && row?.has_soft_del) {
+    const row = check.rows[0] as
+      | {
+          has_users?: boolean;
+          has_logins?: boolean;
+          has_login_otps?: boolean;
+          has_soft_del?: boolean;
+          has_student_uid?: boolean;
+          has_share_reports?: boolean;
+        }
+      | undefined;
+    if (
+      row?.has_users &&
+      row?.has_logins &&
+      row?.has_login_otps &&
+      row?.has_soft_del &&
+      row?.has_student_uid &&
+      row?.has_share_reports
+    ) {
       return;
     }
   } catch {
@@ -216,21 +245,26 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
 
     CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.users (
       id SERIAL PRIMARY KEY,
+      student_uid TEXT UNIQUE,
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin')),
       is_active INTEGER NOT NULL DEFAULT 1,
+      share_reports INTEGER NOT NULL DEFAULT 1,
       target_exam TEXT NOT NULL DEFAULT 'JEE Main 2027',
       created_at TEXT NOT NULL,
       last_login_at TEXT
     );
 
+    ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS student_uid TEXT;
     ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
     ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS is_active INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS share_reports INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS last_login_at TEXT;
 
     CREATE INDEX IF NOT EXISTS idx_jeeprep_users_role ON ${PG_SCHEMA}.users(role);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_jeeprep_users_student_uid ON ${PG_SCHEMA}.users(student_uid);
 
     CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.questions (
       id SERIAL PRIMARY KEY,
@@ -381,6 +415,19 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.login_otps (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES ${PG_SCHEMA}.users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      otp_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_jeeprep_login_otps_user ON ${PG_SCHEMA}.login_otps(user_id, created_at DESC);
   `);
 }
 
@@ -400,11 +447,13 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_uid TEXT,
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student', 'admin')),
       is_active INTEGER NOT NULL DEFAULT 1,
+      share_reports INTEGER NOT NULL DEFAULT 1,
       target_exam TEXT NOT NULL DEFAULT 'JEE Main 2027',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       last_login_at TEXT
@@ -556,11 +605,28 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS login_otps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      email TEXT NOT NULL,
+      otp_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_login_otps_user ON login_otps(user_id, created_at);
   `);
 
+  ensureSqliteColumn(db, "users", "student_uid", "TEXT");
   ensureSqliteColumn(db, "users", "role", "TEXT NOT NULL DEFAULT 'student'");
   ensureSqliteColumn(db, "users", "is_active", "INTEGER NOT NULL DEFAULT 1");
+  ensureSqliteColumn(db, "users", "share_reports", "INTEGER NOT NULL DEFAULT 1");
   ensureSqliteColumn(db, "users", "last_login_at", "TEXT");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_uid ON users(student_uid);");
   ensureSqliteColumn(db, "questions", "updated_at", "TEXT");
   ensureSqliteColumn(db, "test_sessions", "user_deleted", "INTEGER NOT NULL DEFAULT 0");
   ensureSqliteColumn(db, "test_sessions", "user_deleted_at", "TEXT");

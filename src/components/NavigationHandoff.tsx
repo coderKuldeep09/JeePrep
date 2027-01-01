@@ -53,6 +53,7 @@ const PORTAL_PREFIXES = [
   "/mock-test",
   "/reports",
   "/archive",
+  "/profile",
   "/admin",
   "/session/",
   "/papers/",

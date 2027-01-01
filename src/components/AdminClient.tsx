@@ -97,6 +97,7 @@ interface OverviewResponse {
 
 interface AdminUserRow {
   id: number;
+  student_uid?: string;
   name: string;
   email: string;
   role: UserRole;
@@ -245,6 +246,22 @@ export function AdminClient({
   const [oauthClientSecret, setOauthClientSecret] = useState("");
   const [oauthSaving, setOauthSaving] = useState(false);
 
+  // Student Login OTP Email delivery state
+  const [otpEmailState, setOtpEmailState] = useState<{
+    configured: boolean;
+    source: "env" | "db" | "none";
+    fromEmail: string;
+    apiKeyPreview: string;
+  }>({
+    configured: false,
+    source: "none",
+    fromEmail: "",
+    apiKeyPreview: "",
+  });
+  const [otpResendKey, setOtpResendKey] = useState("");
+  const [otpFromEmail, setOtpFromEmail] = useState("");
+  const [otpSaving, setOtpSaving] = useState(false);
+
   // Questions state
   const [questions, setQuestions] = useState<Question[]>([]);
   const [qTotal, setQTotal] = useState(0);
@@ -357,6 +374,15 @@ export function AdminClient({
           redirectUri: sData.redirectUri ?? "",
         });
         setOauthClientId(sData.clientId ?? "");
+        if (sData.otpEmail) {
+          setOtpEmailState({
+            configured: Boolean(sData.otpEmail.configured),
+            source: sData.otpEmail.source ?? "none",
+            fromEmail: sData.otpEmail.fromEmail ?? "",
+            apiKeyPreview: sData.otpEmail.apiKeyPreview ?? "",
+          });
+          setOtpFromEmail(sData.otpEmail.fromEmail ?? "");
+        }
       }
     } finally {
       setOverviewLoading(false);
@@ -400,6 +426,49 @@ export function AdminClient({
       void loadOverview();
     } finally {
       setOauthSaving(false);
+    }
+  }
+
+  async function saveOtpEmailSettings(clear = false) {
+    setOtpSaving(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          clear
+            ? { section: "otp_email", clear: true }
+            : {
+                section: "otp_email",
+                resendApiKey: otpResendKey.trim() || undefined,
+                otpFromEmail: otpFromEmail.trim() || undefined,
+              }
+        ),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify("err", data.error || "Failed to update OTP email settings.");
+        return;
+      }
+      if (data.otpEmail) {
+        setOtpEmailState({
+          configured: Boolean(data.otpEmail.configured),
+          source: data.otpEmail.source ?? "none",
+          fromEmail: data.otpEmail.fromEmail ?? "",
+          apiKeyPreview: data.otpEmail.apiKeyPreview ?? "",
+        });
+        setOtpFromEmail(data.otpEmail.fromEmail ?? "");
+      }
+      setOtpResendKey("");
+      notify(
+        "ok",
+        clear
+          ? "Cleared DB Resend OTP key (preview mode active)."
+          : "Student login OTP email delivery saved cleanly!"
+      );
+      void loadOverview();
+    } finally {
+      setOtpSaving(false);
     }
   }
 
@@ -1242,6 +1311,94 @@ export function AdminClient({
                 )}
               </div>
 
+              {/* Student Login OTP Email Delivery */}
+              <div className="espresso-card rounded-2xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-[#F6EFE6]">
+                      Student Login Email OTP Delivery (Resend)
+                    </h2>
+                    <p className="text-xs text-[#AB9884] mt-0.5">
+                      Every student email + password login requires a 6-digit OTP. Add a Resend API
+                      key to send OTPs directly to students&apos; inboxes (preview mode works until configured).
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                      otpEmailState.configured
+                        ? "bg-[#132920] border-[#38C993]/40 text-[#9CF2CF]"
+                        : "bg-[#241B14] border-[#E5A93C]/30 text-[#F4BE52]"
+                    }`}
+                  >
+                    {otpEmailState.configured
+                      ? `Live Email (${otpEmailState.source === "env" ? "Env Vars" : "Admin DB"})`
+                      : "Preview Mode"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-[#AB9884]">
+                      Resend API Key{" "}
+                      {otpEmailState.apiKeyPreview && (
+                        <span className="normal-case text-[#38C993] font-semibold">
+                          (Saved: {otpEmailState.apiKeyPreview})
+                        </span>
+                      )}
+                    </label>
+                    <PasswordInput
+                      value={otpResendKey}
+                      onChange={(e) => setOtpResendKey(e.target.value)}
+                      placeholder={
+                        otpEmailState.apiKeyPreview ? "Leave blank to keep saved key" : "re_..."
+                      }
+                      disabled={otpEmailState.source === "env"}
+                      className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-xs text-[#F6EFE6] placeholder:text-[#7B6958] outline-none disabled:opacity-60"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-[#AB9884]">
+                      Sender From Address
+                    </label>
+                    <input
+                      type="text"
+                      value={otpFromEmail}
+                      onChange={(e) => setOtpFromEmail(e.target.value)}
+                      placeholder="JEEPrep <onboarding@resend.dev>"
+                      disabled={otpEmailState.source === "env"}
+                      className="w-full px-3 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-xs text-[#F6EFE6] placeholder:text-[#7B6958] outline-none disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                {otpEmailState.source === "env" ? (
+                  <p className="text-[11px] text-[#38C993]">
+                    Managed via server environment variables (`RESEND_API_KEY` / `OTP_FROM_EMAIL`).
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <MagneticButton
+                      type="button"
+                      disabled={otpSaving}
+                      onClick={() => saveOtpEmailSettings(false)}
+                      className="px-4 py-2 rounded-xl gradient-btn-brand text-xs font-extrabold disabled:opacity-60"
+                    >
+                      {otpSaving ? "Saving..." : "Save OTP Email Settings"}
+                    </MagneticButton>
+                    {otpEmailState.source === "db" && (
+                      <button
+                        type="button"
+                        disabled={otpSaving}
+                        onClick={() => saveOtpEmailSettings(true)}
+                        className="px-3.5 py-2 rounded-xl border border-[#3E2D20] bg-[#16100B] hover:border-[#EF6B63]/50 text-xs font-semibold text-[#EF6B63] disabled:opacity-60"
+                      >
+                        Clear Saved Key
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Audit Logs */}
               <div className="espresso-card rounded-2xl p-5 space-y-3">
                 <h2 className="text-sm font-bold text-[#F6EFE6]">Admin Audit Log</h2>
@@ -1950,8 +2107,13 @@ export function AdminClient({
                           >
                             <div className="font-bold text-[#F4BE52] group-hover:underline">
                               {u.name}{" "}
+                              {u.student_uid && (
+                                <span className="ml-1 px-1.5 py-0.5 rounded bg-[#241B14] border border-[#E5A93C]/30 font-mono text-[10px] text-[#F4BE52]">
+                                  {u.student_uid}
+                                </span>
+                              )}
                               {isSelf && (
-                                <span className="text-[10px] text-[#38C993]">(You)</span>
+                                <span className="ml-1 text-[10px] text-[#38C993]">(You)</span>
                               )}
                             </div>
                             <div className="text-[11px] text-[#8E7C6A]">

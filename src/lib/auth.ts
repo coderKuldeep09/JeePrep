@@ -6,6 +6,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { ensureUserStudentUid } from "@/lib/student-id";
 import type { User, UserRole } from "@/types";
 
 export const SESSION_COOKIE_NAME = "jee_session";
@@ -28,10 +29,12 @@ declare global {
 
 interface RawUserRow {
   id: number;
+  student_uid?: string | null;
   name: string;
   email: string;
   role: string;
   is_active: number | boolean;
+  share_reports?: number | boolean | null;
   target_exam: string;
   created_at: string;
   last_login_at?: string | null;
@@ -113,14 +116,63 @@ export interface TokenPayload {
 export function mapUserRow(row: RawUserRow): User {
   return {
     id: Number(row.id),
+    student_uid: row.student_uid?.trim() || `JP-${100000 + Number(row.id)}`,
     name: row.name,
     email: row.email,
     role: row.role === "admin" ? "admin" : "student",
     is_active: Boolean(Number(row.is_active ?? 1)),
+    share_reports: row.share_reports === undefined || row.share_reports === null ? true : Boolean(Number(row.share_reports)),
     target_exam: row.target_exam,
     created_at: row.created_at,
     last_login_at: row.last_login_at ?? null,
   };
+}
+
+export interface OtpChallengePayload {
+  otpId: number;
+  uid: number;
+  email: string;
+  exp: number;
+}
+
+export async function createOtpChallengeToken(
+  otpId: number,
+  userId: number,
+  email: string,
+  expiresAtMs: number
+): Promise<string> {
+  const secret = await resolveAuthSecret();
+  const payload: OtpChallengePayload = {
+    otpId,
+    uid: userId,
+    email,
+    exp: expiresAtMs,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export async function verifyOtpChallengeToken(token: string): Promise<OtpChallengePayload | null> {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const secret = await resolveAuthSecret();
+  const expectedSig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
+  const sigBuf = Buffer.from(sig, "utf8");
+  const expBuf = Buffer.from(expectedSig, "utf8");
+  if (sigBuf.length !== expBuf.length) return null;
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as OtpChallengePayload;
+    if (!parsed.otpId || !parsed.uid || !parsed.email || !parsed.exp || Date.now() > parsed.exp) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export async function createSessionToken(
@@ -322,19 +374,22 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 
     const db = await getDb();
     let row = await db.queryOne<RawUserRow>(
-      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [payload.uid]
     );
 
     if (!row) {
       await ensureSeeded();
       row = await db.queryOne<RawUserRow>(
-        "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+        "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
         [payload.uid]
       );
     }
 
     if (!row) return null;
+    if (!row.student_uid || !row.student_uid.trim()) {
+      row.student_uid = await ensureUserStudentUid(db, row.id);
+    }
     const mapped = mapUserRow(row);
     if (!mapped.is_active) return null;
     return mapped;

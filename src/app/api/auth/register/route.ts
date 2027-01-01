@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureSeeded, hashPassword } from "@/db/seed";
 import { recordUserLogin } from "@/lib/login-audit";
+import { generateUniqueStudentUid } from "@/lib/student-id";
 import {
   createSessionToken,
   mapUserRow,
@@ -45,22 +46,25 @@ export async function POST(req: Request) {
 
     const passwordHash = hashPassword(password);
     const now = new Date().toISOString();
+    const studentUid = await generateUniqueStudentUid(db);
     const userId = await db.insertAndGetId(
-      "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at, last_login_at) VALUES (?, ?, ?, 'student', 1, ?, ?, ?)",
-      [name, email, passwordHash, target_exam ?? "JEE Main 2027", now, now]
+      "INSERT INTO users (student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at, last_login_at) VALUES (?, ?, ?, ?, 'student', 1, 1, ?, ?, ?)",
+      [studentUid, name, email, passwordHash, target_exam ?? "JEE Main 2027", now, now]
     );
 
     const row = (await db.queryOne<{
       id: number;
+      student_uid: string | null;
       name: string;
       email: string;
       role: string;
       is_active: number | boolean;
+      share_reports: number | boolean;
       target_exam: string;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
       [userId]
     ))!;
 

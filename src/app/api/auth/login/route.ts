@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureSeeded, verifyPassword } from "@/db/seed";
 import { recordUserLogin } from "@/lib/login-audit";
+import { ensureUserStudentUid } from "@/lib/student-id";
+import { issueStudentLoginOtp } from "@/lib/otp-email";
 import {
   createSessionToken,
   mapUserRow,
@@ -31,16 +33,18 @@ export async function POST(req: Request) {
     const db = await getDb();
     const row = await db.queryOne<{
       id: number;
+      student_uid: string | null;
       name: string;
       email: string;
       password_hash: string;
       role: string;
       is_active: number | boolean;
+      share_reports: number | boolean;
       target_exam: string;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, name, email, password_hash, role, is_active, target_exam, created_at, last_login_at FROM users WHERE email = ?",
+      "SELECT id, student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE email = ?",
       [email]
     );
 
@@ -53,6 +57,23 @@ export async function POST(req: Request) {
         { error: "This account has been deactivated by an administrator." },
         { status: 403 }
       );
+    }
+
+    if (!row.student_uid || !row.student_uid.trim()) {
+      row.student_uid = await ensureUserStudentUid(db, row.id);
+    }
+
+    // Require 6-digit OTP verification for student Email + Password logins
+    if (row.role !== "admin") {
+      const otpChallenge = await issueStudentLoginOtp(db, {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+      });
+      return NextResponse.json({
+        requiresOtp: true,
+        ...otpChallenge,
+      });
     }
 
     const now = new Date().toISOString();

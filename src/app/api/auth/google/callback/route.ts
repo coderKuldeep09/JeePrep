@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { getDb } from "@/db";
 import { ensureSeeded, hashPassword } from "@/db/seed";
 import { recordUserLogin } from "@/lib/login-audit";
+import { ensureUserStudentUid, generateUniqueStudentUid } from "@/lib/student-id";
 import {
   createSessionToken,
   getGoogleRedirectUri,
@@ -98,40 +99,48 @@ export async function GET(req: Request) {
 
     let row = await db.queryOne<{
       id: number;
+      student_uid: string | null;
       name: string;
       email: string;
       role: string;
       is_active: number | boolean;
+      share_reports: number | boolean;
       target_exam: string;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE email = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE email = ?",
       [email]
     );
 
     if (!row) {
       const randomPassword = crypto.randomBytes(32).toString("hex");
+      const studentUid = await generateUniqueStudentUid(db);
       const userId = await db.insertAndGetId(
-        "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at, last_login_at) VALUES (?, ?, ?, 'student', 1, ?, ?, ?)",
-        [displayName, email, hashPassword(randomPassword), "JEE Main 2027", now, now]
+        "INSERT INTO users (student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at, last_login_at) VALUES (?, ?, ?, ?, 'student', 1, 1, ?, ?, ?)",
+        [studentUid, displayName, email, hashPassword(randomPassword), "JEE Main 2027", now, now]
       );
       row = (await db.queryOne<{
         id: number;
+        student_uid: string | null;
         name: string;
         email: string;
         role: string;
         is_active: number | boolean;
+        share_reports: number | boolean;
         target_exam: string;
         created_at: string;
         last_login_at: string | null;
       }>(
-        "SELECT id, name, email, role, is_active, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+        "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
         [userId]
       ))!;
     } else {
       if (!Boolean(Number(row.is_active ?? 1))) {
         return failRedirect("account_deactivated");
+      }
+      if (!row.student_uid || !row.student_uid.trim()) {
+        row.student_uid = await ensureUserStudentUid(db, row.id);
       }
       if (!row.name?.trim() || row.name === "JEE Aspirant") {
         await db.execute("UPDATE users SET last_login_at = ?, name = ? WHERE id = ?", [

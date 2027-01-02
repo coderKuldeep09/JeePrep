@@ -1126,7 +1126,7 @@ export function PaperOmsWorkspace({
                 ) : (
                   <HoldConfirmButton
                     idleLabel={
-                      savingResult ? "Submitting..." : "Hold to Final Submit & View Result"
+                      savingResult ? "Submitting..." : "Hold to Submit & View Result"
                     }
                     holdingLabel="Keep holding..."
                     releasedLabel="Released · Safe"
@@ -1135,7 +1135,7 @@ export function PaperOmsWorkspace({
                     variant="amber"
                     disabled={savingResult}
                     onConfirm={() => void submitOmrPaper("COMPLETED")}
-                    className="w-full py-3 rounded-xl text-xs font-medium"
+                    className="w-full px-3 py-3 rounded-xl text-xs font-medium"
                   />
                 )}
               </div>
@@ -1299,11 +1299,11 @@ export function PaperOmsWorkspace({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="px-4 py-2 rounded-xl border border-[#36271C] text-sm font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl border border-[#36271C] text-sm font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
               >
                 Continue Solving
               </button>
@@ -1319,7 +1319,7 @@ export function PaperOmsWorkspace({
                   setShowSubmitModal(false);
                   handleTopFinalSubmitClick();
                 }}
-                className="px-4 py-2 rounded-xl text-sm font-medium"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-sm font-medium"
               />
             </div>
           </div>

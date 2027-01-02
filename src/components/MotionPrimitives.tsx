@@ -1055,6 +1055,13 @@ export function HoldConfirmButton({
       ? confirmedLabel
       : idleLabel;
 
+  const labelColorClass =
+    variant === "danger"
+      ? "text-[#F7C5BE]"
+      : progress > 55
+      ? "text-[#261709]"
+      : "text-[#F6EFE6]";
+
   return (
     <button
       type="button"
@@ -1069,7 +1076,7 @@ export function HoldConfirmButton({
         WebkitUserSelect: "none",
         touchAction: "none",
       }}
-      className={`relative inline-flex items-center justify-center overflow-hidden select-none touch-none border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`relative inline-flex items-center justify-center max-w-full min-h-[36px] overflow-hidden select-none touch-none border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
         variant === "danger"
           ? "border-[#D94E3E]/40 bg-[#231412] text-[#F7C5BE] hover:border-[#D94E3E]/80"
           : "border-[#E5A93C]/50 bg-[#211811] text-[#F6EFE6] hover:border-[#E5A93C]/85 hover:shadow-[0_10px_24px_-10px_rgba(229,169,60,0.45)]"
@@ -1081,28 +1088,12 @@ export function HoldConfirmButton({
           width: `${progress}%`,
           transition: state === "holding" ? "none" : "width 300ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
-        className={`absolute inset-y-0 left-0 ${fillBg}`}
+        className={`absolute inset-y-0 left-0 pointer-events-none ${fillBg}`}
       />
-      <span className="relative z-10 inline-grid place-items-center whitespace-nowrap font-semibold tracking-wide">
-        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
-          {idleLabel}
-        </span>
-        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
-          {holdingLabel}
-        </span>
-        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
-          {releasedLabel}
-        </span>
-        <span aria-hidden className="invisible pointer-events-none col-start-1 row-start-1">
-          {confirmedLabel}
-        </span>
-        <span
-          className={`col-start-1 row-start-1 transition-colors duration-150 ${
-            variant === "amber" && progress > 55 ? "text-[#261709]" : ""
-          }`}
-        >
-          {currentLabel}
-        </span>
+      <span
+        className={`relative z-10 inline-flex items-center justify-center text-center leading-snug font-semibold tracking-wide break-words transition-colors duration-150 ${labelColorClass}`}
+      >
+        {currentLabel}
       </span>
     </button>
   );

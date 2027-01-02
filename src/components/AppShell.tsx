@@ -121,7 +121,7 @@ export function AppShell({ user, children }: AppShellProps) {
                   holdDurationMs={750}
                   variant="amber"
                   onConfirm={() => setExamLock(false)}
-                  className="px-2.5 sm:px-4 py-1.5 rounded-xl text-xs whitespace-nowrap"
+                  className="px-2.5 sm:px-4 py-1.5 rounded-xl text-[11px] sm:text-xs"
                 />
               </div>
             ) : (

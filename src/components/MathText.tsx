@@ -168,8 +168,11 @@ function renderTexSegment(tex: string, displayMode: boolean): string {
       .replace(/\\buildrel\s*\{([^}]*)\}\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
       .replace(/\\buildrel\s*(\\[a-zA-Z]+|[^\s\\]+)\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\xrightarrow{$1}")
       .replace(/\\buildrel\s*\\,\s*\\over\s*(?:\\longrightarrow|\\to)\b/gs, "\\longrightarrow")
+      .replace(/\\mathbin\s*\{\s*\\buildrel\s*\\textstyle\s*\\rightarrow\s*\\over\s*\{\s*\\smash\s*\{\s*\\leftarrow[\s\S]*?\}\s*\}\s*\}/g, "\\rightleftharpoons")
+      .replace(/\\limits([_^])\s*(\\[a-zA-Z]+|[A-Za-z0-9])/g, "\\limits$1{$2}")
       .replace(/\\root\s*(\d+|[a-z])\s*\\of\s*\{([^}]*)\}/gi, "\\sqrt[$1]{$2}")
       .replace(/\\mspace\s*\{[^}]*\}/g, " ")
+      .replace(/^\s*\\\s+/g, "")
       .replace(/_{3,}/g, "\\text{ \\_\\_\\_\\_ }")
       .replace(/(?<!\\)%/g, "\\%")
       .replace(/(\\text\{[^{}]*)\\text\{([A-Za-z0-9]+)\}_([0-9A-Za-z]+)/g, "$1$2_{$3}")
@@ -216,11 +219,57 @@ function wrapBalancedArg(src: string, startBrace: number): number {
   return i;
 }
 
+function fixNestedScriptDollars(input: string): string {
+  let out = input
+    // Convert scraped inline double-dollar scripts: $$_{2}$$ -> $_{2}$, $$^{-}$$ -> $^{-}$
+    .replace(/\$\$([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$\$/g, (_m, script: string) => `$${script}$`)
+    // Merge $\command$$_{sub}$ -> $\command_{sub}$ cleanly
+    .replace(
+      /\$([^$\n]{1,60})\$\$([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$\$/g,
+      (_m, body: string, script: string) => `$${body}${script}$`
+    )
+    .replace(
+      /\$([^$\n]{1,60})\$\$([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$/g,
+      (_m, body: string, script: string) => `$${body}${script}$`
+    );
+
+  // Fix $(^|_){ ... with arbitrary nested $ inside ... } (even if trailing $ is missing)
+  let res = "";
+  let i = 0;
+  while (i < out.length) {
+    if (out[i] === "$" && (out[i + 1] === "^" || out[i + 1] === "_") && out[i + 2] === "{") {
+      const op = out[i + 1];
+      const braceEnd = wrapBalancedArg(out, i + 2);
+      if (braceEnd > i + 2 && out[braceEnd - 1] === "}") {
+        const inner = out.slice(i + 3, braceEnd - 1).replace(/\$/g, "");
+        res += `$${op}{${inner}}$`;
+        i = out[braceEnd] === "$" ? braceEnd + 1 : braceEnd;
+        continue;
+      }
+    }
+    res += out[i++];
+  }
+
+  // Collapse adjacent inline-close + inline-open `$$` (e.g. $_{3}$$^{-}$) when not a standalone block
+  res = res.replace(/\$([^$\n]{1,80})\$\$(?=[^$\n]{1,80}\$)/g, (_m, body: string) => `$${body}$ $`);
+  return res;
+}
+
 function wrapRawTexInProseChunk(chunk: string): string {
-  if (!chunk.includes("\\")) return chunk;
+  // Wrap standalone simple chemical/unit scripts outside $...$ (e.g. NH_4, NaNO_2, 2NaN_3, m/s^2)
+  let processed = chunk.replace(
+    /(?<![A-Za-z0-9$\\/])((?:[A-Z][a-z0-9()]*|\d*[A-Z][A-Za-z0-9()]*)(?:_[0-9A-Za-z]+|\^[0-9A-Za-z+\-]+)+(?:\s*(?:[+\-=]|->)\s*(?:[A-Z][a-z0-9()]*|\d*[A-Z][A-Za-z0-9()]*)(?:_[0-9A-Za-z]+|\^[0-9A-Za-z+\-]+)*)*)(?![A-Za-z0-9_])/g,
+    (m) => (m.includes("\\") ? m : `$${m}$`)
+  );
+  processed = processed.replace(
+    /(?<![A-Za-z0-9$\\])(\b[a-zA-Z]{1,3}\/[a-zA-Z]{1,3}\^\{?-?\d+\}?|\b[a-zA-Z]_[1-9]\b)(?![A-Za-z0-9_])/g,
+    (m) => `$${m}$`
+  );
+
+  if (!processed.includes("\\")) return processed;
 
   // 1. If the entire chunk is a single raw TeX formula (like MCQ options "\sqrt{5} + 1" or "1 + \frac{\pi}{2}")
-  const trimmed = chunk.trim();
+  const trimmed = processed.trim();
   const hasProseWord = /\b(?!(?:sin|cos|tan|csc|sec|cot|log|lim|sum|int|det|adj|min|max|mod|arg|deg|exp|inf|sup|diag|dim|ker|gcd|lcm|left|right|over|frac|tfrac|dfrac|sqrt|binom|begin|end|matrix|pmatrix|bmatrix|cases|aligned|mathbb|mathbf|mathrm|text|cdot|times|alpha|beta|gamma|delta|theta|lambda|omega|sigma|Sigma|Delta|pi|infty|neq|geq|leq|approx|equiv|to|rightarrow|Rightarrow|bigl|bigr|displaystyle|therefore|because|for|and|or)\b)[A-Za-z]{3,}\b/.test(
     trimmed
   );
@@ -229,7 +278,7 @@ function wrapRawTexInProseChunk(chunk: string): string {
   }
 
   // 2. Clean Answer Key suffix with raw TeX (e.g. "Official ... Answer Key: \frac{9}{4}.")
-  let out = chunk.replace(
+  let out = processed.replace(
     /(Answer Key:\s*)([^\n.$]*\\(?:over|frac|tfrac|dfrac|sqrt|binom|pi|alpha|beta|theta|lambda|times|cdot|mathbb)[^\n.$]*?)(\.?)(?=\s*$|\n)/gm,
     (_m, pfx: string, expr: string, dot: string) => `${pfx}$${expr.trim()}$${dot}`
   );
@@ -259,16 +308,21 @@ function wrapRawTexInProseChunk(chunk: string): string {
     out = rebuilt;
   }
 
-  // 5. Wrap remaining standalone \frac / \tfrac / \binom / \sqrt outside any $...$ created above
-  if (/\\(?:frac|tfrac|dfrac|binom|sqrt|int|sum|lim)\b/.test(out)) {
+  // 5. Wrap remaining standalone \frac / \tfrac / \binom / \sqrt / Greek / symbol TeX outside any $...$
+  if (/\\(?:frac|tfrac|dfrac|binom|sqrt|int|sum|lim|sigma|pi|theta|alpha|beta|gamma|delta|omega|lambda|times|cdot|therefore|because|rightarrow|Rightarrow|to|le|ge|leq|geq|neq|approx|equiv)\b/.test(out)) {
     const parts = out.split(/(\$[^$\n]*\$)/g);
     out = parts
       .map((part, idx) => {
         if (idx % 2 === 1) return part;
-        return part.replace(
-          /(?:[0-9A-Za-z]+\s*[+\-=]\s*)?\\(?:[td]?frac|binom)\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*\{(?:[^{}]|\{[^{}]*\})*\}|\\sqrt(?:\[[^\]]*\])?\s*\{(?:[^{}]|\{[^{}]*\})*\}/g,
-          (m) => `$${m.trim()}$`
-        );
+        return part
+          .replace(
+            /(?:[0-9A-Za-z]+\s*[+\-=]\s*)?\\(?:[td]?frac|binom)\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*\{(?:[^{}]|\{[^{}]*\})*\}|\\sqrt(?:\[[^\]]*\])?\s*\{(?:[^{}]|\{[^{}]*\})*\}/g,
+            (m) => `$${m.trim()}$`
+          )
+          .replace(
+            /\\(?:sigma|pi|theta|alpha|beta|gamma|delta|omega|lambda|Sigma|Delta|times|cdot|therefore|because|rightarrow|Rightarrow|leq|geq|neq|approx|equiv)(?:\s*[_^]\{(?:[^{}]|\{[^{}]*\})*\})?/g,
+            (m) => `$${m.trim()}$`
+          );
       })
       .join("");
   }
@@ -344,19 +398,24 @@ function splitProtectedAndClean(input: string, transformOutside: (s: string) => 
 }
 
 function preCleanInput(raw: string): string {
-  let pre = raw
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n")
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n")
-    .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, "")
-    .replace(/<source\b[^>]*>/gi, "")
-    .replace(/<\/?br\s*\/?>/gi, "\n")
-    .replace(/\$\\\$/g, "$")
-    .replace(/\\\((.+?)\\\)/gs, (_, inner) => `$${inner}$`)
-    .replace(/\\\[(.+?)\\\]/gs, (_, inner) => `$$${inner}$$`)
-    .replace(
-      /\b(Then|And|If|For|Let|So|Since|Where)(\\(?:sum|lim|int|prod|max|min|frac|sqrt|vec|overrightarrow))\b/g,
-      "$1 $2"
-    );
+  let pre = fixNestedScriptDollars(
+    raw
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n")
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n")
+      .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, "")
+      .replace(/<source\b[^>]*>/gi, "")
+      .replace(/<\/?br[a-z]?\s*\/?>/gi, "\n")
+      .replace(/<\/?k\.e\.>/gi, (m) => (m.startsWith("</") ? "" : "<K.E.>"))
+      .replace(/\$\\\$/g, "$")
+      // Fix accidental escaped dollar closing math right before whitespace/another $/newline
+      .replace(/(\$[^$\n]+?)\\\$(?=\s*(?:\$|\n|$))/g, "$1$")
+      .replace(/\\\((.+?)\\\)/gs, (_, inner) => `$${inner}$`)
+      .replace(/\\\[(.+?)\\\]/gs, (_, inner) => `$$${inner}$$`)
+      .replace(
+        /\b(Then|And|If|For|Let|So|Since|Where)(\\(?:sum|lim|int|prod|max|min|frac|sqrt|vec|overrightarrow))\b/g,
+        "$1 $2"
+      )
+  );
 
   // Clean nested $ inside $^{$\alpha$}$ and $_{${1 \over 2}$}$
   for (let pass = 0; pass < 2; pass++) {
@@ -364,6 +423,12 @@ function preCleanInput(raw: string): string {
       return `$${op}{${inner.replace(/\$/g, "")}}$`;
     });
   }
+
+  // Collapse inline `$` accidentally embedded inside \left| ... \right| display equations
+  pre = pre.replace(
+    /\$\$=?\s*\\left\|([\s\S]*?)\\right\|\s*\$?/g,
+    (m) => `$$${m.slice(2).replace(/\$/g, "").trim()}$$`
+  );
 
   // Split triple $$$ into closing $ + opening $$ when an inline $ block is open before $$$
   pre = pre.replace(/\${4,}/g, () => "$$");

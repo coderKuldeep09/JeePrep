@@ -1483,7 +1483,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1619,11 +1619,11 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="px-4 py-2 rounded-xl border border-[#36271C] text-sm font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl border border-[#36271C] text-sm font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
               >
                 Continue Solving
               </button>
@@ -1636,7 +1636,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                 variant="amber"
                 disabled={submitting}
                 onConfirm={handleSubmitSession}
-                className="px-4 py-2 rounded-xl text-sm font-medium"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-sm font-medium"
               />
             </div>
           </div>

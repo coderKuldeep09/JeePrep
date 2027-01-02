@@ -176,11 +176,29 @@ function renderTexSegment(tex: string, displayMode: boolean): string {
       .replace(/_{3,}/g, "\\text{ \\_\\_\\_\\_ }")
       .replace(/(?<!\\)%/g, "\\%")
       .replace(/(\\text\{[^{}]*)\\text\{([A-Za-z0-9]+)\}_([0-9A-Za-z]+)/g, "$1$2_{$3}")
+      .trim()
       .replace(/(?<!\\)\\+$/, "")
       .trim()
   );
 
   cleaned = splitConcatenatedCommands(cleaned);
+  // Strip any stray unescaped $ that leaked into a math segment (outside \text{...})
+  if (!/\\(?:text|mbox)\s*\{[^}]*\$/.test(cleaned)) {
+    cleaned = cleaned.replace(/(?<!\\)\$/g, "");
+  }
+  // Auto-close unmatched opening braces so KaTeX renders instead of showing red ParseError source
+  let openBraces = 0;
+  for (let idx = 0; idx < cleaned.length; idx++) {
+    if (cleaned[idx] === "\\" && idx + 1 < cleaned.length) {
+      idx++;
+      continue;
+    }
+    if (cleaned[idx] === "{") openBraces++;
+    else if (cleaned[idx] === "}" && openBraces > 0) openBraces--;
+  }
+  if (openBraces > 0 && openBraces <= 6) {
+    cleaned += "}".repeat(openBraces);
+  }
   if (!displayMode) {
     cleaned = cleaned.replace(/\\tag\s*\{([^}]*)\}/g, "\\text{ ($1)}");
   }
@@ -219,8 +237,46 @@ function wrapBalancedArg(src: string, startBrace: number): number {
   return i;
 }
 
+function stripMathbinBuildrel(input: string): string {
+  let out = input;
+  let from = 0;
+  while (true) {
+    const idx = out.indexOf("\\mathbin", from);
+    if (idx === -1) break;
+    const after = out.slice(idx + 8);
+    const braceMatch = after.match(/^\s*\{/);
+    if (!braceMatch) {
+      from = idx + 8;
+      continue;
+    }
+    const openBrace = idx + 8 + braceMatch[0].length - 1;
+    const endBrace = wrapBalancedArg(out, openBrace);
+    if (endBrace <= openBrace + 1 || out[endBrace - 1] !== "}") {
+      from = idx + 8;
+      continue;
+    }
+    const inner = out.slice(openBrace + 1, endBrace - 1);
+    if (/\\buildrel[\s\S]*\\rightarrow[\s\S]*\\leftarrow/.test(inner)) {
+      out = out.slice(0, idx) + "\\rightleftharpoons" + out.slice(endBrace);
+      from = idx + 16;
+    } else {
+      from = endBrace;
+    }
+  }
+  return out;
+}
+
 function fixNestedScriptDollars(input: string): string {
-  let out = input
+  let out = stripMathbinBuildrel(input)
+    // Convert scraped MathType \raise/\lower fractions before $ splitting
+    .replace(
+      /\{\s*\\raise[^}]*\}\\hbox\{\s*(?:\$\\scriptstyle\s*)?([^}$]+)\$?\s*\}\s*\\kern[^/]+\/\s*\\kern[^\n\\]+\s*\\lower[^}]*\}\\hbox\{\s*(?:\$\\scriptstyle\s*)?([^}$]+)\$?\s*\}\s*\}/gs,
+      "\\frac{$1}{$2}"
+    )
+    .replace(
+      /\{\s*\\scriptstyle\s+([^}\\]+?)\s*\\kern[^/]+\/\s*\\kern[^\s{}]+\s*\\scriptstyle\s+([^}\\]+?)\s*\}/g,
+      "\\frac{$1}{$2}"
+    )
     // Convert scraped inline double-dollar scripts: $$_{2}$$ -> $_{2}$, $$^{-}$$ -> $^{-}$
     .replace(/\$\$([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$\$/g, (_m, script: string) => `$${script}$`)
     // Merge $\command$$_{sub}$ -> $\command_{sub}$ cleanly
@@ -232,6 +288,19 @@ function fixNestedScriptDollars(input: string): string {
       /\$([^$\n]{1,60})\$\$([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$/g,
       (_m, body: string, script: string) => `$${body}${script}$`
     );
+
+  // Strip stray `\$` on lines with odd number of unescaped `$` (e.g. `\therefore\ \$Acceleration`)
+  out = out
+    .split("\n")
+    .map((line) => {
+      if (!line.includes("\\$")) return line;
+      const unescapedCount = (line.match(/(?<!\\)\$/g) || []).length;
+      if (unescapedCount % 2 === 1) {
+        return line.replace(/\\\$(?=\s*(?:\$|[A-Za-z]|$))/, "$");
+      }
+      return line;
+    })
+    .join("\n");
 
   // Fix $(^|_){ ... with arbitrary nested $ inside ... } (even if trailing $ is missing)
   let res = "";
@@ -250,8 +319,61 @@ function fixNestedScriptDollars(input: string): string {
     res += out[i++];
   }
 
+  // When inline TeX lines glue `\sigma` / `\mathrm{H}` directly onto `$_{...}$` or `$$^{...}$`, unwrap the glue `$`
+  res = res
+    .replace(
+      /(\\[A-Za-z]+(?:\s*\{(?:[^{}]|\{[^{}]*\})*\})*)\s*\$\$?([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$?/g,
+      "$1$2"
+    )
+    .replace(
+      /(\{[^}\n]*\\[A-Za-z]+[^}\n]*)\$\$([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$/g,
+      "$1$2"
+    )
+    .replace(
+      /(\\[A-Za-z]+\s*\{[^{}\n]*?)\$([_^]\{(?:[^{}]|\{[^{}]*\})*\})\$([^{}\n]*\})/g,
+      "$1$2$3"
+    );
+
+  // Separate `$$` right before a fresh TeX command (e.g. `K_{a_3}$$\mathrm{H}`) into a clean break
+  res = res.replace(/\$\$(?=\\(?:mathrm|sigma|pi|theta|alpha|beta|gamma|Delta|frac|left|sum|int)\b)/g, "$$\n");
+
   // Collapse adjacent inline-close + inline-open `$$` (e.g. $_{3}$$^{-}$) when not a standalone block
   res = res.replace(/\$([^$\n]{1,80})\$\$(?=[^$\n]{1,80}\$)/g, (_m, body: string) => `$${body}$ $`);
+
+  // Collapse `\left( ... \right)$` containing inner stray single script `$` (not crossing `$$`) into one clean `$ ... $` block
+  res = res.replace(
+    /(?<!\$)\\left\((?:[^$\n]|\$(?!\$)[^$\n]*\$(?!\$))+\\right\)\$/g,
+    (m) => `$${m.replace(/\$/g, "")}$`
+  );
+
+  // Clean lines that open with `$$` or `=` and have raw TeX commands mixed with scattered `$`
+  res = res
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed.includes("\\")) return line;
+      if (/^(?:\$\$|=|\{|\})/.test(trimmed) && /\\(?:sigma|pi|mathrm|rightleftharpoons|frac|sum|left|times|Delta)(?![A-Za-z])/.test(trimmed)) {
+        const dollarStripped = trimmed.replace(/\$/g, "");
+        return `$${dollarStripped}$`;
+      }
+      if (/^\\(?:mathrm|sigma|pi)\b/.test(trimmed) && /\\(?:rightleftharpoons|frac|=)/.test(trimmed)) {
+        const dollarStripped = trimmed.replace(/\$/g, "");
+        return `$${dollarStripped}$`;
+      }
+      // If a single-line paragraph has an unclosed trailing `$...` without `$$` or `\begin`, close it at EOL
+      const singleDollars = (line.match(/(?<!\\)(?<!\$)\$(?!\$)/g) || []).length;
+      if (
+        singleDollars % 2 === 1 &&
+        !line.includes("$$") &&
+        !/\\begin\{|\\end\{/.test(line) &&
+        /\$[^$\n]*\\[A-Za-z][^$\n]*$/.test(line)
+      ) {
+        return `${line}$`;
+      }
+      return line;
+    })
+    .join("\n");
+
   return res;
 }
 

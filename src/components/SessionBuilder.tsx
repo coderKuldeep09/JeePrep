@@ -276,7 +276,7 @@ export function SessionBuilder({
   }, [chapters, subjects, unitsWithExtraChapters]);
 
   return (
-    <div className="space-y-8 animate-reveal">
+    <div className="space-y-8 animate-reveal w-full min-w-0">
       {/* Spacious Header Banner */}
       <div className="gradient-frame-brand p-[2px] rounded-[30px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
         <div className="soft-blush-card rounded-[28px] px-6 py-7 sm:px-9 sm:py-8">
@@ -542,7 +542,7 @@ export function SessionBuilder({
 
       {/* Main Customizer Form with Generous Spacing */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
-        <div className="lg:col-span-8 space-y-7 espresso-card rounded-3xl p-6 sm:p-8">
+        <div className="lg:col-span-8 space-y-7 espresso-card rounded-3xl p-5 sm:p-8 min-w-0">
           <div className="text-base font-bold text-[#F6EFE6]">
             Customize Syllabus, Difficulty & Chapters
           </div>
@@ -887,7 +887,7 @@ export function SessionBuilder({
         </div>
 
         {/* Right Summary & Animated Velocity Slider Card */}
-        <div className="lg:col-span-4 espresso-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6 h-fit lg:sticky lg:top-24">
+        <div className="lg:col-span-4 espresso-card rounded-3xl p-5 sm:p-8 flex flex-col justify-between space-y-6 h-fit lg:sticky lg:top-24 min-w-0">
           <div className="space-y-6">
             <h2 className="text-base font-bold text-[#F6EFE6]">Count, Timer & Marking</h2>
 
@@ -951,7 +951,7 @@ export function SessionBuilder({
               <label className="block text-xs font-semibold text-[#B8A592] mb-2">
                 Time Limit (Minutes) {mode === "PRACTICE" && "· 0 = Untimed"}
               </label>
-              <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 max-w-full">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -974,16 +974,17 @@ export function SessionBuilder({
                   }}
                   className="w-16 shrink-0 px-2.5 py-2 rounded-xl bg-[#140E0A] border border-[#36271C] text-[#F6EFE6] text-sm font-bold text-center"
                 />
-                <TabPillGlide
-                  compact
-                  className="shrink-0"
-                  activeId={String(timeLimitMinutes)}
-                  onSelect={(id) => setTimeLimitMinutes(Number(id))}
-                  items={(isMock ? [10, 30, 60, 120, 180] : [0, 10, 30, 60]).map((mins) => ({
-                    id: String(mins),
-                    label: mins === 0 ? "Untimed" : `${mins}m`,
-                  }))}
-                />
+                <div className="min-w-0 flex-1 max-w-full">
+                  <TabPillGlide
+                    compact
+                    activeId={String(timeLimitMinutes)}
+                    onSelect={(id) => setTimeLimitMinutes(Number(id))}
+                    items={(isMock ? [10, 30, 60, 120, 180] : [0, 10, 30, 60]).map((mins) => ({
+                      id: String(mins),
+                      label: mins === 0 ? "Untimed" : `${mins}m`,
+                    }))}
+                  />
+                </div>
               </div>
             </div>
 
@@ -1144,8 +1145,8 @@ export function SessionBuilder({
                 onChange={setPyqSearch}
                 placeholder="Search Jan, April, Shift 1..."
                 collapsedLabel="Search Shift"
-                expandedWidthClass="w-56 max-w-full"
-                className="shrink-0"
+                expandedWidthClass="w-full sm:w-56 max-w-full"
+                className="max-w-full"
               />
             </div>
           </div>

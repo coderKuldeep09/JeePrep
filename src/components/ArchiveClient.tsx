@@ -270,7 +270,7 @@ export function ArchiveClient({
   }
 
   return (
-    <div className="space-y-6 animate-reveal">
+    <div className="space-y-6 animate-reveal w-full min-w-0">
       {/* Banner */}
       <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
         <div className="soft-blush-card rounded-[26px] p-6">
@@ -413,18 +413,18 @@ export function ArchiveClient({
             {papers.slice(0, visiblePaperCount).map((p) => (
               <div
                 key={p.id}
-                className="espresso-card espresso-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3"
+                className="espresso-card espresso-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3 min-w-0"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold">
                       {p.exam_name} · {p.year}
                     </span>
-                    <span className="text-[11px] font-medium text-[#AB9884]">
+                    <span className="text-[11px] font-medium text-[#AB9884] truncate">
                       {p.session_or_mode}
                     </span>
                   </div>
-                  <h3 className="text-sm font-semibold text-[#F6EFE6] leading-snug">{p.title}</h3>
+                  <h3 className="text-sm font-semibold text-[#F6EFE6] leading-snug break-words">{p.title}</h3>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#36271C]">
@@ -641,20 +641,20 @@ export function ArchiveClient({
             }).map((n) => (
               <div
                 key={n.id}
-                className="espresso-card espresso-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3"
+                className="espresso-card espresso-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3 min-w-0"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#E5A93C]/15 text-[#F4BE52] text-[11px] font-bold truncate">
                       {n.subject} · {n.unit}
                     </span>
-                    <span className="text-[11px] font-semibold text-[#AB9884]">
+                    <span className="text-[11px] font-semibold text-[#AB9884] shrink-0">
                       {n.pages} pages
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#F6EFE6] leading-snug">{n.title}</h3>
+                  <h3 className="text-sm font-bold text-[#F6EFE6] leading-snug break-words">{n.title}</h3>
                   {n.chapters !== n.title && (
-                    <p className="text-xs text-[#B8A592] mt-1 line-clamp-3">{n.chapters}</p>
+                    <p className="text-xs text-[#B8A592] mt-1 line-clamp-3 break-words">{n.chapters}</p>
                   )}
                 </div>
 
@@ -678,25 +678,6 @@ export function ArchiveClient({
               </div>
             ))}
           </div>
-
-          {papers.length > visiblePaperCount && (
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setVisiblePaperCount((c) => c + 36)}
-                className="px-5 py-2.5 rounded-xl bg-[#211811] border border-[#3E2D20] hover:border-[#E5A93C]/60 text-xs font-bold text-[#F6EFE6]"
-              >
-                Load More Papers ({visiblePaperCount} / {papers.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setVisiblePaperCount(papers.length)}
-                className="px-4 py-2.5 rounded-xl bg-[#16100B] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs font-semibold text-[#AB9884] hover:text-[#F6EFE6]"
-              >
-                Show All ({papers.length})
-              </button>
-            </div>
-          )}
         </div>
       )}
 

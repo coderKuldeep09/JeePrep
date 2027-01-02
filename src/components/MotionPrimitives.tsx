@@ -409,7 +409,7 @@ export function TabPillGlide({
   }
 
   return (
-    <div className="max-w-full overflow-x-auto no-scrollbar">
+    <div className="w-full max-w-full min-w-0 overflow-x-auto no-scrollbar">
       {trackNode}
     </div>
   );

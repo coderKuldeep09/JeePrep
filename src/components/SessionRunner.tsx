@@ -509,7 +509,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     const pct = session.max_score > 0 ? Math.round((session.score / session.max_score) * 100) : 0;
 
     return (
-      <div className="space-y-6 animate-reveal">
+      <div className="space-y-6 animate-reveal w-full min-w-0">
         {/* Result Summary Banner */}
         <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
           <div className="soft-blush-card rounded-[26px] p-6 sm:p-7">
@@ -555,9 +555,10 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         </div>
 
         {/* Subject Breakdown */}
-        <div className="espresso-card rounded-2xl p-5 overflow-x-auto">
-          <h2 className="font-bold text-[#F6EFE6] text-sm mb-3">Subject-Wise Breakdown</h2>
-          <table className="w-full text-sm text-left">
+        <div className="espresso-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
+          <h2 className="font-bold text-[#F6EFE6] text-sm">Subject-Wise Breakdown</h2>
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[480px] text-sm text-left">
             <thead>
               <tr className="border-b border-[#36271C] text-xs text-[#AB9884] uppercase">
                 <th className="py-2 pr-4">Subject</th>
@@ -589,12 +590,13 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
               })}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Review Filters */}
-        <div className="espresso-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-[#AB9884] uppercase mr-1">Filter Solutions:</span>
+        <div className="espresso-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0 max-w-full flex-1">
+            <span className="text-xs font-bold text-[#AB9884] uppercase shrink-0">Filter Solutions:</span>
             <TabPillGlide
               activeId={reviewStatusFilter}
               onSelect={switchReviewStatusTab}
@@ -1039,7 +1041,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
                   </div>
                 </div>
 
-                <div className="text-[#F6EFE6] text-[15px] leading-relaxed">
+                <div className="text-[#F6EFE6] text-[15px] leading-relaxed min-w-0 overflow-x-auto">
                   <MathText text={q.question_text} />
                 </div>
 
@@ -1197,9 +1199,9 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
   const notVisitedCount = attempts.filter((a) => !a.is_visited).length;
 
   return (
-    <div className="space-y-4 animate-reveal">
+    <div className="space-y-4 animate-reveal w-full min-w-0">
       {/* Top Bar */}
-      <div className="espresso-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="espresso-card rounded-2xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 min-w-0">
         <div>
           <div className="flex items-center gap-2">
             <span
@@ -1257,7 +1259,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
 
       {/* Subject Tabs with Elastic Pill Glide */}
       {presentSubjects.length > 0 && (
-        <div>
+        <div className="min-w-0 max-w-full">
           <TabPillGlide
             activeId={subjectFilter}
             onSelect={(subj) => {
@@ -1283,7 +1285,7 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
       {/* Main Split Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Question Card */}
-        <div className="lg:col-span-8 espresso-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-8 espresso-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between space-y-6 min-w-0 overflow-hidden">
           {subjectHandingOff ? (
             <div className="space-y-4 animate-handoff-enter">
               <SkeletonHandoff lines={3} />

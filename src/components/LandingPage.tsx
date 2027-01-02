@@ -14,8 +14,8 @@ interface LandingPageProps {
 
 export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#0D0907] text-[#F6EFE6]">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
         {/* Framed Espresso & Amber Hero Section (Navbar hidden per preference) */}
         <section className="animate-reveal">
           <VelocityTiltCard
@@ -26,7 +26,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
           <div className="soft-blush-card rounded-[34px] overflow-hidden">
             <div className="px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Hero Left Copy */}
-              <div className="lg:col-span-7 space-y-7">
+              <div className="lg:col-span-7 space-y-7 min-w-0">
                 <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52] shadow-sm animate-reveal">
                   2002–2026 JEE Main &amp; AIEEE PYQ Suite · Solved Exam Archive
                 </div>
@@ -97,7 +97,7 @@ export function LandingPage({ qCount, pCount, currentUser }: LandingPageProps) {
               </div>
 
               {/* Hero Right Velocity-Tilt Showcase Card */}
-              <div className="lg:col-span-5 flex justify-center lg:justify-end animate-reveal-delay-2">
+              <div className="lg:col-span-5 flex justify-center lg:justify-end animate-reveal-delay-2 min-w-0">
                 <VelocityTiltCard
                   intensity={0.55}
                   className="w-full max-w-[360px] rounded-[30px] bg-[#120D09] text-[#F6EFE6] p-6 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85)] border border-[#3E2D20] space-y-5"

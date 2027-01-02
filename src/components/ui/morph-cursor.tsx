@@ -278,7 +278,7 @@ export function MorphCursor({ children, className = "" }: MorphCursorProps) {
   }, [enabled]);
 
   return (
-    <div className={`${enabled ? "morph-cursor-active" : ""} ${className}`}>
+    <div className={`w-full max-w-full overflow-x-clip ${enabled ? "morph-cursor-active" : ""} ${className}`}>
       {children}
       {enabled && (
         <>

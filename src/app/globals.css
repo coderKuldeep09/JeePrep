@@ -21,11 +21,17 @@
 
 html {
   color-scheme: dark;
+  width: 100%;
+  max-width: 100%;
   overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 
 body {
+  width: 100%;
+  max-width: 100%;
   overflow-x: clip;
+  overscroll-behavior-x: none;
   font-family: var(--font-jakarta), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
   background-color: var(--bg-espresso);

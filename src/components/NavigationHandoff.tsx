@@ -270,7 +270,7 @@ export function NavigationHandoffProvider({ children }: { children: React.ReactN
 
   return (
     <HandoffContext.Provider value={contextValue}>
-      <div onClickCapture={handleClickCapture} className="min-h-screen">
+      <div onClickCapture={handleClickCapture} className="min-h-screen w-full max-w-full overflow-x-clip">
         {/* Lightweight GPU progress indicator */}
         {handoff.active && (
           <div

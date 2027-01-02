@@ -260,7 +260,7 @@ export function LoginClient({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <header className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 flex items-center justify-between">
         <MagneticLink
           href="/"
@@ -284,7 +284,7 @@ export function LoginClient({
       <main className="flex-1 flex items-center justify-center px-4 py-3 sm:py-5">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
           {/* Left Pitch Card */}
-          <div className="lg:col-span-6 space-y-5">
+          <div className="lg:col-span-6 space-y-5 min-w-0">
             <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#221912] border border-[#E5A93C]/30 text-xs font-bold text-[#F4BE52]">
               2002–2026 JEE Main &amp; AIEEE PYQ Suite
             </div>
@@ -318,7 +318,7 @@ export function LoginClient({
           </div>
 
           {/* Right Auth Form Card */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 min-w-0">
             <VelocityTiltCard
               intensity={0.3}
               className="gradient-frame-brand p-[2px] rounded-[28px] shadow-2xl"

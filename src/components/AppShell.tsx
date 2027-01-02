@@ -65,10 +65,10 @@ export function AppShell({ user, children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0D0907] text-[#F6EFE6]">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#0D0907] text-[#F6EFE6]">
       <header className="sticky top-0 z-30 pt-3">
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#120D09]/[0.97] border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 transition-colors duration-200">
+          <div className="rounded-2xl bg-[#120D09]/[0.97] border border-[#36271C] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.85)] px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 transition-colors duration-200 min-w-0">
             <div className="flex items-center gap-3">
               {!examLocked && (
                 <MagneticButton
@@ -101,9 +101,9 @@ export function AppShell({ user, children }: AppShellProps) {
             {examLocked ? (
               <div
                 key="navbar-locked"
-                className="animate-origin-pop inline-flex items-center gap-2.5 p-1 pr-1.5 rounded-2xl bg-[#16100B] border border-[#36271C]"
+                className="animate-origin-pop inline-flex items-center gap-2 p-1 pr-1.5 rounded-2xl bg-[#16100B] border border-[#36271C] min-w-0 max-w-full"
               >
-                <div className="hidden sm:flex items-end gap-1 h-4 pl-2.5" aria-hidden>
+                <div className="hidden sm:flex items-end gap-1 h-4 pl-2.5 shrink-0" aria-hidden>
                   {[60, 100, 75].map((h, idx) => (
                     <span
                       key={idx}
@@ -113,14 +113,14 @@ export function AppShell({ user, children }: AppShellProps) {
                   ))}
                 </div>
                 <HoldConfirmButton
-                  idleLabel={`${lockReason || "Exam Active"} · Hold to Unlock`}
-                  holdingLabel="Unlocking Navbar..."
-                  releasedLabel="Still Locked · Safe"
+                  idleLabel={`${lockReason || "Exam"} · Unlock`}
+                  holdingLabel="Unlocking..."
+                  releasedLabel="Still Locked"
                   confirmedLabel="Unlocked!"
                   holdDurationMs={750}
                   variant="amber"
                   onConfirm={() => setExamLock(false)}
-                  className="px-4 py-1.5 rounded-xl text-xs"
+                  className="px-2.5 sm:px-4 py-1.5 rounded-xl text-xs whitespace-nowrap"
                 />
               </div>
             ) : (

@@ -201,11 +201,11 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
   }
 
   return (
-    <div className="space-y-6 animate-reveal">
+    <div className="space-y-6 animate-reveal w-full min-w-0">
       {/* Identity Hero */}
       <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
-        <div className="soft-blush-card rounded-[26px] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 sm:gap-5">
+        <div className="soft-blush-card rounded-[26px] p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
             <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-[#F2BE54] to-[#CF6D28] text-[#1A1008] font-black text-2xl flex items-center justify-center shrink-0 shadow-lg">
               {user.name.slice(0, 1).toUpperCase()}
             </div>
@@ -233,12 +233,12 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
           </div>
 
           {/* Unique Student ID Card */}
-          <div className="rounded-2xl bg-[#120D09] border border-[#E5A93C]/45 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 shrink-0">
-            <div>
+          <div className="rounded-2xl bg-[#120D09] border border-[#E5A93C]/45 px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 max-w-full min-w-0">
+            <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-widest text-[#AB9884]">
                 Unique Student ID
               </div>
-              <div className="font-mono text-2xl font-black tracking-wider text-[#F4BE52] mt-0.5 select-all">
+              <div className="font-mono text-xl sm:text-2xl font-black tracking-wider text-[#F4BE52] mt-0.5 select-all break-all">
                 {user.student_uid}
               </div>
               <div className="text-[11px] text-[#8E7C6A] mt-0.5">

@@ -69,12 +69,12 @@ export default async function DashboardPage() {
     totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
 
   return (
-      <div className="space-y-10">
+      <div className="space-y-10 w-full min-w-0">
         {/* Clean, Spacious Framed Hero Card */}
         <div className="gradient-frame-brand p-[2px] rounded-[36px] shadow-[0_24px_65px_-18px_rgba(229,169,60,0.22)] animate-reveal">
           <div className="soft-blush-card rounded-[34px] overflow-hidden">
-            <div className="px-8 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              <div className="lg:col-span-7 space-y-7">
+            <div className="px-6 py-8 sm:px-12 sm:py-14 lg:px-16 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 items-center">
+              <div className="lg:col-span-7 space-y-7 min-w-0">
                 <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#F6EFE6]">
                   <span className="gradient-text-brand">Smart analysis</span>
                   <br />
@@ -110,7 +110,7 @@ export default async function DashboardPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 flex justify-center lg:justify-end">
+              <div className="lg:col-span-5 flex justify-center lg:justify-end min-w-0">
                 <VelocityTiltCard className="w-full max-w-[340px] rounded-[30px] bg-[#120D09] text-[#F6EFE6] p-6 shadow-[0_28px_60px_-15px_rgba(0,0,0,0.85)] border border-[#3E2D20] space-y-5">
                   <div className="flex items-center justify-between text-xs text-[#AB9884]">
                     <span className="font-bold text-[#F6EFE6]">Live CBT Session</span>

@@ -246,7 +246,7 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
   const trend = analytics?.trend ?? [];
 
   return (
-    <div className="space-y-6 animate-reveal">
+    <div className="space-y-6 animate-reveal w-full min-w-0">
       {/* Header */}
       <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
         <div className="soft-blush-card rounded-[26px] p-6">
@@ -477,7 +477,7 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
       {analytics && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Trend Chart */}
-          <div className="espresso-card rounded-2xl p-5">
+          <div className="espresso-card rounded-2xl p-5 min-w-0">
             <h2 className="font-bold text-[#F6EFE6] text-sm mb-3">
               Score % Trend (Recent Sessions)
             </h2>
@@ -522,7 +522,7 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
           </div>
 
           {/* Subject Mastery */}
-          <div className="espresso-card rounded-2xl p-5 space-y-4">
+          <div className="espresso-card rounded-2xl p-5 space-y-4 min-w-0">
             <h2 className="font-bold text-[#F6EFE6] text-sm">Subject-Wise Accuracy</h2>
             <div className="space-y-3.5">
               {analytics.bySubject.map((s) => (
@@ -551,7 +551,7 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
           </div>
 
           {/* Difficulty Breakdown */}
-          <div className="espresso-card rounded-2xl p-5 space-y-4">
+          <div className="espresso-card rounded-2xl p-5 space-y-4 min-w-0">
             <h2 className="font-bold text-[#F6EFE6] text-sm">Difficulty Breakdown</h2>
             <div className="space-y-3.5">
               {analytics.byDifficulty.map((d) => (

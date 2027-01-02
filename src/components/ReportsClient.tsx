@@ -419,14 +419,14 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
             />
           </div>
 
-          <div className="shrink-0 max-w-full">
+          <div className="w-full sm:w-auto max-w-full">
             <label className="block text-[11px] font-semibold text-[#AB9884] mb-1">Search</label>
             <SearchExpandInput
               value={search}
               onChange={setSearch}
               placeholder="Search title..."
               collapsedLabel="Search"
-              expandedWidthClass="w-56 max-w-full"
+              expandedWidthClass="w-full sm:w-56 max-w-full"
             />
           </div>
         </div>
@@ -487,7 +487,7 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="h-40 flex items-end gap-2 pt-4 pb-1 border-b border-[#36271C]">
+                <div className="h-40 flex items-end gap-1.5 sm:gap-2 pt-4 pb-1 border-b border-[#36271C] overflow-x-auto no-scrollbar">
                   {trend.map((t) => {
                     const heightPct = Math.max(8, Math.min(100, Math.max(0, t.scorePercent)));
                     return (
@@ -583,11 +583,12 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
 
       {/* Chapter-wise Performance Table */}
       {analytics && analytics.chapterBreakdown.length > 0 && (
-        <div className="espresso-card rounded-2xl p-5 overflow-x-auto">
-          <h2 className="font-bold text-[#F6EFE6] text-sm mb-3">
+        <div className="espresso-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
+          <h2 className="font-bold text-[#F6EFE6] text-sm">
             Chapter-Wise Strength & Weakness Analysis
           </h2>
-          <table className="w-full text-xs text-left">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[540px] text-xs text-left">
             <thead>
               <tr className="border-b border-[#36271C] text-[#AB9884] uppercase">
                 <th className="py-2 pr-4">Subject</th>
@@ -625,16 +626,17 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
       {/* All Recorded Sessions List */}
-      <div className="espresso-card rounded-2xl p-5 overflow-x-auto">
-        <div className="flex items-center justify-between mb-4">
+      <div className="espresso-card rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-bold text-[#F6EFE6] text-sm">
             All Recorded Sessions ({sessions.length})
           </h2>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <input
               type="date"
               value={fromDate}
@@ -663,7 +665,8 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
             No matching sessions found. Start a Practice session or Mock Test!
           </div>
         ) : (
-          <table className="w-full text-sm text-left">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-sm text-left">
             <thead>
               <tr className="border-b border-[#36271C] text-xs text-[#AB9884] uppercase">
                 <th className="py-2.5 pr-3">Mode</th>
@@ -763,6 +766,7 @@ export function ReportsClient({ currentUserUid }: { currentUserUid?: string }) {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
       </>

@@ -272,11 +272,11 @@ export function AppShell({ user, children }: AppShellProps) {
         </aside>
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
         {portalSkeletonActive ? (
           <PortalSkeletonLayout />
         ) : (
-          <div className="animate-handoff-enter">{children}</div>
+          <div className="animate-handoff-enter min-w-0">{children}</div>
         )}
       </main>
     </div>

@@ -600,5 +600,10 @@ export function MathText({ text, className = "" }: MathTextProps) {
     return renderWithMarkdownTables(normalizedText);
   }, [text]);
 
-  return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <span
+      className={`inline-block max-w-full break-words [overflow-wrap:anywhere] ${className}`}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
 }

@@ -326,22 +326,24 @@ export function ArchiveClient({
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabPillGlide
-          activeId={tab}
-          onSelect={(id) => switchTab(id as "papers" | "notes" | "bank" | "bookmarks")}
-          items={[
-            {
-              id: "papers",
-              label: `Official PYQ PDFs (${years.reduce((sum, y) => sum + y.count, 0) || initialStats.totalPapers})`,
-            },
-            { id: "notes", label: `Study Notes PDFs (${notes.length || initialStats.totalNotes})` },
-            { id: "bank", label: `Interactive Bank (${totalBankCount.toLocaleString()})` },
-            { id: "bookmarks", label: `Bookmarked (${bookmarks.length})` },
-          ]}
-        />
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 min-w-0">
+        <div className="min-w-0 max-w-full">
+          <TabPillGlide
+            activeId={tab}
+            onSelect={(id) => switchTab(id as "papers" | "notes" | "bank" | "bookmarks")}
+            items={[
+              {
+                id: "papers",
+                label: `Official PYQ PDFs (${years.reduce((sum, y) => sum + y.count, 0) || initialStats.totalPapers})`,
+              },
+              { id: "notes", label: `Study Notes PDFs (${notes.length || initialStats.totalNotes})` },
+              { id: "bank", label: `Interactive Bank (${totalBankCount.toLocaleString()})` },
+              { id: "bookmarks", label: `Bookmarked (${bookmarks.length})` },
+            ]}
+          />
+        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -398,11 +400,11 @@ export function ArchiveClient({
               onChange={setPaperSearch}
               placeholder="Search shift, date, January, April..."
               collapsedLabel="Search Paper"
-              expandedWidthClass="w-56 max-w-full"
-              className="shrink-0"
+              expandedWidthClass="w-full sm:w-56 max-w-full"
+              className="max-w-full"
             />
 
-            <span className="text-xs font-semibold text-[#AB9884] ml-auto whitespace-nowrap">
+            <span className="text-xs font-semibold text-[#AB9884] sm:ml-auto whitespace-nowrap">
               Showing {papers.length} papers
             </span>
           </div>
@@ -517,8 +519,8 @@ export function ArchiveClient({
               onChange={setQSearch}
               placeholder="Search chapter, topic, or question text..."
               collapsedLabel="Search Questions"
-              expandedWidthClass="w-56 max-w-full"
-              className="shrink-0"
+              expandedWidthClass="w-full sm:w-56 max-w-full"
+              className="max-w-full"
             />
           </div>
 
@@ -527,7 +529,7 @@ export function ArchiveClient({
               const expanded = expandedSolutions.has(q.id);
               const isBookmarked = bookmarkedIds.has(q.id);
               return (
-                <div key={q.id} className="espresso-card rounded-2xl p-5 space-y-3">
+                <div key={q.id} className="espresso-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0 overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-lg bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
@@ -546,7 +548,7 @@ export function ArchiveClient({
                     />
                   </div>
 
-                  <div className="text-sm text-[#F6EFE6] leading-relaxed">
+                  <div className="text-sm text-[#F6EFE6] leading-relaxed min-w-0 overflow-x-auto">
                     <MathText text={q.question_text} />
                   </div>
 
@@ -555,12 +557,12 @@ export function ArchiveClient({
                       {q.options.map((opt, idx) => (
                         <div
                           key={idx}
-                          className="px-3 py-2 rounded-xl border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] text-xs flex gap-2"
+                          className="px-3 py-2 rounded-xl border border-[#36271C] bg-[#140E0A] text-[#F6EFE6] text-xs flex gap-2 min-w-0 overflow-x-auto"
                         >
-                          <span className="font-bold text-[#F4BE52]">
+                          <span className="font-bold text-[#F4BE52] shrink-0">
                             ({String.fromCharCode(65 + idx)})
                           </span>
-                          <MathText text={opt} />
+                          <MathText text={opt} className="min-w-0" />
                         </div>
                       ))}
                     </div>
@@ -621,8 +623,8 @@ export function ArchiveClient({
               onChange={setNoteSearch}
               placeholder="Search chapter, unit, Organic, Calculus..."
               collapsedLabel="Search Notes"
-              expandedWidthClass="w-56 max-w-full"
-              className="shrink-0"
+              expandedWidthClass="w-full sm:w-56 max-w-full"
+              className="max-w-full"
             />
           </div>
 
@@ -708,8 +710,8 @@ export function ArchiveClient({
             </div>
           ) : (
             bookmarks.map(({ bookmarkId, question: q }) => (
-              <div key={bookmarkId} className="espresso-card rounded-2xl p-5 space-y-3">
-                <div className="flex items-center justify-between">
+              <div key={bookmarkId} className="espresso-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="px-2.5 py-0.5 rounded-lg bg-[#E5A93C]/15 text-[#F4BE52] text-xs font-semibold">
                     {q.subject} · {q.chapter} ({q.difficulty})
                   </span>
@@ -721,7 +723,7 @@ export function ArchiveClient({
                     Remove Bookmark
                   </button>
                 </div>
-                <div className="text-sm text-[#F6EFE6]">
+                <div className="text-sm text-[#F6EFE6] min-w-0 overflow-x-auto">
                   <MathText text={q.question_text} />
                 </div>
                 <div className="rounded-xl bg-[#140E0A] border border-[#36271C] p-3.5 text-xs space-y-1.5">
@@ -743,16 +745,16 @@ export function ArchiveClient({
 
       {/* PDF Preview Modal */}
       {previewPaper && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="espresso-card animate-origin-pop rounded-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#36271C] flex items-center justify-between">
-              <div>
-                <div className="font-bold text-sm text-[#F6EFE6]">{previewPaper.title}</div>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-5xl w-full h-[88vh] sm:h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-[#36271C] flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="font-bold text-sm text-[#F6EFE6] truncate">{previewPaper.title}</div>
                 <div className="text-xs text-[#AB9884]">
                   {previewPaper.exam_name} · {previewPaper.session_or_mode}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/papers/${previewPaper.id}`}
                   className="px-3 py-1.5 rounded-lg gradient-btn-brand text-xs font-extrabold"
@@ -795,16 +797,16 @@ export function ArchiveClient({
 
       {/* Note PDF Preview Modal */}
       {previewNote && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="espresso-card animate-origin-pop rounded-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#36271C] flex items-center justify-between">
-              <div>
-                <div className="font-bold text-sm text-[#F6EFE6]">{previewNote.title}</div>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div className="espresso-card animate-origin-pop rounded-2xl max-w-5xl w-full h-[88vh] sm:h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-[#36271C] flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="font-bold text-sm text-[#F6EFE6] truncate">{previewNote.title}</div>
                 <div className="text-xs text-[#AB9884]">
                   {previewNote.subject} · {previewNote.unit} · {previewNote.pages} pages
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={previewNote.pdf_url}
                   target="_blank"

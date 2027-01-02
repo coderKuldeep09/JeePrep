@@ -335,12 +335,12 @@ export function TabPillGlide({
     }
   };
 
-  return (
+  const trackNode = (
     <div
       ref={containerRef}
       style={{ isolation: "isolate", contain: "layout style" }}
       className={`relative ${
-        fullWidth ? "flex w-full gap-2 p-1.5" : "inline-flex items-center gap-1 p-1"
+        fullWidth ? "flex w-full gap-2 p-1.5" : "inline-flex items-center gap-1 p-1 min-w-max"
       } rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
     >
       <span
@@ -359,7 +359,7 @@ export function TabPillGlide({
         const innerClass = `relative z-10 ${fullWidth ? "flex-1 " : ""}${
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
-            : "px-4 py-2 rounded-xl text-xs sm:text-sm"
+            : "px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm"
         } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-500 ${
           isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
@@ -401,6 +401,16 @@ export function TabPillGlide({
           </button>
         );
       })}
+    </div>
+  );
+
+  if (fullWidth) {
+    return trackNode;
+  }
+
+  return (
+    <div className="max-w-full overflow-x-auto no-scrollbar">
+      {trackNode}
     </div>
   );
 }
@@ -801,7 +811,7 @@ export function OriginSelect({
         <div
           role="listbox"
           style={{ transformOrigin: `${originPct}% top` }}
-          className={`animate-origin-pop absolute top-full mt-1.5 z-50 min-w-full w-max max-w-[260px] max-h-60 overflow-y-auto rounded-2xl border border-[#3E2D20] bg-[#17110C] p-1.5 shadow-[0_20px_48px_-12px_rgba(0,0,0,0.9)] ${
+          className={`animate-origin-pop absolute top-full mt-1.5 z-50 min-w-full w-max max-w-[min(260px,calc(100vw-2rem))] max-h-60 overflow-y-auto rounded-2xl border border-[#3E2D20] bg-[#17110C] p-1.5 shadow-[0_20px_48px_-12px_rgba(0,0,0,0.9)] ${
             menuAlign === "right" ? "right-0" : "left-0"
           }`}
         >

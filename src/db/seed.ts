@@ -143,16 +143,6 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
     });
   }
 
-  const existingStudent = await db.queryOne<{ id: number }>(
-    "SELECT id FROM users WHERE role = 'student' LIMIT 1"
-  );
-  if (!existingStudent) {
-    await db.execute(
-      "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at) VALUES (?, ?, ?, 'student', 1, ?, ?)",
-      ["JEE Aspirant", "aspirant@jeeprep.in", hashPassword("jee2026"), "JEE Main 2027", now]
-    );
-  }
-
   const existingAdmin = await db.queryOne<{ id: number }>(
     "SELECT id FROM users WHERE role = 'admin' LIMIT 1"
   );
@@ -176,6 +166,16 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
           "JEE Main Admin",
           now,
         ]
+      );
+    }
+
+    const existingStudent = await db.queryOne<{ id: number }>(
+      "SELECT id FROM users WHERE role = 'student' LIMIT 1"
+    );
+    if (!existingStudent) {
+      await db.execute(
+        "INSERT INTO users (name, email, password_hash, role, is_active, target_exam, created_at) VALUES (?, ?, ?, 'student', 1, ?, ?)",
+        ["JEE Aspirant", "aspirant@jeeprep.in", hashPassword("jee2026"), "JEE Main 2027", now]
       );
     }
   }

@@ -193,13 +193,25 @@ export function AppShell({ user, children }: AppShellProps) {
         />
         <aside
           style={{
-            transform: sidebarOpen ? "translateX(0%)" : "translateX(-105%)",
-            transition: "transform 360ms cubic-bezier(0.22, 1.24, 0.36, 1)",
+            transform: sidebarOpen ? "translate3d(0%, 0, 0)" : "translate3d(-105%, 0, 0)",
+            transition: sidebarOpen
+              ? "transform 340ms cubic-bezier(0.16, 1, 0.3, 1)"
+              : "transform 260ms cubic-bezier(0.4, 0, 1, 1)",
+            willChange: "transform",
           }}
-          className="relative z-10 w-72 max-w-[82vw] h-full bg-[#140E0A] border-r border-[#36271C] p-5 flex flex-col justify-between shadow-2xl"
+          className="relative z-10 w-72 max-w-[82vw] h-full overflow-y-auto bg-[#140E0A] border-r border-[#36271C] p-5 flex flex-col justify-between gap-6 shadow-2xl"
         >
           <div className="space-y-6">
-            <div className="flex items-center justify-between border-b border-[#36271C] pb-4">
+            <div
+              style={{
+                opacity: sidebarOpen ? 1 : 0,
+                transform: sidebarOpen ? "translate3d(0, 0, 0)" : "translate3d(-16px, 0, 0)",
+                transition: sidebarOpen
+                  ? "transform 360ms cubic-bezier(0.16, 1, 0.3, 1) 70ms, opacity 300ms ease-out 70ms"
+                  : "transform 160ms ease-in 0ms, opacity 140ms ease-in 0ms",
+              }}
+              className="flex items-center justify-between border-b border-[#36271C] pb-4"
+            >
               <MagneticLink
                 href="/"
                 strength={6}
@@ -222,17 +234,23 @@ export function AppShell({ user, children }: AppShellProps) {
             <div className="space-y-1.5">
               {navItems.map((item, idx) => {
                 const active = pathname.startsWith(item.href);
+                const delayMs = sidebarOpen ? 120 + idx * 65 : 0;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setSidebarOpen(false)}
                     style={{
-                      transitionDelay: sidebarOpen ? `${idx * 45}ms` : "0ms",
+                      opacity: sidebarOpen ? 1 : 0,
+                      transform: sidebarOpen
+                        ? "translate3d(0px, 0px, 0) scale(1)"
+                        : "translate3d(-26px, 6px, 0) scale(0.96)",
+                      transition: sidebarOpen
+                        ? `transform 440ms cubic-bezier(0.22, 1.16, 0.36, 1) ${delayMs}ms, opacity 340ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, background-color 200ms ease, color 200ms ease`
+                        : "transform 160ms ease-in 0ms, opacity 140ms ease-in 0ms",
+                      willChange: "transform, opacity",
                     }}
-                    className={`block px-4 py-3 rounded-xl text-sm font-bold transition-all duration-300 ${
-                      sidebarOpen ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0"
-                    } ${
+                    className={`block px-4 py-3 rounded-xl text-sm font-bold ${
                       active
                         ? "bg-gradient-to-r from-[#F2BE54] to-[#E0982E] text-[#140D07] shadow-[0_6px_18px_-4px_rgba(229,169,60,0.45)]"
                         : "text-[#AB9884] hover:text-[#F6EFE6] hover:bg-[#1E1610]"
@@ -246,7 +264,16 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
 
           <div className="space-y-3">
-            <div className="rounded-2xl bg-[#1C1510] border border-[#36271C] p-3.5 text-xs space-y-1">
+            <div
+              style={{
+                opacity: sidebarOpen ? 1 : 0,
+                transform: sidebarOpen ? "translate3d(0, 0, 0)" : "translate3d(0, 14px, 0)",
+                transition: sidebarOpen
+                  ? `transform 420ms cubic-bezier(0.16, 1, 0.3, 1) ${120 + navItems.length * 65 + 30}ms, opacity 340ms ease-out ${120 + navItems.length * 65 + 30}ms`
+                  : "transform 160ms ease-in 0ms, opacity 140ms ease-in 0ms",
+              }}
+              className="rounded-2xl bg-[#1C1510] border border-[#36271C] p-3.5 text-xs space-y-1"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[#F6EFE6] truncate">{user.name}</span>
                 {user.role === "admin" && (
@@ -264,6 +291,13 @@ export function AppShell({ user, children }: AppShellProps) {
               type="button"
               disabled={loggingOut}
               onClick={handleLogout}
+              style={{
+                opacity: sidebarOpen ? 1 : 0,
+                transform: sidebarOpen ? "translate3d(0, 0, 0)" : "translate3d(0, 14px, 0)",
+                transition: sidebarOpen
+                  ? `transform 420ms cubic-bezier(0.16, 1, 0.3, 1) ${120 + navItems.length * 65 + 90}ms, opacity 340ms ease-out ${120 + navItems.length * 65 + 90}ms, background-color 200ms ease`
+                  : "transform 160ms ease-in 0ms, opacity 140ms ease-in 0ms",
+              }}
               className="w-full py-2.5 rounded-xl bg-[#241614] border border-[#EF6B63]/40 text-xs font-bold text-[#FFD0CD] hover:bg-[#321B18]"
             >
               {loggingOut ? "Signing Out..." : "Sign Out"}

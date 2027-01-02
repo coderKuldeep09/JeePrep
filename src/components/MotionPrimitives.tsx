@@ -166,9 +166,12 @@ export interface GlideTabItem {
   href?: string;
 }
 
-// Preserves previous pill edges across Next.js route changes so the navbar pill
+// Preserves previous pill bounds across Next.js route changes so the navbar pill
 // glides smoothly from the previous page's active tab to the new one.
-const persistentPillBoxes = new Map<string, { left: number; right: number }>();
+const persistentPillBoxes = new Map<
+  string,
+  { left: number; right: number; top: number; height: number }
+>();
 
 interface TabPillGlideProps {
   items: GlideTabItem[];
@@ -197,9 +200,12 @@ export function TabPillGlide({
   const pillRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const prevBoxRef = useRef<{ left: number; right: number } | null>(
-    persistenceKey ? persistentPillBoxes.get(persistenceKey) ?? null : null
-  );
+  const prevBoxRef = useRef<{
+    left: number;
+    right: number;
+    top: number;
+    height: number;
+  } | null>(persistenceKey ? persistentPillBoxes.get(persistenceKey) ?? null : null);
 
   useEffect(() => {
     setPendingId(null);
@@ -212,7 +218,7 @@ export function TabPillGlide({
   // Stable primitive key so inline `.map(...)` arrays in parents never cancel an active glide
   const itemsKey = items.map((i) => `${i.id}:${i.label}`).join("|");
 
-  // Keep pill snapped cleanly if container width changes on resize
+  // Keep pill snapped cleanly if container width or wrapping changes on resize
   useEffect(() => {
     const container = containerRef.current;
     if (!container || typeof ResizeObserver === "undefined") return;
@@ -223,11 +229,20 @@ export function TabPillGlide({
       if (!pill || !activeEl || cw === 0 || activeEl.offsetWidth === 0) return;
       const targetLeft = activeEl.offsetLeft;
       const targetRight = Math.max(0, cw - (targetLeft + activeEl.offsetWidth));
-      prevBoxRef.current = { left: targetLeft, right: targetRight };
+      const targetTop = activeEl.offsetTop;
+      const targetHeight = activeEl.offsetHeight;
+      prevBoxRef.current = {
+        left: targetLeft,
+        right: targetRight,
+        top: targetTop,
+        height: targetHeight,
+      };
       if (persistenceKey) persistentPillBoxes.set(persistenceKey, prevBoxRef.current);
       pill.style.transition = "none";
       pill.style.left = `${targetLeft}px`;
       pill.style.right = `${targetRight}px`;
+      pill.style.top = `${targetTop}px`;
+      pill.style.height = `${targetHeight}px`;
     });
     ro.observe(container);
     return () => ro.disconnect();
@@ -250,7 +265,14 @@ export function TabPillGlide({
 
     const targetLeft = activeEl.offsetLeft;
     const targetRight = Math.max(0, cw - (targetLeft + activeEl.offsetWidth));
-    const finalBox = { left: targetLeft, right: targetRight };
+    const targetTop = activeEl.offsetTop;
+    const targetHeight = activeEl.offsetHeight;
+    const finalBox = {
+      left: targetLeft,
+      right: targetRight,
+      top: targetTop,
+      height: targetHeight,
+    };
 
     const prev = prevBoxRef.current;
     if (!prev) {
@@ -259,23 +281,30 @@ export function TabPillGlide({
       pill.style.transition = "none";
       pill.style.left = `${targetLeft}px`;
       pill.style.right = `${targetRight}px`;
+      pill.style.top = `${targetTop}px`;
+      pill.style.height = `${targetHeight}px`;
       pill.style.opacity = "1";
       return;
     }
 
     if (
       Math.abs(prev.left - targetLeft) < 0.75 &&
-      Math.abs(prev.right - targetRight) < 0.75
+      Math.abs(prev.right - targetRight) < 0.75 &&
+      Math.abs(prev.top - targetTop) < 0.75 &&
+      Math.abs(prev.height - targetHeight) < 0.75
     ) {
       if (pill.style.opacity !== "1") {
         pill.style.transition = "opacity 180ms ease";
         pill.style.left = `${targetLeft}px`;
         pill.style.right = `${targetRight}px`;
+        pill.style.top = `${targetTop}px`;
+        pill.style.height = `${targetHeight}px`;
         pill.style.opacity = "1";
       }
       return;
     }
 
+    const sameRow = Math.abs(prev.top - targetTop) < 2;
     const movingRight = targetLeft > prev.left;
 
     // Seed starting edges without transition on initial cross-route mount if needed
@@ -283,19 +312,25 @@ export function TabPillGlide({
       pill.style.transition = "none";
       pill.style.left = `${prev.left}px`;
       pill.style.right = `${prev.right}px`;
+      pill.style.top = `${prev.top}px`;
+      pill.style.height = `${prev.height}px`;
       void pill.offsetWidth;
     }
 
     prevBoxRef.current = finalBox;
     if (persistenceKey) persistentPillBoxes.set(persistenceKey, finalBox);
 
-    // Front-edge-first liquid glide: crisp rounded corners with silky fluid deceleration
-    pill.style.transition = movingRight
-      ? "right 480ms cubic-bezier(0.19, 1, 0.28, 1) 0ms, left 600ms cubic-bezier(0.19, 1, 0.28, 1) 90ms, opacity 220ms ease"
-      : "left 480ms cubic-bezier(0.19, 1, 0.28, 1) 0ms, right 600ms cubic-bezier(0.19, 1, 0.28, 1) 90ms, opacity 220ms ease";
+    // Front-edge-first liquid glide on the same row; smooth 2D glide if wrapped onto another row
+    pill.style.transition = !sameRow
+      ? "left 460ms cubic-bezier(0.19, 1, 0.28, 1), right 460ms cubic-bezier(0.19, 1, 0.28, 1), top 460ms cubic-bezier(0.19, 1, 0.28, 1), height 460ms cubic-bezier(0.19, 1, 0.28, 1), opacity 220ms ease"
+      : movingRight
+      ? "right 480ms cubic-bezier(0.19, 1, 0.28, 1) 0ms, left 600ms cubic-bezier(0.19, 1, 0.28, 1) 90ms, top 360ms ease, height 360ms ease, opacity 220ms ease"
+      : "left 480ms cubic-bezier(0.19, 1, 0.28, 1) 0ms, right 600ms cubic-bezier(0.19, 1, 0.28, 1) 90ms, top 360ms ease, height 360ms ease, opacity 220ms ease";
 
     pill.style.left = `${targetLeft}px`;
     pill.style.right = `${targetRight}px`;
+    pill.style.top = `${targetTop}px`;
+    pill.style.height = `${targetHeight}px`;
     pill.style.opacity = "1";
   }, [effectiveActiveId, itemsKey, persistenceKey]);
 
@@ -335,32 +370,32 @@ export function TabPillGlide({
     }
   };
 
-  const trackNode = (
+  return (
     <div
       ref={containerRef}
       style={{ isolation: "isolate", contain: "layout style" }}
-      className={`relative ${
-        fullWidth ? "flex w-full gap-2 p-1.5" : "inline-flex items-center gap-1 p-1 min-w-max"
+      className={`relative max-w-full ${
+        fullWidth
+          ? "flex flex-wrap sm:flex-nowrap w-full gap-1.5 sm:gap-2 p-1.5"
+          : "inline-flex flex-wrap items-center gap-1 p-1"
       } rounded-2xl bg-[#16100B] border border-[#36271C] ${className}`}
     >
       <span
         ref={pillRef}
         aria-hidden
         style={{
-          willChange: "left, right",
+          willChange: "left, right, top, height",
           transform: "translateZ(0)",
         }}
-        className={`opacity-0 absolute ${
-          fullWidth ? "top-1.5 bottom-1.5" : "top-1 bottom-1"
-        } rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
+        className={`opacity-0 absolute rounded-xl bg-gradient-to-r from-[#F2BE54] to-[#E0982E] shadow-sm pointer-events-none ${pillClassName}`}
       />
       {items.map((item) => {
         const isActive = item.id === effectiveActiveId;
-        const innerClass = `relative z-10 ${fullWidth ? "flex-1 " : ""}${
+        const innerClass = `relative z-10 max-w-full ${fullWidth ? "flex-1 " : ""}${
           compact
             ? "px-2.5 py-1.5 rounded-lg text-xs"
-            : "px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm"
-        } font-semibold whitespace-nowrap inline-flex items-center justify-center transition-colors duration-500 ${
+            : "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm"
+        } font-semibold text-center leading-snug inline-flex items-center justify-center transition-colors duration-500 ${
           isActive ? "text-[#261709]" : "text-[#B8A592] hover:text-[#F6EFE6]"
         }`;
 
@@ -401,16 +436,6 @@ export function TabPillGlide({
           </button>
         );
       })}
-    </div>
-  );
-
-  if (fullWidth) {
-    return trackNode;
-  }
-
-  return (
-    <div className="w-full max-w-full min-w-0 overflow-x-auto no-scrollbar">
-      {trackNode}
     </div>
   );
 }

@@ -96,7 +96,7 @@ export function LoginClient({
       setRegisterOverflowOpen(false);
       return;
     }
-    const timer = window.setTimeout(() => setRegisterOverflowOpen(true), 270);
+    const timer = window.setTimeout(() => setRegisterOverflowOpen(true), 390);
     return () => window.clearTimeout(timer);
   }, [tab]);
 
@@ -475,48 +475,64 @@ export function LoginClient({
                     </div>
                   </form>
                 ) : (
-                <form onSubmit={handleSubmit} className="space-y-3">
-                  {tab === "register" && (
+                <form onSubmit={handleSubmit}>
+                  <div
+                    aria-hidden={tab !== "register"}
+                    className={`grid transition-[grid-template-rows,opacity,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      tab === "register"
+                        ? "grid-rows-[1fr] opacity-100 mb-3"
+                        : "grid-rows-[0fr] opacity-0 mb-0 pointer-events-none"
+                    }`}
+                  >
                     <div
-                      className={`grid grid-cols-1 sm:grid-cols-2 gap-3 pb-0.5 animate-register-expand ${
+                      className={`min-h-0 ${
                         registerOverflowOpen ? "overflow-visible" : "overflow-hidden"
                       }`}
                     >
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="register-full-name"
-                          className="block text-xs font-bold text-[#D9C7B4]"
-                        >
-                          Full Name
-                        </label>
-                        <input
-                          id="register-full-name"
-                          type="text"
-                          required
-                          minLength={2}
-                          maxLength={80}
-                          autoComplete="name"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="Aarav Sharma"
-                          className="w-full px-3.5 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-bold text-[#D9C7B4]">Target Exam</label>
-                        <OriginSelect
-                          value={targetExam}
-                          onChange={setTargetExam}
-                          options={[
-                            { value: "JEE Main 2027", label: "JEE Main 2027" },
-                            { value: "JEE Advanced 2027", label: "JEE Advanced 2027" },
-                            { value: "JEE Main 2028", label: "JEE Main 2028" },
-                          ]}
-                        />
+                      <div
+                        className={`grid grid-cols-1 sm:grid-cols-2 gap-3 pb-0.5 transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          tab === "register" ? "translate-y-0" : "-translate-y-2"
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <label
+                            htmlFor="register-full-name"
+                            className="block text-xs font-bold text-[#D9C7B4]"
+                          >
+                            Full Name
+                          </label>
+                          <input
+                            id="register-full-name"
+                            type="text"
+                            required={tab === "register"}
+                            disabled={tab !== "register"}
+                            tabIndex={tab === "register" ? 0 : -1}
+                            minLength={2}
+                            maxLength={80}
+                            autoComplete="name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Aarav Sharma"
+                            className="w-full px-3.5 py-2 rounded-xl bg-[#120D09] border border-[#3E2D20] focus:border-[#E5A93C] text-sm text-[#F6EFE6] placeholder:text-[#7B6958] outline-none transition-colors"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-xs font-bold text-[#D9C7B4]">Target Exam</label>
+                          <OriginSelect
+                            value={targetExam}
+                            onChange={setTargetExam}
+                            options={[
+                              { value: "JEE Main 2027", label: "JEE Main 2027" },
+                              { value: "JEE Advanced 2027", label: "JEE Advanced 2027" },
+                              { value: "JEE Main 2028", label: "JEE Main 2028" },
+                            ]}
+                          />
+                        </div>
                       </div>
                     </div>
-                  )}
+                  </div>
 
+                  <div className="space-y-3">
                   <div className="space-y-1">
                     <label
                       htmlFor="auth-email"
@@ -566,6 +582,7 @@ export function LoginClient({
                       ? "Sign In with OTP"
                       : "Continue with OTP Verification"}
                   </button>
+                  </div>
                 </form>
                 )}
 

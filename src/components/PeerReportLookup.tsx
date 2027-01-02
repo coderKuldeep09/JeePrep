@@ -2,12 +2,14 @@
 
 import React, { useState } from "react";
 import { MagneticButton, SkeletonHandoff } from "./MotionPrimitives";
+import { UserAvatar } from "./UserAvatar";
 
 interface PeerLookupResponse {
   student: {
     student_uid: string;
     name: string;
     target_exam: string;
+    avatar_url?: string | null;
     role: "student" | "admin";
     memberSince: string;
     isSelf: boolean;
@@ -160,9 +162,12 @@ export function PeerReportLookup({ currentUserUid }: { currentUserUid?: string }
           <div className="gradient-frame-brand p-[2px] rounded-3xl">
             <div className="soft-blush-card rounded-[22px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#F2BE54] to-[#CF6D28] text-[#1A1008] font-extrabold text-lg flex items-center justify-center shrink-0">
-                  {result.student.name.slice(0, 1).toUpperCase()}
-                </div>
+                <UserAvatar
+                  name={result.student.name}
+                  avatarUrl={result.student.avatar_url}
+                  size="md"
+                  className="ring-1 ring-[#E5A93C]/35 shadow"
+                />
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-extrabold text-[#F6EFE6]">

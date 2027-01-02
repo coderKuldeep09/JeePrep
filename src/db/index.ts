@@ -213,7 +213,13 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
           WHERE table_schema = '${PG_SCHEMA}'
             AND table_name = 'users'
             AND column_name = 'share_reports'
-        ) AS has_share_reports
+        ) AS has_share_reports,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = '${PG_SCHEMA}'
+            AND table_name = 'users'
+            AND column_name = 'avatar_url'
+        ) AS has_avatar_url
     `)
     );
     const row = check.rows[0] as
@@ -225,6 +231,7 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
           has_soft_del?: boolean;
           has_student_uid?: boolean;
           has_share_reports?: boolean;
+          has_avatar_url?: boolean;
         }
       | undefined;
     if (
@@ -234,7 +241,8 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       row?.has_signup_otps &&
       row?.has_soft_del &&
       row?.has_student_uid &&
-      row?.has_share_reports
+      row?.has_share_reports &&
+      row?.has_avatar_url
     ) {
       return;
     }
@@ -249,6 +257,7 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
     CREATE TABLE IF NOT EXISTS ${PG_SCHEMA}.users (
       id SERIAL PRIMARY KEY,
       student_uid TEXT UNIQUE,
+      avatar_url TEXT,
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
@@ -261,6 +270,7 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
     );
 
     ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS student_uid TEXT;
+    ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
     ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
     ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS is_active INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE ${PG_SCHEMA}.users ADD COLUMN IF NOT EXISTS share_reports INTEGER NOT NULL DEFAULT 1;
@@ -466,6 +476,7 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       student_uid TEXT,
+      avatar_url TEXT,
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
@@ -655,6 +666,7 @@ function initSqliteSchema(db: SqliteDatabaseSync): void {
   `);
 
   ensureSqliteColumn(db, "users", "student_uid", "TEXT");
+  ensureSqliteColumn(db, "users", "avatar_url", "TEXT");
   ensureSqliteColumn(db, "users", "role", "TEXT NOT NULL DEFAULT 'student'");
   ensureSqliteColumn(db, "users", "is_active", "INTEGER NOT NULL DEFAULT 1");
   ensureSqliteColumn(db, "users", "share_reports", "INTEGER NOT NULL DEFAULT 1");

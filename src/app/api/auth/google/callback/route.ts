@@ -84,6 +84,7 @@ export async function GET(req: Request) {
       email?: string;
       email_verified?: boolean;
       name?: string;
+      picture?: string;
     };
 
     if (!profile.email || profile.email_verified === false) {
@@ -92,6 +93,12 @@ export async function GET(req: Request) {
 
     const email = profile.email.trim().toLowerCase();
     const displayName = (profile.name || email.split("@")[0] || "JEE Aspirant").trim().slice(0, 80);
+    const googlePicture =
+      typeof profile.picture === "string" &&
+      profile.picture.startsWith("https://") &&
+      profile.picture.length <= 500
+        ? profile.picture
+        : null;
 
     await ensureSeeded();
     const db = await getDb();
@@ -106,10 +113,11 @@ export async function GET(req: Request) {
       is_active: number | boolean;
       share_reports: number | boolean;
       target_exam: string;
+      avatar_url: string | null;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE email = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, avatar_url, created_at, last_login_at FROM users WHERE email = ?",
       [email]
     );
 
@@ -117,8 +125,8 @@ export async function GET(req: Request) {
       const randomPassword = crypto.randomBytes(32).toString("hex");
       const studentUid = await generateUniqueStudentUid(db);
       const userId = await db.insertAndGetId(
-        "INSERT INTO users (student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at, last_login_at) VALUES (?, ?, ?, ?, 'student', 1, 1, ?, ?, ?)",
-        [studentUid, displayName, email, hashPassword(randomPassword), "JEE Main 2027", now, now]
+        "INSERT INTO users (student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, avatar_url, created_at, last_login_at) VALUES (?, ?, ?, ?, 'student', 1, 1, ?, ?, ?, ?)",
+        [studentUid, displayName, email, hashPassword(randomPassword), "JEE Main 2027", googlePicture, now, now]
       );
       row = (await db.queryOne<{
         id: number;
@@ -129,10 +137,11 @@ export async function GET(req: Request) {
         is_active: number | boolean;
         share_reports: number | boolean;
         target_exam: string;
+        avatar_url: string | null;
         created_at: string;
         last_login_at: string | null;
       }>(
-        "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+        "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, avatar_url, created_at, last_login_at FROM users WHERE id = ?",
         [userId]
       ))!;
     } else {
@@ -142,16 +151,15 @@ export async function GET(req: Request) {
       if (!row.student_uid || !row.student_uid.trim()) {
         row.student_uid = await ensureUserStudentUid(db, row.id);
       }
-      if (!row.name?.trim() || row.name === "JEE Aspirant") {
-        await db.execute("UPDATE users SET last_login_at = ?, name = ? WHERE id = ?", [
-          now,
-          displayName,
-          row.id,
-        ]);
-        row.name = displayName;
-      } else {
-        await db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", [now, row.id]);
-      }
+      const nextName =
+        !row.name?.trim() || row.name === "JEE Aspirant" ? displayName : row.name;
+      const nextAvatar = !row.avatar_url && googlePicture ? googlePicture : row.avatar_url;
+      await db.execute(
+        "UPDATE users SET last_login_at = ?, name = ?, avatar_url = ? WHERE id = ?",
+        [now, nextName, nextAvatar, row.id]
+      );
+      row.name = nextName;
+      row.avatar_url = nextAvatar;
     }
 
     await recordUserLogin(db, row.id, "google", req, now);

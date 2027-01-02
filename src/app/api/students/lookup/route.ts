@@ -31,9 +31,10 @@ export async function GET(req: Request) {
     is_active: number | boolean;
     share_reports: number | boolean | null;
     target_exam: string;
+    avatar_url: string | null;
     created_at: string;
   }>(
-    `SELECT id, student_uid, name, role, is_active, share_reports, target_exam, created_at
+    `SELECT id, student_uid, name, role, is_active, share_reports, target_exam, avatar_url, created_at
      FROM users
      WHERE UPPER(COALESCE(student_uid, '')) = ?
      LIMIT 1`,
@@ -50,9 +51,10 @@ export async function GET(req: Request) {
       is_active: number | boolean;
       share_reports: number | boolean | null;
       target_exam: string;
+      avatar_url: string | null;
       created_at: string;
     }>(
-      `SELECT id, student_uid, name, role, is_active, share_reports, target_exam, created_at
+      `SELECT id, student_uid, name, role, is_active, share_reports, target_exam, avatar_url, created_at
        FROM users
        WHERE UPPER(COALESCE(student_uid, '')) = ?
        LIMIT 1`,
@@ -188,6 +190,7 @@ export async function GET(req: Request) {
       student_uid: target.student_uid || normalizedUid,
       name: target.name,
       target_exam: target.target_exam,
+      avatar_url: target.avatar_url ?? null,
       role: target.role === "admin" ? "admin" : "student",
       memberSince: target.created_at,
       isSelf: target.id === viewer.id,

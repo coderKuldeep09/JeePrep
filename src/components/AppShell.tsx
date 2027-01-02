@@ -13,6 +13,7 @@ import {
   PortalSkeletonLayout,
   TabPillGlide,
 } from "./MotionPrimitives";
+import { UserAvatar } from "./UserAvatar";
 
 interface AppShellProps {
   user: User;
@@ -150,9 +151,15 @@ export function AppShell({ user, children }: AppShellProps) {
                   <MagneticLink
                     href={user.role === "admin" ? "/admin" : "/profile"}
                     strength={6}
-                    className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
+                    className="hidden sm:inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1 rounded-full bg-[#1E1610] border border-[#36271C] hover:border-[#E5A93C]/50 text-xs transition-colors"
                     title={user.role === "admin" ? "Open Admin Console" : "Open Student Profile"}
                   >
+                    <UserAvatar
+                      name={user.name}
+                      avatarUrl={user.avatar_url}
+                      size="xs"
+                      className="ring-1 ring-[#E5A93C]/40"
+                    />
                     <span className="font-semibold text-[#F6EFE6]">{user.name}</span>
                     {user.role === "admin" ? (
                       <span className="px-1.5 py-0.5 rounded-md bg-[#E5A93C]/20 text-[#F4BE52] text-[10px] font-extrabold uppercase">
@@ -275,7 +282,15 @@ export function AppShell({ user, children }: AppShellProps) {
               className="rounded-2xl bg-[#1C1510] border border-[#36271C] p-3.5 text-xs space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[#F6EFE6] truncate">{user.name}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <UserAvatar
+                    name={user.name}
+                    avatarUrl={user.avatar_url}
+                    size="sm"
+                    className="ring-1 ring-[#E5A93C]/40"
+                  />
+                  <span className="font-bold text-[#F6EFE6] truncate">{user.name}</span>
+                </div>
                 {user.role === "admin" && (
                   <span className="px-1.5 py-0.5 rounded bg-[#E5A93C]/20 text-[#F4BE52] text-[10px] font-bold uppercase">
                     Admin

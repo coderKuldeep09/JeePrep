@@ -50,6 +50,7 @@ export async function GET(req: Request) {
     is_active: number | boolean;
     share_reports: number | boolean;
     target_exam: string;
+    avatar_url: string | null;
     created_at: string;
     last_login_at: string | null;
     sessions_count: number | string;
@@ -59,7 +60,7 @@ export async function GET(req: Request) {
     bookmarks_count: number | string;
     login_count: number | string;
   }>(
-    `SELECT u.id, u.student_uid, u.name, u.email, u.role, u.is_active, u.share_reports, u.target_exam, u.created_at, u.last_login_at,
+    `SELECT u.id, u.student_uid, u.name, u.email, u.role, u.is_active, u.share_reports, u.target_exam, u.avatar_url, u.created_at, u.last_login_at,
             (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id) as sessions_count,
             (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id AND ts.status = 'COMPLETED') as completed_count,
             (SELECT COUNT(*) FROM test_sessions ts WHERE ts.user_id = u.id AND COALESCE(ts.user_deleted, 0) = 1) as deleted_sessions_count,
@@ -126,10 +127,11 @@ export async function POST(req: Request) {
       is_active: number | boolean;
       share_reports: number | boolean;
       target_exam: string;
+      avatar_url: string | null;
       created_at: string;
       last_login_at: string | null;
     }>(
-      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, avatar_url, created_at, last_login_at FROM users WHERE id = ?",
       [newId]
     ))!;
 

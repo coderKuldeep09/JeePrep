@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { UserAvatar } from "./UserAvatar";
 
 interface StudentDetailResponse {
   student: {
@@ -12,6 +13,7 @@ interface StudentDetailResponse {
     role: string;
     is_active: boolean;
     target_exam: string;
+    avatar_url?: string | null;
     created_at: string;
     last_login_at: string | null;
   };
@@ -170,7 +172,14 @@ export function AdminStudentModal({
       <div className="sticky top-0 z-10 bg-[#17110C]/95 backdrop-blur-md border-b border-[#36271C] px-4 sm:px-8 py-4">
         <div className="max-w-6xl mx-auto space-y-3">
           <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <UserAvatar
+                name={data ? data.student.name : `Student ${studentId}`}
+                avatarUrl={data?.student.avatar_url}
+                size="md"
+                className="ring-1 ring-[#E5A93C]/35"
+              />
+              <div className="min-w-0">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#F4BE52]">
                 Student Activity &amp; Preserved Reports
               </div>
@@ -199,6 +208,7 @@ export function AdminStudentModal({
                   <span>Last Login: {formatDateTime(data.student.last_login_at)}</span>
                 </div>
               )}
+              </div>
             </div>
 
             <button

@@ -45,10 +45,11 @@ export async function POST(req: Request) {
       is_active: number | boolean;
       share_reports: number | boolean;
       target_exam: string;
+      avatar_url: string | null;
       created_at: string;
       last_login_at: string | null;
     }>(
-      `SELECT id, student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, created_at, last_login_at
+      `SELECT id, student_uid, name, email, password_hash, role, is_active, share_reports, target_exam, avatar_url, created_at, last_login_at
        FROM users
        WHERE LOWER(email) = ? OR UPPER(COALESCE(student_uid, '')) = ?
        LIMIT 1`,

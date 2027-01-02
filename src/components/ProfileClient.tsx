@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { User } from "@/types";
 import {
   MagneticButton,
@@ -12,6 +13,68 @@ import {
 } from "./MotionPrimitives";
 import { PasswordInput } from "./PasswordInput";
 import { PeerReportLookup } from "./PeerReportLookup";
+import { UserAvatar } from "./UserAvatar";
+
+const ALLOWED_IMAGE_MIME = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+]);
+
+async function compressAvatarFile(file: File): Promise<string> {
+  if (!ALLOWED_IMAGE_MIME.has(file.type.toLowerCase())) {
+    throw new Error("Please select a PNG, JPG, WebP, or GIF image.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Image file is too large. Maximum raw size is 5 MB.");
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not decode the selected image."));
+      el.src = objectUrl;
+    });
+
+    const side = Math.min(img.width, img.height);
+    if (!side || side <= 0) {
+      throw new Error("Invalid image dimensions.");
+    }
+
+    const targetSize = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = targetSize;
+    canvas.height = targetSize;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("Canvas image processing is unavailable.");
+    }
+
+    const sx = Math.floor((img.width - side) / 2);
+    const sy = Math.floor((img.height - side) / 2);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+
+    let dataUrl = canvas.toDataURL("image/webp", 0.85);
+    if (!dataUrl.startsWith("data:image/webp")) {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    }
+    if (dataUrl.length > 320_000) {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+    }
+    if (dataUrl.length > 350_000) {
+      throw new Error("Compressed photo is still too large. Please try another image.");
+    }
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 interface ProfileStats {
   totalSessions: number;
@@ -40,6 +103,8 @@ function formatDuration(sec: number): string {
 }
 
 export function ProfileClient({ initialUser }: { initialUser: User }) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [tab, tabHandingOff, switchTab] = useTabHandoff<"overview" | "lookup">("overview", 1000);
   const [user, setUser] = useState<User>(initialUser);
   const [stats, setStats] = useState<ProfileStats | null>(null);
@@ -50,6 +115,7 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
   const [targetExam, setTargetExam] = useState(initialUser.target_exam || "JEE Main 2027");
   const [shareReports, setShareReports] = useState(initialUser.share_reports);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -118,11 +184,66 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
         return;
       }
       if (data.user) setUser(data.user);
+      router.refresh();
       showToast("ok", "Profile & sharing preferences updated.");
     } catch {
       showToast("err", "Network error while saving profile.");
     } finally {
       setSavingProfile(false);
+    }
+  }
+
+  async function handleAvatarSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setSavingAvatar(true);
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatar_url: dataUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast("err", data.error || "Unable to upload profile image");
+        return;
+      }
+      if (data.user) setUser(data.user);
+      router.refresh();
+      showToast("ok", "Profile photo updated.");
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error ? err.message : "Could not process selected photo."
+      );
+    } finally {
+      setSavingAvatar(false);
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    setSavingAvatar(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatar_url: null }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast("err", data.error || "Unable to remove profile photo");
+        return;
+      }
+      if (data.user) setUser(data.user);
+      router.refresh();
+      showToast("ok", "Profile photo removed.");
+    } catch {
+      showToast("err", "Network error while removing profile photo.");
+    } finally {
+      setSavingAvatar(false);
     }
   }
 
@@ -205,9 +326,42 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
       {/* Identity Hero */}
       <div className="gradient-frame-brand p-[2px] rounded-[28px] shadow-[0_22px_60px_-18px_rgba(229,169,60,0.22)]">
         <div className="soft-blush-card rounded-[26px] p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-[#F2BE54] to-[#CF6D28] text-[#1A1008] font-black text-2xl flex items-center justify-center shrink-0 shadow-lg">
-              {user.name.slice(0, 1).toUpperCase()}
+          <div className="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0">
+            <div className="flex flex-col items-center gap-2 shrink-0">
+              <UserAvatar
+                name={user.name}
+                avatarUrl={user.avatar_url}
+                size="lg"
+                className="ring-2 ring-[#E5A93C]/40 shadow-lg"
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleAvatarSelect}
+                className="hidden"
+              />
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={savingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-2.5 py-1 rounded-lg bg-[#1E1610] border border-[#E5A93C]/40 hover:border-[#E5A93C] text-[10px] font-bold text-[#F4BE52] transition-colors disabled:opacity-50"
+                >
+                  {savingAvatar ? "Saving..." : user.avatar_url ? "Change" : "Add Photo"}
+                </button>
+                {user.avatar_url && (
+                  <button
+                    type="button"
+                    disabled={savingAvatar}
+                    onClick={handleRemoveAvatar}
+                    className="px-2 py-1 rounded-lg bg-[#2A1412] border border-[#EF6B63]/40 hover:border-[#EF6B63] text-[10px] font-bold text-[#FFD0CD] transition-colors disabled:opacity-50"
+                    title="Remove profile photo"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">

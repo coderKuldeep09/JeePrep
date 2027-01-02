@@ -36,6 +36,7 @@ interface RawUserRow {
   is_active: number | boolean;
   share_reports?: number | boolean | null;
   target_exam: string;
+  avatar_url?: string | null;
   created_at: string;
   last_login_at?: string | null;
 }
@@ -123,6 +124,7 @@ export function mapUserRow(row: RawUserRow): User {
     is_active: Boolean(Number(row.is_active ?? 1)),
     share_reports: row.share_reports === undefined || row.share_reports === null ? true : Boolean(Number(row.share_reports)),
     target_exam: row.target_exam,
+    avatar_url: row.avatar_url ?? null,
     created_at: row.created_at,
     last_login_at: row.last_login_at ?? null,
   };
@@ -383,14 +385,14 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 
     const db = await getDb();
     let row = await db.queryOne<RawUserRow>(
-      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+      "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, avatar_url, created_at, last_login_at FROM users WHERE id = ?",
       [payload.uid]
     );
 
     if (!row) {
       await ensureSeeded();
       row = await db.queryOne<RawUserRow>(
-        "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, created_at, last_login_at FROM users WHERE id = ?",
+        "SELECT id, student_uid, name, email, role, is_active, share_reports, target_exam, avatar_url, created_at, last_login_at FROM users WHERE id = ?",
         [payload.uid]
       );
     }

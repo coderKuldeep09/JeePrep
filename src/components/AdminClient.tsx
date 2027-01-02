@@ -14,6 +14,7 @@ import {
 import { AdminStudentModal } from "./AdminStudentModal";
 import { AdminSessionModal } from "./AdminSessionModal";
 import { PasswordInput } from "./PasswordInput";
+import { UserAvatar } from "./UserAvatar";
 import { BASELINE_PLATFORM_STATS, type PlatformStats } from "@/lib/platform-stats-shared";
 import type {
   Difficulty,
@@ -103,6 +104,7 @@ interface AdminUserRow {
   role: UserRole;
   is_active: boolean;
   target_exam: string;
+  avatar_url?: string | null;
   created_at: string;
   last_login_at?: string | null;
   sessionsCount: number;
@@ -2103,21 +2105,29 @@ export function AdminClient({
                           <button
                             type="button"
                             onClick={() => setSelectedStudentId(u.id)}
-                            className="text-left group"
+                            className="text-left group flex items-center gap-2.5"
                           >
-                            <div className="font-bold text-[#F4BE52] group-hover:underline">
-                              {u.name}{" "}
-                              {u.student_uid && (
-                                <span className="ml-1 px-1.5 py-0.5 rounded bg-[#241B14] border border-[#E5A93C]/30 font-mono text-[10px] text-[#F4BE52]">
-                                  {u.student_uid}
-                                </span>
-                              )}
-                              {isSelf && (
-                                <span className="ml-1 text-[10px] text-[#38C993]">(You)</span>
-                              )}
-                            </div>
-                            <div className="text-[11px] text-[#8E7C6A]">
-                              {u.email} · {u.target_exam}
+                            <UserAvatar
+                              name={u.name}
+                              avatarUrl={u.avatar_url}
+                              size="sm"
+                              className="ring-1 ring-[#E5A93C]/30"
+                            />
+                            <div>
+                              <div className="font-bold text-[#F4BE52] group-hover:underline">
+                                {u.name}{" "}
+                                {u.student_uid && (
+                                  <span className="ml-1 px-1.5 py-0.5 rounded bg-[#241B14] border border-[#E5A93C]/30 font-mono text-[10px] text-[#F4BE52]">
+                                    {u.student_uid}
+                                  </span>
+                                )}
+                                {isSelf && (
+                                  <span className="ml-1 text-[10px] text-[#38C993]">(You)</span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-[#8E7C6A]">
+                                {u.email} · {u.target_exam}
+                              </div>
                             </div>
                           </button>
                         </td>

@@ -8,6 +8,7 @@ export type UserRole = "student" | "admin";
 export interface User {
   id: number;
   student_uid: string;
+  avatar_url?: string | null;
   name: string;
   email: string;
   role: UserRole;
